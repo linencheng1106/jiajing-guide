@@ -1,4 +1,4 @@
-import {createRun,notes,scenes,simulate,startScene,stepTime} from './jiajia-pixel-world.js';
+import {createRun,notes,scenes,simulate,startScene,stepTime,worldFrame} from './jiajia-pixel-world.js';
 import {drawWorld} from './jiajia-pixel-art.js';
 
 const root=document.querySelector('#pixel-game');
@@ -8,11 +8,11 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
   <button type="button" data-pixel-action="pause" disabled>暂停</button>
  </div>
  <div class="pixel-stage" tabindex="0" role="region" aria-label="游戏区" aria-describedby="pixel-controls-help">
-  <canvas width="320" height="180" aria-hidden="true">珈珈的像素异世界</canvas>
+  <canvas width="${worldFrame.width}" height="${worldFrame.height}" aria-hidden="true">珈珈的像素异世界</canvas>
   <div class="pixel-overlay" hidden></div>
  </div>
  <p class="pixel-speech" role="status" aria-live="polite" aria-atomic="true"></p>
- <div class="pixel-pad" aria-label="游戏方向和跳跃">
+ <div class="pixel-controls"><div class="pixel-pad" aria-label="游戏方向和跳跃">
   <div><button type="button" data-pixel-key="left" aria-label="向左" disabled>◀</button>
    <button type="button" data-pixel-key="right" aria-label="向右" disabled>▶</button></div>
   <button type="button" data-pixel-key="jump" disabled>跳跃</button>
@@ -20,7 +20,7 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
  <div class="pixel-settings">
   <label><input type="checkbox" data-pixel-option="sound"> 音效</label>
   <label><input type="checkbox" data-pixel-option="motion"> 减少动画</label>
- </div>
+ </div></div>
  <p class="pixel-help" id="pixel-controls-help">方向键或 A / D 移动，空格、W 或 ↑ 跳。R 重试，Esc 暂停。触屏可同时按方向和跳跃。</p>
 </section>`;
 

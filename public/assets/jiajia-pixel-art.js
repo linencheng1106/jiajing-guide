@@ -1,3 +1,5 @@
+import {worldFrame} from './jiajia-pixel-world.js';
+
 const palettes={
  training:['#294741','#34534a'],
  gate:['#2b414c','#344f58'],
@@ -19,8 +21,8 @@ function painter(ctx){
 }
 function backdrop(rect,theme){
  const [sky,lower]=palettes[theme];
- rect(sky,0,0,320,180);
- rect(lower,0,148,320,32);
+ rect(sky,worldFrame.x,worldFrame.y,worldFrame.width,worldFrame.height);
+ rect(lower,worldFrame.x,148,worldFrame.width,32);
 }
 function contiguousTerrain(boxes){
  const merged=[];
@@ -93,6 +95,8 @@ function jiajia(rect,p,pose,time){
 }
 export function drawWorld(ctx,scene,run,reduced){
  const rect=painter(ctx),time=run?.sceneTime||0;
+ ctx.save();
+ ctx.translate(-worldFrame.x,-worldFrame.y);
  ctx.imageSmoothingEnabled=false;
  backdrop(rect,scene.theme);
  const traps=run?.traps||scene.traps;
@@ -126,4 +130,5 @@ export function drawWorld(ctx,scene,run,reduced){
   const pose=run.phase==='dead'?'hurt':run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):run.direction?'run':'idle';
   if(p.y<173)jiajia(rect,p,pose,reduced?0:time);
  }else jiajia(rect,{x:scene.start[0],y:143,w:12,h:17,facing:1},'idle',0);
+ ctx.restore();
 }

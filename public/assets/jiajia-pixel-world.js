@@ -3,7 +3,9 @@ const floor=(x,y,w,kind='stone')=>({...area(x,y,w,180-y),kind});
 const ledge=(x,y,w,kind='green')=>({...area(x,y,w,10),kind});
 const special=(id,box)=>({...box,id});
 
-export const scenes=[
+export const worldFrame={x:-32,y:-36,width:384,height:216};
+const roomRight=worldFrame.x+worldFrame.width;
+const scenesAtOriginalSize=[
  {
   name:'入门 · 跳过小坑', theme:'training',
   start:[16,160], exit:area(296,136,17,24),
@@ -50,7 +52,7 @@ export const scenes=[
   name:'卷轴塔的假出口', theme:'tower',
   start:[15,160], exit:area(296,49,17,26),
   platforms:[floor(0,160,164),floor(205,160,115),{...ledge(64,137,31),h:6},ledge(108,113,31),ledge(177,103,25),ledge(216,83,25),floor(254,75,66,'tower')],
-  hidden:[special('tower-brick',ledge(146,131,16,'brick')),special('tower-upper-brick',ledge(144,68,16,'brick'))],
+  hidden:[special('tower-brick',ledge(146,131,16,'brick')),special('tower-upper-brick',ledge(144,83,16,'brick'))],
   traps:[
    {id:'false-door',type:'vanish',box:floor(164,160,41),delay:0},
    {id:'bell',type:'fall',trigger:area(257,67,14,8),box:area(271,21,13,15),end:64,delay:.34},
@@ -60,6 +62,16 @@ export const scenes=[
   intro:'两个出口看起来一模一样。珈珈决定先看看哪边好走。',
  },
 ];
+export const scenes=scenesAtOriginalSize.map(scene=>({
+ ...scene,
+ start:[scene.start[0]-24,scene.start[1]],
+ exit:{...scene.exit,x:scene.exit.x+32},
+ platforms:scene.platforms.map(box=>{
+  const x=box.x===0?worldFrame.x:box.x;
+  const right=box.x+box.w===320?roomRight:box.x+box.w;
+  return {...box,x,w:right-x};
+ }),
+}));
 
 export const notes={
  brick:['这砖刚刚还没来上班吧？','走到悬崖边的高石头右边，在边缘前原地顶砖。回到高石头上，再跳上显形的砖。'],
@@ -71,7 +83,7 @@ export const notes={
  shortcut:['好一个「直达」。直达楼下。','回头看蓝色向上的牌子，沿上方几层书架跳过去。'],
  books:['档案室这本书是给谁盖章呢？','翻到第二层书架后向右跳，别站在那本悬着的书正下方。'],
  'tower-brick':['怎么这里也有一块没登记的砖？','先在地上顶出卷轴砖，可以多一个落脚点。蓝箭头那侧也有上楼的路线。'],
- 'tower-upper-brick':['卷轴塔上面还有一块漏登记的砖。','在第二级绿台偏左起跳，先升高再向右，绕过砖底。'],
+ 'tower-upper-brick':['卷轴塔上面还有一块漏登记的砖。','落回第二级绿台，在砖左侧起跳，脚高过砖面再向右。'],
  'false-door':['门牌写着出口，底下写的是「外出取件」吧。','下面的门是假的。回到左边，从蓝箭头上方的绿瓦往上走。'],
  bell:['珈珈进门前，钟先给自己盖了个章。','上了门前的高台就往右走，留意地上的圆影。'],
 };
@@ -82,7 +94,7 @@ const clamp=(n,low,high)=>Math.min(high,Math.max(low,n));
 export const stepTime=1/120;
 
 export function createRun(){
- const run={index:0,elapsed:0,deaths:0,found:new Map(),revealed:new Set(),phase:'playing'};
+ const run={index:0,elapsed:0,deaths:0,found:new Map(),phase:'playing'};
  startScene(run);
  return run;
 }
@@ -90,6 +102,7 @@ export function startScene(run){
  const scene=scenes[run.index];
  run.player={x:scene.start[0],y:scene.start[1]-17,w:12,h:17,vy:0,facing:1,grounded:true,coyote:0,buffer:0};
  run.traps=scene.traps.map(trap=>({...trap,remaining:null,y:trap.box.y}));
+ run.revealed=new Set();
  run.sceneTime=0;
  run.direction=0;
  run.deathTime=0;
@@ -106,6 +119,7 @@ function find(run,id,failure=false){
 }
 function die(run,id){
  run.deaths++;
+ run.revealed.clear();
  run.deathTime=.58;
  run.phase='dead';
  run.event='hurt';
@@ -138,7 +152,7 @@ export function simulate(run,input,dt=stepTime){
  const dx=input.direction*86*dt;
  run.direction=input.direction;
  if(dx)p.facing=Math.sign(dx);
- p.x=clamp(p.x+dx,0,320-p.w);
+ p.x=clamp(p.x+dx,worldFrame.x,roomRight-p.w);
  for(const box of solids)if(overlaps(p,box))p.x=dx>0?box.x-p.w:dx<0?box.x+box.w:p.x;
  if(input.jump)p.buffer=.10;
  else p.buffer=Math.max(0,p.buffer-dt);

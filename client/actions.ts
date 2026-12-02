@@ -207,8 +207,7 @@ document.addEventListener('click',async ev=>{
 });
 function openPixelGame(){
  state={name:'珈境指南'};
- chrome();
- boot().then(chrome).catch(()=>{});
+ document.body.classList.add('pixel-game-page');
  show(pixelGamePage());
  document.title='关于珈珈转生到像素异世界的这档事 · 珈境指南';
  const stylesheet=document.createElement('link');
@@ -220,10 +219,10 @@ function openPixelGame(){
  document.head.append(script);
 }
 function pixelGamePage(){
- return wrap(`<div class="bread"><a href="/">首页</a> / <a href="/assistant?scroll=games">珈珈的卷轴</a> / 像素异世界</div>
- <section class="pixel-page" id="pixel-game" aria-labelledby="pixel-title">
- <h1 id="pixel-title">关于珈珈转生到像素异世界的这档事</h1>
- <p id="pixel-loading" role="status">正在打开像素异世界…</p></section>`);
+ return `<section class="pixel-page" id="pixel-game" aria-labelledby="pixel-title">
+ <div class="pixel-page-heading"><a href="/assistant?scroll=games">‹ 珈珈的卷轴</a>
+ <h1 id="pixel-title">关于珈珈转生到像素异世界的这档事</h1></div>
+ <p id="pixel-loading" role="status">正在打开像素异世界…</p></section>`;
 }
 if(path()==='/games/jiajia-pixel')openPixelGame();
 else boot().then(async()=>{await render();if(path()==='/assistant')openJiajiaFromLink()}).catch((e:any)=>{main.innerHTML=wrap(empty(e.message)+'<a href="/" class="button">重新打开首页</a>')});
