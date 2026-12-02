@@ -140,6 +140,24 @@ function activate(run,trap){
  run.lastThreat=trap.id;
  find(run,trap.id);
 }
+function fallingHeight(trap){
+ let from=trap.box.y;
+ let time=-trap.remaining;
+ const baseSpeed=trap.speed||260;
+ const firstTrip=Math.abs(trap.end-from)/baseSpeed;
+ if(time<firstTrip)return from+Math.sign(trap.end-from)*baseSpeed*time;
+ time-=firstTrip;
+ from=trap.end;
+ for(const {to,wait,speed} of trap.returnLegs||[]){
+  if(time<wait)return from;
+  time-=wait;
+  const travel=Math.abs(to-from)/speed;
+  if(time<travel)return from+Math.sign(to-from)*speed*time;
+  time-=travel;
+  from=to;
+ }
+ return from;
+}
 const breaksUnderfoot=trap=>trap.type==='collapse'||trap.type==='vanish';
 const active=(device,run)=>!device.requires||run.flags.has(device.requires);
 export function deviceView(device,run){
@@ -241,7 +259,8 @@ export function simulate(run,input,dt=stepTime){
  const dx=(input.direction*86+belt)*dt;
  run.direction=input.direction;
  if(dx)p.facing=Math.sign(dx);
- p.x=clamp(p.x+dx,worldFrame.x,(scene.right||roomRight)-p.w);
+ const left=scene.offscreenLeft&&!run.flags.has('entered')?scene.offscreenLeft:worldFrame.x;
+ p.x=clamp(p.x+dx,left,(scene.right||roomRight)-p.w);
  for(const box of solids)if(overlaps(p,box))p.x=dx>0?box.x-p.w:dx<0?box.x+box.w:p.x;
  if(input.jump)p.buffer=.10;
  else p.buffer=Math.max(0,p.buffer-dt);
@@ -275,9 +294,9 @@ export function simulate(run,input,dt=stepTime){
   trap.remaining-=dt;
   if(trap.remaining>0)continue;
   if(trap.type==='fall'){
-   const falling=trap.y<trap.end;
-   trap.y=Math.min(trap.end,trap.box.y-trap.remaining*(trap.speed||260));
-   if(falling&&overlaps(p,{...trap.box,y:trap.y})){die(run,trap.id);return}
+   const previous=trap.y;
+   trap.y=fallingHeight(trap);
+   if(trap.y!==previous&&overlaps(p,{...trap.box,y:trap.y})){die(run,trap.id);return}
   }else if(trap.type==='spike'&&trap.remaining>-.72&&overlaps(p,trap.box)){
    die(run,trap.id);return;
   }

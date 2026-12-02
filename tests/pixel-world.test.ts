@@ -15,21 +15,25 @@ test('Pixel campaign has 15 stages and the old final door advances to stage six'
  assert.equal(run.phase,'playing');
 });
 
-test('The service route requires reaching the pit and returning past spawn',()=>{
+test('The service route is hidden past the left screen edge and leads under the pit',()=>{
  const run=createRun(8);
  const hatch=scenes[8].devices!.find(device=>device.type==='hatch')!;
  const lift=scenes[8].devices!.find(device=>device.type==='lift')!;
  for(let i=0;i<90;i++)simulate(run,{direction:-1,jump:false});
  assert.equal(run.flags.has('entered'),false);
- assert.equal(deviceView(hatch,run).open,false);
+ assert.equal(hatch.offscreen,true);
+ for(let i=0;i<30&&!run.flags.has('entered');i++)simulate(run,{direction:-1,jump:false});
+ assert.ok(run.flags.has('entered'));
+ assert.equal(run.flags.has('surveyed'),false);
+ assert.equal(run.checkpoint?.id,'service-edge');
  startScene(run);
  for(let i=0;i<125;i++)simulate(run,{direction:1,jump:false});
  assert.ok(run.flags.has('surveyed'));
  assert.equal(run.deaths,0);
  assert.ok(run.player.x>scenes[8].start[0]);
- for(let i=0;i<220&&!run.flags.has('entered');i++)simulate(run,{direction:-1,jump:false});
+ for(let i=0;i<260&&!run.flags.has('entered');i++)simulate(run,{direction:-1,jump:false});
  assert.ok(run.flags.has('entered'));
- assert.equal(run.checkpoint?.id,'service-door');
+ assert.equal(run.checkpoint?.id,'service-edge');
  assert.equal(run.deaths,0);
  assert.ok(deviceView(lift,run).visible);
  run.player.y=310;
@@ -39,7 +43,7 @@ test('The service route requires reaching the pit and returning past spawn',()=>
  assert.equal(run.player.y+run.player.h,270);
  startScene(run);
  assert.equal(run.checkpoint,null);
- assert.equal(deviceView(hatch,run).open,false);
+ assert.equal(run.flags.has('entered'),false);
 });
 
 test('The pit and final exit cannot be skipped by walking to their hitboxes',()=>{
@@ -58,7 +62,7 @@ test('The pit and final exit cannot be skipped by walking to their hitboxes',()=
 });
 
 test('Late-stage hazards react to wrong moves and checkpoints restore safe footing',()=>{
- for(const [index,threat] of [[5,'study-west'],[6,'chase'],[9,'belt-spikes'],[10,'umbrella-1'],[13,'sweep']] as const){
+ for(const [index,threat] of [[5,'study-west'],[6,'chase'],[9,'belt-first-spikes'],[10,'umbrella-1'],[13,'sweep']] as const){
   const run=createRun(index);
   for(let i=0;i<950&&run.phase==='playing'&&run.index===index;i++)simulate(run,{direction:1,jump:false});
   assert.equal(run.found.get(threat)?.failures,1,scenes[index].name);
@@ -93,5 +97,45 @@ test('Late-stage hazards react to wrong moves and checkpoints restore safe footi
   assert.equal(run.player.x,point.start[0]);
   assert.equal(run.player.y+run.player.h,point.start[1]);
   assert.equal(run.phase,'playing');
+ }
+});
+
+test('The first belt accelerates from spawn and the rain traps rebound on schedule',()=>{
+ const belt=createRun(9);
+ const spawnX=belt.player.x;
+ simulate(belt,{direction:0,jump:false});
+ assert.ok(belt.player.x>spawnX);
+ for(const [id,legs] of [['umbrella-2',[1,-1]],['umbrella-3',[1,-1,1]]] as const){
+  const run=createRun(10);
+  const trap=run.traps.find(item=>item.id===id)!;
+  trap.remaining=0;
+  const seen:number[]=[];
+  for(let i=0;i<220;i++){
+   const before=trap.y;
+   simulate(run,{direction:0,jump:false});
+   const direction=Math.sign(trap.y-before);
+   if(direction&&seen.at(-1)!==direction)seen.push(direction);
+  }
+  assert.deepEqual(seen,legs);
+ }
+ const rising=createRun(10);
+ const umbrella=rising.traps.find(item=>item.id==='umbrella-2')!;
+ umbrella.remaining=0;
+ for(let i=0;i<30;i++)simulate(rising,{direction:0,jump:false});
+ Object.assign(rising.player,{x:230,y:143});
+ for(let i=0;i<45&&rising.phase==='playing';i++)simulate(rising,{direction:0,jump:false});
+ assert.equal(rising.found.get('umbrella-2')?.failures,1);
+ assert.ok(umbrella.y<umbrella.end);
+});
+
+test('Both new finalist bricks reveal on head contact and reset on retry',()=>{
+ for(const [id,x,feet] of [['final-upper-brick',118,117],['final-mid-brick',209,160]] as const){
+  const run=createRun(14);
+  if(feet===117)run.revealed.add('final-brick');
+  Object.assign(run.player,{x,y:feet-run.player.h});
+  for(let i=0;i<8;i++)simulate(run,{direction:0,jump:i===0});
+  assert.ok(run.revealed.has(id));
+  startScene(run);
+  assert.equal(run.revealed.has(id),false);
  }
 });

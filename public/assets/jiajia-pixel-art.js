@@ -68,12 +68,13 @@ function portal(rect,box){
  rect('#76bab0',x+5,y+10,w-10,h-12);
  rect('#fff0b1',x+w-7,y+15,2,2);
 }
-function sign(rect,{x,y,color,up,symbol}){
+function sign(rect,{x,y,color,up,symbol,direction}){
  const ink={gold:'#e0bc76',red:'#e89a85',blue:'#a3ddd0'}[color];
  rect('#3b4549',x+5,y-10,2,11);rect('#263943',x,y-17,13,10);
  rect(ink,x+1,y-16,11,8);
  if(symbol==='wrench'){rect('#263943',x+3,y-14,6,3);rect('#263943',x+6,y-14,2,5);rect(ink,x+4,y-14,2,1)}
  else if(up){rect('#263943',x+5,y-14,3,6);rect('#263943',x+4,y-13,5,2)}
+ else if(direction==='left'){rect('#263943',x+4,y-13,6,2);rect('#263943',x+3,y-14,2,4)}
  else{rect('#263943',x+3,y-13,6,2);rect('#263943',x+8,y-14,2,4)}
 }
 function spikes(rect,box){
@@ -95,7 +96,7 @@ function drawDevice(ctx,rect,device){
   if(type==='cycle'){
    for(let i=0;i<3;i++)rect(device.open?'#a8e6a0':i<device.lamps?'#f1b98f':'#514b5b',x+i*5,y-7,3,4);
   }else rect(device.invert?'#ebb676':'#9bdbd9',x-2,y-5,w+4,3);
- }else if(type==='hatch'){
+ }else if(type==='hatch'&&!device.offscreen){
   portal(rect,box);
   if(!device.open)rect('#3a4f54',x+5,y+10,w-10,h-12);
   sign(rect,{x:x+2,y:y-1,color:'blue',symbol:'wrench'});
@@ -162,8 +163,8 @@ export function drawWorld(ctx,scene,run,reduced){
  }
  for(const item of scene.signs){
   if(!item.when)sign(rect,item);
-  else if(run?.flags.has(item.when))sign(rect,{...item,color:'blue',symbol:'wrench'});
-  else sign(rect,item);
+  else if(run?.flags.has(item.when))sign(rect,{...item,color:'blue'});
+  else sign(rect,{...item,direction:'right'});
  }
  for(const point of scene.checkpoints||[]){
   const [x,y]=point.start;
