@@ -64,7 +64,7 @@ function jiajiaBeatView(progress:PlayState){
   ${beatStage==='waiting'||beatStage==='ready'?
    `<button type="button" class="button jiajia-beat-hit" data-jiajia-play="game-beat-hit">${beatStage==='ready'?'现在拍手！':'等一下…'}</button>`:
    jiajiaPlayButton('game-beat-start',beatStage==='result'?'再来一轮':'准备好了')}
-  <p role="status">${h(beatResult)}</p><small>本机最好成绩 ${progress.bestBeat===null?'暂无':progress.bestBeat+' 毫秒'} · 450 毫秒内解锁贴纸</small>`;
+  <p role="status">${h(beatResult)}</p><small>本机最好成绩 ${progress.bestBeat===null?'暂无':progress.bestBeat+' 毫秒'} · ${jiajiaBeatStickerLimit} 毫秒内解锁贴纸</small>`;
 }
 function jiajiaWalkView(progress:PlayState){
  const walk=jiajiaWalks.find(w=>w.id===walkCard);
