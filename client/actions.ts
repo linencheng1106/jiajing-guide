@@ -34,6 +34,7 @@ function openModal(html:string,label='详情',trigger=document.activeElement as 
 }
 const composingSearch=new WeakSet<EventTarget>();
 const compositionEnter=new WeakSet<EventTarget>();
+const searchEasterEggs=new Map([['林恩丞','大帅哥'],['黄骏瑜','帅哥']]);
 document.addEventListener('compositionstart',e=>{
  const input=e.target as HTMLElement;
  if(input.matches('.searchForm input'))composingSearch.add(input);
@@ -106,9 +107,10 @@ document.addEventListener('submit',async ev=>{
  if(f.matches('.searchForm')){
   const input=f.elements.namedItem('q') as HTMLInputElement;
   if(composingSearch.has(input)||compositionEnter.has(input)){ev.preventDefault();return}
-  if(input.value.trim()==='林恩丞'){
+  const message=searchEasterEggs.get(input.value.trim());
+  if(message){
    ev.preventDefault();
-   openModal('<p class="easterMessage">帅哥</p>','彩蛋',document.activeElement instanceof HTMLElement&&f.contains(document.activeElement)?document.activeElement:input);
+   openModal(`<p class="easterMessage">${h(message)}</p>`,'彩蛋',document.activeElement instanceof HTMLElement&&f.contains(document.activeElement)?document.activeElement:input);
   }
   return;
  }

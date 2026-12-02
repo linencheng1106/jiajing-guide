@@ -27,9 +27,12 @@ try{
  await p.locator('.searchForm input').fill('學信網查不到學籍');await p.locator('.searchForm button').click();await p.locator('.cardlist .item').first().waitFor();assert.equal(await p.locator('.cardlist .item h3 a').first().getAttribute('href'),'/guides/chsi');await p.screenshot({path:join(out,'search.png')});
  const formSearch=p.locator('.searchForm input');
  await formSearch.fill('  林恩丞  ');await formSearch.press('Enter');
- await p.getByRole('dialog',{name:'彩蛋'}).getByText('帅哥',{exact:true}).waitFor();
+ await p.getByRole('dialog',{name:'彩蛋'}).getByText('大帅哥',{exact:true}).waitFor();
  await p.keyboard.press('Escape');
  assert.ok(await formSearch.evaluate(el=>el===document.activeElement));
+ await formSearch.fill('黄骏瑜');await formSearch.press('Enter');
+ await p.getByRole('dialog',{name:'彩蛋'}).getByText('帅哥',{exact:true}).waitFor();
+ await p.keyboard.press('Escape');
  await formSearch.fill('没有途径3');await p.locator('.searchForm button').click();
  const direct=p.getByRole('link',{name:'直达：找不到途径3'});await direct.waitFor();
  assert.equal(await direct.getAttribute('href'),'/guides/chsi#step-4');
