@@ -1,5 +1,6 @@
-const jiajiaFrames = ['neutral', 'blink', 'read', 'shy', 'yawn', 'wave', 'annoyed', 'scroll'];
-const jiajiaIdle = ['blink', 'read', 'bounce', 'tilt', 'yawn', 'wave'] as const;
+const jiajiaFrames = ['neutral', 'blink', 'read', 'shy', 'yawn', 'wave', 'annoyed', 'scroll', 'pin', 'salute', 'heart'];
+const jiajiaIdle = ['blink', 'read', 'bounce', 'tilt', 'yawn', 'wave', 'pin', 'salute', 'heart'] as const;
+const jiajiaIdleInterval = 15000;
 type JiajiaAction = typeof jiajiaIdle[number] | 'shy' | 'annoyed' | 'scroll';
 type JiajiaMove = {duration: number, pose: [number, string][], frame?: [number, number][]};
 
@@ -32,6 +33,21 @@ const jiajiaMoves: Record<JiajiaAction, JiajiaMove> = {
     duration: 1670,
     frame: [[0, 0], [.12, 1], [.8, 1], [.92, 0], [1, 0]],
     pose: [[0, jiajiaNeutral], [.18, 'rotate(-3deg)'], [.33, 'rotate(1deg)'], [.49, 'rotate(-3deg)'], [.64, 'rotate(1deg)'], [.78, 'rotate(-2deg)'], [1, jiajiaNeutral]],
+  },
+  pin: {
+    duration: 1860,
+    frame: [[0, 0], [.23, 1], [.72, 1], [.93, 0], [1, 0]],
+    pose: [[0, jiajiaNeutral], [.24, 'rotate(-2deg)'], [.46, 'rotate(-3deg)'], [.65, 'rotate(-1deg)'], [1, jiajiaNeutral]],
+  },
+  salute: {
+    duration: 1510,
+    frame: [[0, 0], [.23, 1], [.59, 1], [.89, 0], [1, 0]],
+    pose: [[0, jiajiaNeutral], [.34, 'translateY(3px) rotate(2deg) scale(1,.95)'], [.58, 'translateY(3px) rotate(2deg) scale(1,.95)'], [1, jiajiaNeutral]],
+  },
+  heart: {
+    duration: 2070,
+    frame: [[0, 0], [.16, 1], [.8, 1], [.94, 0], [1, 0]],
+    pose: [[0, jiajiaNeutral], [.22, 'translateY(-4px) rotate(-2deg) scale(1.03)'], [.58, 'translateY(-1px) rotate(-1deg)'], [.8, jiajiaNeutral], [1, jiajiaNeutral]],
   },
   shy: {
     duration: 2400,
@@ -88,6 +104,7 @@ function mountJiajia() {
  let drag: { id: number, x: number, y: number, left: number, top: number, moved: boolean } | null = null;
  let suppressClick = false;
  let timer = 0;
+ let nextIdleAt = 0;
  let nextIdle = 0;
  let playing: Animation[] = [];
  let active = '';
@@ -186,6 +203,7 @@ function mountJiajia() {
   panel.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
   if (open) {
+   nextIdleAt = 0;
    stop();
    place();
   }
@@ -193,16 +211,24 @@ function mountJiajia() {
  }
  function schedule() {
   clearTimeout(timer);
-  if (pet.hidden || !settings.idle || reduced.matches || !panel.hidden || document.hidden || drag || active || assistantSignal==='reading') return;
+  if (pet.hidden || !settings.idle || reduced.matches || !panel.hidden || document.hidden || drag || assistantSignal==='reading') {
+   nextIdleAt = 0;
+   return;
+  }
+  if (active) return;
+  const now = performance.now();
+  if (!nextIdleAt) nextIdleAt = now + jiajiaIdleInterval;
   timer = window.setTimeout(() => {
    const focused = document.activeElement;
    if (focused?.matches('input, textarea, select, [contenteditable="true"]') || document.querySelector('dialog[open]')) {
+    nextIdleAt = 0;
     schedule();
     return;
    }
-   play(jiajiaIdle[nextIdle]);
+   nextIdleAt = performance.now() + jiajiaIdleInterval;
+   play(jiajiaIdle[nextIdle], true);
    nextIdle = (nextIdle + 1) % jiajiaIdle.length;
-  }, 8500 + Math.random() * 4000);
+  }, Math.max(0, nextIdleAt - now));
  }
  function stop() {
   clearTimeout(timer);
@@ -210,10 +236,11 @@ function mountJiajia() {
   playing = [];
   active = '';
  }
- function play(name: keyof typeof jiajiaMoves) {
+ function play(name: JiajiaAction, automatic = false) {
   const move: JiajiaMove = jiajiaMoves[name];
   const fromShy = name === 'annoyed' && active === 'shy';
   stop();
+  if (!automatic) nextIdleAt = 0;
   active = name;
   const options = { duration: move.duration };
   playing.push(sprite.animate(move.pose.map(([offset, transform]) => ({
