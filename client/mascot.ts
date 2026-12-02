@@ -1,8 +1,8 @@
-const jiajiaFrames = ['neutral', 'blink', 'read', 'shy', 'yawn', 'wave', 'annoyed', 'scroll', 'pin', 'salute', 'heart'];
+const jiajiaFrames = ['neutral', 'blink', 'read', 'shy', 'yawn', 'wave', 'annoyed', 'scroll', 'pin', 'salute', 'heart', 'wink'];
 const jiajiaIdle = ['blink', 'read', 'bounce', 'tilt', 'yawn', 'wave', 'pin', 'salute', 'heart'] as const;
 const jiajiaIdleInterval = 15000;
-type JiajiaAction = typeof jiajiaIdle[number] | 'shy' | 'annoyed' | 'scroll';
-type JiajiaMove = {duration: number, pose: [number, string][], frame?: [number, number][]};
+type JiajiaAction = typeof jiajiaIdle[number] | 'shy' | 'annoyed' | 'scroll' | 'proud' | 'wink' | 'return';
+type JiajiaMove = {duration: number, pose: [number, string][], frame?: [number, number][], framePose?:string};
 
 const jiajiaNeutral = 'translateY(0) rotate(0) scale(1)';
 const jiajiaMoves: Record<JiajiaAction, JiajiaMove> = {
@@ -64,6 +64,20 @@ const jiajiaMoves: Record<JiajiaAction, JiajiaMove> = {
     frame: [[0, 0], [.19, 1], [.76, 1], [.94, 0], [1, 0]],
     pose: [[0, jiajiaNeutral], [.21, 'translateY(-3px) rotate(-1deg) scale(1.03)'], [.76, jiajiaNeutral], [1, jiajiaNeutral]],
   },
+  proud: {
+    duration: 2620, framePose:'scroll',
+    frame: [[0,0],[.12,1],[.80,1],[1,0]],
+    pose: [[0,jiajiaNeutral],[.21,'translateY(-13px) rotate(-4deg) scale(1.07)'],[.67,'translateY(-8px) rotate(2deg) scale(1.04)'],[1,jiajiaNeutral]],
+  },
+  wink: {
+    duration: 2140,
+    frame: [[0,0],[.20,1],[.53,1],[.61,.3],[.69,1],[.84,1],[1,0]],
+    pose: [[0,jiajiaNeutral],[.30,'translateY(1px) rotate(-3deg)'],[.78,'translateY(1px) rotate(-3deg)'],[1,jiajiaNeutral]],
+  },
+  return: {
+    duration: 730,
+    pose: [[0,jiajiaNeutral],[.22,'translateY(-5px) rotate(-4deg)'],[.43,'translateY(1px) rotate(2deg)'],[.65,'translateY(-4px) rotate(-2deg)'],[1,jiajiaNeutral]],
+  },
 };
 
 function mountJiajia() {
@@ -72,14 +86,15 @@ function mountJiajia() {
  pet.setAttribute('aria-label', '珈珈桌宠');
  pet.innerHTML = `
   <button type="button" class="jiajia-figure" aria-label="珈珈，点击互动" aria-describedby="jiajia-drag-help">
-   <span class="jiajia-sprite">${jiajiaFrames.map(pose => `<img data-pose="${pose}" alt="" draggable="false" decoding="async" fetchpriority="low">`).join('')}</span>
+   <span class="jiajia-sprite">${jiajiaFrames.map(pose => `<img data-pose="${pose}" alt="" draggable="false" decoding="async" fetchpriority="low">`).join('')}<span class="jiajia-scroll-decorations" aria-hidden="true"></span></span>
   </button>
-  <span id="jiajia-drag-help" class="jiajia-sr">拖动可以移动珈珈。也可用方向键移动，按 Home 恢复默认位置。</span>
+  <span id="jiajia-drag-help" class="jiajia-sr">拖动可以移动珈珈。拖到左右边缘，她会躲进去，点她可以回来。也可用方向键移动，按 Home 恢复默认位置。</span>
   <div class="jiajia-controls">
    <a href="/assistant">问珈珈</a>
    <button type="button" class="jiajia-toggle" aria-label="珈珈设置" aria-controls="jiajia-settings" aria-expanded="false">${icon('menu')}</button>
   </div>
   <div class="jiajia-panel" id="jiajia-settings" hidden>
+   <button type="button" data-jiajia-play="open">打开珈珈的卷轴</button>
    <button type="button" class="jiajia-motion"></button>
    <button type="button" class="jiajia-reset">恢复默认位置</button>
    <button type="button" class="jiajia-hide">隐藏珈珈</button>
@@ -90,6 +105,7 @@ function mountJiajia() {
  restore.textContent = '显示珈珈';
  const figure = pet.querySelector<HTMLButtonElement>('.jiajia-figure')!;
  const sprite = pet.querySelector<HTMLElement>('.jiajia-sprite')!;
+ const decoration = sprite.querySelector<HTMLElement>('.jiajia-scroll-decorations')!;
  const toggle = pet.querySelector<HTMLButtonElement>('.jiajia-toggle')!;
  const panel = pet.querySelector<HTMLElement>('.jiajia-panel')!;
  const motion = pet.querySelector<HTMLButtonElement>('.jiajia-motion')!;
@@ -111,6 +127,7 @@ function mountJiajia() {
  let lastClick = -Infinity;
  let streak = 0;
  let assistantSignal = 'idle';
+ let edge:''|'left'|'right'='';
  const onAssistant = path() === '/assistant';
  function validPosition(value: any): Position | null {
   return Number.isFinite(value?.x) && Number.isFinite(value?.y) ? { x: clamp(value.x), y: clamp(value.y) } : null;
@@ -137,6 +154,12 @@ function mountJiajia() {
    yRange: Math.max(0, height - pet.offsetHeight - 26),
   };
  }
+ function snapEdge(side:typeof edge) {
+  edge=side;
+  pet.dataset.jiajiaEdge=side;
+  figure.setAttribute('aria-label',side?'探头的珈珈，点击让她回来':'珈珈，点击互动');
+  if(side)nextIdleAt=0;
+ }
  function place() {
   if (pet.hidden) return;
   const position = onAssistant ? settings.assistantPosition : settings.position;
@@ -156,6 +179,10 @@ function mountJiajia() {
   pet.style.top = top + position.y * yRange + 'px';
   pet.style.right = 'auto';
   pet.style.bottom = 'auto';
+  if(edge){
+   const fraction=(pet.offsetWidth-figure.offsetWidth)/2+12;
+   figure.style.setProperty('--jiajia-edge-offset',fraction+'px');
+  }
   if (!panel.hidden) {
    const rect = pet.getBoundingClientRect();
    const viewport = window.visualViewport;
@@ -182,6 +209,7 @@ function mountJiajia() {
   place();
  }
  function resetPosition() {
+  snapEdge('');
   if (onAssistant) settings.assistantPosition = null;
   else settings.position = defaultPosition;
   place();
@@ -197,6 +225,7 @@ function mountJiajia() {
    });
   }
   motion.textContent = settings.idle ? '暂停待机动作' : '开启待机动作';
+  pet.classList.toggle('jiajia-still',!settings.idle||reduced.matches);
   place();
  }
  function setPanel(open: boolean) {
@@ -211,7 +240,7 @@ function mountJiajia() {
  }
  function schedule() {
   clearTimeout(timer);
-  if (pet.hidden || !settings.idle || reduced.matches || !panel.hidden || document.hidden || drag || assistantSignal==='reading') {
+  if (pet.hidden || edge || !settings.idle || reduced.matches || !panel.hidden || document.hidden || drag || assistantSignal==='reading') {
    nextIdleAt = 0;
    return;
   }
@@ -247,9 +276,11 @@ function mountJiajia() {
    offset, transform: reduced.matches ? jiajiaNeutral : transform, easing: 'ease-in-out',
   })), options));
   if (move.frame) {
-   const frame = sprite.querySelector<HTMLElement>('[data-pose="' + name + '"]')!;
+   const framePose=move.framePose||name;
+   const frame = sprite.querySelector<HTMLElement>('[data-pose="' + framePose + '"]')!;
    const base = sprite.querySelector<HTMLElement>('[data-pose="neutral"]')!;
    playing.push(frame.animate(move.frame.map(([offset, opacity]) => ({ offset, opacity })), options));
+   if(framePose==='scroll')playing.push(decoration.animate(move.frame.map(([offset,opacity])=>({offset,opacity})),options));
    playing.push(base.animate(move.frame.map(([offset, opacity]) => ({
     offset, opacity: fromShy && offset === 0 ? 0 : 1 - opacity,
    })), options));
@@ -265,12 +296,15 @@ function mountJiajia() {
  }
  figure.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0 || drag) return;
+  event.preventDefault();
+  figure.focus({preventScroll:true});
   suppressClick = false;
   const rect = pet.getBoundingClientRect();
   drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false};
   figure.setPointerCapture(event.pointerId);
   clearTimeout(timer);
  });
+ figure.addEventListener('dragstart',event=>event.preventDefault());
  figure.addEventListener('pointermove', event => {
   if (!drag || drag.id !== event.pointerId) return;
   const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
@@ -279,6 +313,7 @@ function mountJiajia() {
    drag.moved = true;
    suppressClick = true;
    streak = 0;
+   snapEdge('');
    stop();
    setPanel(false);
    pet.classList.add('is-dragging');
@@ -287,7 +322,14 @@ function mountJiajia() {
  });
  function finishDrag(event: PointerEvent) {
   if (!drag || event.pointerId !== drag.id) return;
-  if (drag.moved) save();
+  if (drag.moved) {
+   const area=bounds(),rect=pet.getBoundingClientRect();
+   if(event.type==='pointerup'&&area.xRange>80){
+    const side=rect.left-area.left<8?'left':area.left+area.xRange-rect.left<8?'right':'';
+    if(side){moveTo(side==='left'?area.left:area.left+area.xRange,rect.top);snapEdge(side);place()}
+   }
+   save();
+  }
   drag = null;
   pet.classList.remove('is-dragging');
   schedule();
@@ -298,6 +340,14 @@ function mountJiajia() {
  figure.addEventListener('click', event => {
   if (event.detail && suppressClick) return;
   setPanel(false);
+  if(edge){
+   const side=edge,rect=pet.getBoundingClientRect(),start=figure.getBoundingClientRect();
+   snapEdge('');
+   moveTo(rect.left+(side==='left'?1:-1)*Math.min(54,bounds().xRange/3),rect.top);
+   const offset=start.left-figure.getBoundingClientRect().left;
+   if(!reduced.matches)figure.animate([{transform:`translateX(${offset}px)`},{transform:'none'}],{duration:710,easing:'ease-out'});
+   save();play('return');return;
+  }
   const now = performance.now();
   streak = now - lastClick <= 900 ? Math.min(streak + 1, 4) : 1;
   lastClick = now;
@@ -315,6 +365,7 @@ function mountJiajia() {
   if (!offset && event.key !== 'Home') return;
   event.preventDefault();
   if (offset) {
+   snapEdge('');
    const rect = pet.getBoundingClientRect();
    moveTo(rect.left + offset[0], rect.top + offset[1]);
    save();
@@ -342,6 +393,7 @@ function mountJiajia() {
   toggle.focus();
  });
  pet.querySelector('.jiajia-hide')!.addEventListener('click', () => {
+  snapEdge('');
   settings.hidden = true;
   setPanel(false);
   stop();
@@ -363,11 +415,23 @@ function mountJiajia() {
  motion.hidden = reduced.matches;
  reduced.addEventListener('change', () => {
   motion.hidden = reduced.matches;
+  pet.classList.toggle('jiajia-still',!settings.idle||reduced.matches);
   stop();
   place();
   schedule();
  });
  document.body.append(pet, restore);
+ const drawDecoration=()=>{decoration.innerHTML=jiajiaDecoration()};
+ document.addEventListener('jiajia:decoration',drawDecoration);
+ window.addEventListener('storage',event=>{if(event.key===playStore)drawDecoration()});
+ document.addEventListener('jiajia:play-motion',event=>{
+  const name=(event as CustomEvent<JiajiaAction>).detail;
+  if(!pet.hidden&&!drag&&Object.hasOwn(jiajiaMoves,name)){
+   if(edge){snapEdge('');place()}
+   setPanel(false);drawDecoration();play(name);
+  }
+ });
+ drawDecoration();
  if (onAssistant) {
   askLink.hidden = true;
   reset.textContent = '回到开场位置';

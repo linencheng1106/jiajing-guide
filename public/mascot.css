@@ -25,7 +25,36 @@
 .jiajia-sprite { position: absolute; inset: 0; transform-origin: 50% 96%; pointer-events: none; }
 .jiajia-sprite img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .jiajia-sprite img:not([data-pose="neutral"]) { opacity: 0; }
-.jiajia-sprite img:is([data-pose="scroll"], [data-pose="pin"], [data-pose="salute"], [data-pose="heart"]) { left: -1.6%; width: 105%; }
+.jiajia-sprite img:is([data-pose="scroll"], [data-pose="pin"], [data-pose="salute"], [data-pose="heart"], [data-pose="wink"]) { left: -1.6%; width: 105%; }
+.jiajia-pet[data-jiajia-edge="left"] { --edge-direction: -1; }
+.jiajia-pet[data-jiajia-edge="right"] { --edge-direction: 1; }
+.jiajia-pet:is([data-jiajia-edge="left"],[data-jiajia-edge="right"]) .jiajia-figure {
+  --peek-away: calc(var(--edge-direction) * (46% + var(--jiajia-edge-offset, 20px)));
+  --peek-near: calc(var(--edge-direction) * (23% + var(--jiajia-edge-offset, 20px)));
+  transform: translateX(var(--peek-away));
+  clip-path: inset(0 0 44% 0);
+}
+.jiajia-pet[data-jiajia-edge="left"] .jiajia-sprite { transform: scaleX(-1); }
+.jiajia-pet:not(.jiajia-still):is([data-jiajia-edge="left"],[data-jiajia-edge="right"]) .jiajia-figure { animation: jiajia-edge-peek 7s ease-in-out infinite; }
+@keyframes jiajia-edge-peek {
+  0%, 57%, 100% { transform: translateX(var(--peek-away)); }
+  70%, 83% { transform: translateX(var(--peek-near)); }
+}
+.jiajia-scroll-decorations {
+  position: absolute; inset: 54% 18% auto 24%; display: flex; gap: 4%; justify-content: center; align-items: center; pointer-events: none;
+}
+.jiajia-sprite > .jiajia-scroll-decorations { opacity: 0; }
+.jiajia-sticker {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto;
+  color: #6d382f; background: #fbebdf; border: 1px solid #cd8a72; border-radius: 8px;
+  font: 700 13px/1 "Microsoft YaHei",sans-serif;
+}
+.jiajia-sticker-sakura { font-size: 20px; border-radius: 50%; }
+.jiajia-sticker-ginkgo { color: #543c16; background: #f2d48e; border-color: #be9250; border-radius: 50% 50% 7px 7px; }
+.jiajia-sticker-seal { color: #fff7ef; background: #a44138; border: 2px double #fff2d7; }
+.jiajia-scroll-decorations .jiajia-sticker { width: clamp(12px,2vw,28px); height: clamp(12px,2vw,28px); font-size: clamp(6px,1.1vw,12px); transform: rotate(-7deg); }
+.jiajia-scroll-decorations .jiajia-sticker:nth-child(2) { transform: rotate(8deg); }
+.jiajia-sprite > .jiajia-scroll-decorations .jiajia-sticker { width: 16px; height: 16px; font-size: 7px; }
 .jiajia-controls {
   display: flex;
   justify-content: center;
@@ -103,6 +132,55 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.assistant-welcome button[data-jiajia-play="open"] { margin-top: 10px; }
+.jiajia-hidden-paper {
+  margin-top: 10px; padding: 4px 0; border: 0; background: none;
+  color: #5a6c60; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer;
+}
+.jiajia-play { color: #233e31; }
+.jiajia-play h2 { margin: 0 0 8px; font-size: 26px; }
+.jiajia-play > p { margin: 8px 0; }
+.jiajia-play-tabs, .jiajia-play-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.jiajia-play-tabs { padding-bottom: 9px; border-bottom: 1px solid #dbe4d6; }
+.jiajia-play-tabs [aria-pressed="true"] { background: #2a523f; border-color: #2a523f; color: #fff; }
+.jiajia-play-actions { margin-top: 8px; }
+.jiajia-paper {
+  background: #fcf1d8; border: 1px solid #e5d0a4; border-inline-start: 4px solid #b99a58; border-radius: 8px;
+  padding: 13px 16px; color: #4b3e25;
+}
+.jiajia-paper p { margin: 3px 0; font-size: 1.05rem; }
+.jiajia-paper span, .jiajia-paper-collection li span { font-size: .78rem; color: #76582f; }
+.jiajia-paper-collection { margin-top: 13px; }
+.jiajia-paper-collection summary { cursor: pointer; font-weight: 700; }
+.jiajia-paper-collection ul, .jiajia-sticker-list { margin: 6px 0 12px; padding: 0; list-style: none; }
+.jiajia-paper-collection li { padding: 7px 0; border-bottom: 1px solid #e3e9de; }
+.jiajia-paper-collection li p { margin: 3px 0 5px; }
+.jiajia-landmark { margin: 8px 0; }
+.jiajia-landmark-photo { display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: #e3ebdf; height: clamp(140px,36vw,238px); }
+.jiajia-landmark-photo img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; transform: scale(2.45); }
+.jiajia-landmark-photo.has-hint img { transform: scale(1.43); }
+.jiajia-landmark-photo.is-revealed img { transform: none; object-fit: contain; }
+.jiajia-landmark figcaption { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 5px; }
+.jiajia-landmark figcaption span { color: #5a6c60; font-size: .8rem; }
+.jiajia-landmark figcaption a { text-decoration: underline; text-underline-offset: 2px; }
+.jiajia-hint { background: #eef4e8; padding: 6px 9px; border-radius: 6px; }
+.jiajia-quiz-answers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.jiajia-quiz-answers button { min-width: 0; white-space: normal; }
+.jiajia-play-status { min-height: 1.4em; color: #285e45; font-weight: 700; }
+.jiajia-sticker-list li { display: flex; gap: 9px; align-items: center; border-bottom: 1px solid #dfE8da; padding: 7px 0; }
+.jiajia-sticker-list li div { flex: 1; min-width: 0; }
+.jiajia-sticker-list small { display: block; color: #5a6c60; }
+.jiajia-play-scroll { text-align: center; margin: 10px 0; }
+.jiajia-play-scroll div { position: relative; width: min(135px,45%); margin-inline: auto; }
+.jiajia-play-scroll img { display: block; width: 100%; }
+.jiajia-play-scroll figcaption, .jiajia-local-note { color: #52675d; font-size: .83rem; }
+@media (prefers-reduced-motion:no-preference) {
+  .jiajia-play-scroll div { animation: jiajia-display-scroll .48s ease-out both; }
+  @keyframes jiajia-display-scroll {
+    from { opacity: 0; transform: translateY(8px) scale(.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
 }
 @media (max-width: 620px) {
   .jiajia-pet { width: 108px; }

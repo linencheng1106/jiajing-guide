@@ -83,13 +83,15 @@ main.addEventListener('jiajing:render',()=>{
   const previous=exchanges.slice(-3).map(x=>x.question.replace(/\s+/g,' ').slice(0,200)).join('\n');
   submit.disabled=true;status.textContent='珈珈正在查看这一节…';
   try{
-   const reply=await api('ask',{question:value,reading,previous,journey},current.signal);
+   const secret=jiajiaSecretReply(value);
+   const reply=secret?{mode:'message',message:secret.message}:await api('ask',{question:value,reading,previous,journey},current.signal);
    if(request!==current)return;
    journey=typeof reply.journey==='string'?reply.journey:journey;
    exchanges.push({question:value,reply});question.value='';
    replies.innerHTML=exchanges.map(x=>assistantMessage({role:'user',text:x.question})+assistantMessage(x.reply)).join('');
    status.textContent='';
    replies.scrollTop=replies.scrollHeight;
+   if(secret)jiajiaPlayMotion(secret.move);
   }catch(error:any){if(request===current)status.textContent=error.message||'暂时无法查询，请稍后重试。'}
   finally{if(request===current){request=null;submit.disabled=false}}
  }

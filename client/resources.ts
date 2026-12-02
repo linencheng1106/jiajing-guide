@@ -101,6 +101,7 @@ function authorSection(){
  <p>我来到 WHU 后发现，很多港澳台学生用得上的信息，都是靠学长学姐口口相传。有些事情问了一圈也找不到明确的答复。上次半夜，我想着自己有大学生优惠，就跑去吃海底捞。坐下才发现，我的学生身份验证没通过。海底捞不打折真的死贵！于是我只好逃离海底捞，到别处觅食。</p>
  <p>于是，我们秉持着“为天地立心，为生民立命，为往圣继绝学，为万世开太平。”的初衷，做了这个网站，希望帮大家解决学信网、海底捞认证等一系列难题。之前我很少能找到把港澳台学生学信网办理流程讲清楚的攻略，所以我们把完整步骤和截图都放在了这里。</p>
  <p>我们的技术还在进步，网页做得比较简陋，还请大家多包涵。有任何问题或优化意见，可以联系微信 <strong>${authorWeChat}</strong>。谢谢大家！</p>
- <div class="actions"><button type="button" class="smallbtn" data-act="copy-wechat">复制微信号</button><a class="smallbtn" href="/feedback">投稿与纠错</a></div></section>`;
+ <div class="actions"><button type="button" class="smallbtn" data-act="copy-wechat">复制微信号</button><a class="smallbtn" href="/feedback">投稿与纠错</a></div>
+ <button type="button" class="jiajia-hidden-paper" data-jiajia-play="secret">翻翻这里的夹页</button></section>`;
 }
 

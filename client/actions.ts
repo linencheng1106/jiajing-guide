@@ -84,6 +84,14 @@ async function ask(q:string){
  if(busy)return;
  if(q.length<2){notice('请多写一点，方便珈珈理解。');return}
  if(sensitive(q)){notice('请先删去个人号码、凭据和验证码。');return}
+ const secret=jiajiaSecretReply(q);
+ if(secret){
+  chat.push({role:'user',text:q},{role:'assistant',mode:'message',message:secret.message});
+  show(assistant());
+  jiajiaPlayMotion(secret.move);
+  main.querySelector<HTMLElement>('.assistant-thread > .bubble:last-child')?.focus();
+  return;
+ }
  const previous=chat.filter((m,i)=>m.role==='user'&&['clarify','model','search','limit','step'].includes(chat[i+1]?.mode)).slice(-3).map(m=>m.text.replace(/\s+/g,' ').slice(0,200)).join('\n');
  chat.push({role:'user',text:q});busy=true;askCtrl=new AbortController();show(assistant());
  main.dispatchEvent(new CustomEvent('jiajia:assistant-state',{detail:'reading'}));
@@ -140,7 +148,10 @@ document.addEventListener('change',e=>{const el=e.target as HTMLInputElement;
   if(el.checked)checked.add(el.dataset.check);else checked.delete(el.dataset.check);
   try{localStorage.setItem('jiajing.checks',JSON.stringify([...checked]))}catch{}
   const progress=main.querySelector<HTMLProgressElement>('.progress');
-  if(progress){progress.value=main.querySelectorAll('[data-check]:checked').length;$('#checklist-progress-text').textContent='本机进度 · '+progress.value+' / '+progress.max}
+  if(progress){
+   progress.value=main.querySelectorAll('[data-check]:checked').length;$('#checklist-progress-text').textContent='本机进度 · '+progress.value+' / '+progress.max;
+   if(progress.value===progress.max)persistJiajiaPlay(jiajiaPlayState());
+  }
  }
  if(el.id==='admin-slug'){const d=adminData.entries.find((x:any)=>x.slug===el.value);const f=$('#entry-form') as HTMLFormElement;f.elements.namedItem('entry').value=JSON.stringify(d||{},null,2);f.elements.namedItem('published').checked=!!d?.published}
 });
