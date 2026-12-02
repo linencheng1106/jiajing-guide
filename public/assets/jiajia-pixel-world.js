@@ -109,7 +109,7 @@ export function startScene(run,keepCheckpoint=false){
  run.flags=new Set(run.checkpoint?.flags);
  run.started={};
  run.pressed=new Set();
- run.traps=scene.traps.map(trap=>({...trap,remaining:null,y:trap.box.y,fallStep:0}));
+ run.traps=scene.traps.map(trap=>({...trap,remaining:null,y:trap.box.y,fallStep:0,sweep:0,forwardSweep:0}));
  run.revealed=new Set();
  run.sceneTime=0;
  run.direction=0;
@@ -140,14 +140,24 @@ function activate(run,trap){
  run.lastThreat=trap.id;
  find(run,trap.id);
 }
-function advanceFall(run,trap,p,jumped,dt){
+export function fallStrikeBox(trap){
+ if(!trap.sweep&&!trap.forwardSweep)return null;
+ const top=Math.min(trap.box.y,trap.end)-4;
+ return area(trap.box.x-trap.sweep,top,trap.box.w+trap.sweep+trap.forwardSweep,Math.max(trap.box.y,trap.end)+trap.box.h-top);
+}
+function advanceFall(run,trap,p,advancing,dt){
  const rising=trap.fallStep===1;
- if((rising&&!trap.riseOnJump)||(trap.fallStep===2&&!trap.dropAgain)||trap.fallStep>2)return;
+ if((rising&&!trap.feint)||(trap.fallStep===2&&!trap.dropAgain)||trap.fallStep>2)return;
+ const counter=trap.fallStep>0;
  if(trap.remaining===null){
-  if(rising){
-   const distance=Math.abs(p.x+p.w/2-(trap.box.x+trap.box.w/2));
-   if(!jumped||distance>trap.riseOnJump||Math.abs(p.y+p.h-trap.y)>20)return;
-   trap.remaining=0;
+  if(counter){
+   if(rising&&p.grounded&&feetOn(p,{...trap.box,y:trap.y})){
+    die(run,trap.id);return;
+   }
+   const inStrikeLane=p.x+p.w>=trap.box.x-trap.feint.line&&p.x<trap.box.x;
+   if(!advancing||!inStrikeLane||(rising&&p.grounded))return;
+   trap.remaining=rising?trap.feint.riseDelay:trap.feint.dropDelay;
+   run.message=rising?'伞架要往上窜了！':'伞架又要掉下来了！';
   }else{
    if(!(trap.trigger?(overlaps(p,trap.trigger)||feetOn(p,trap.trigger)):feetOn(p,trap.box)))return;
    activate(run,trap);
@@ -160,12 +170,21 @@ function advanceFall(run,trap,p,jumped,dt){
  const previous=trap.y;
  const travel=speed*dt;
  trap.y=Math.abs(target-previous)<=travel?target:previous+Math.sign(target-previous)*travel;
- if(trap.y!==previous&&overlaps(p,{...trap.box,y:trap.y})){
+ if(counter){
+  const span=Math.abs(trap.end-trap.box.y);
+  const progress=1-Math.abs(target-trap.y)/span;
+  trap.sweep=trap.feint.reach*Math.min(1,Math.max(0,(progress-.18)*2),(1-progress)*8);
+  trap.forwardSweep=trap.feint.reach*Math.min(1,progress*8,(1-progress)*8);
+ }
+ const impact=fallStrikeBox(trap)||{...trap.box,y:trap.y};
+ if(trap.y!==previous&&overlaps(p,impact)){
   die(run,trap.id);return;
  }
  if(trap.y===target){
   trap.fallStep++;
   trap.remaining=null;
+  trap.sweep=0;
+  trap.forwardSweep=0;
  }
 }
 const breaksUnderfoot=trap=>trap.type==='collapse'||trap.type==='vanish';
@@ -208,7 +227,7 @@ export function deviceView(device,run){
 function solidsFor(run,scene){
  return [...scene.platforms,...scene.hidden.filter(b=>run.revealed.has(b.id)),
   ...run.traps.filter(t=>breaksUnderfoot(t)&&(t.remaining===null||t.remaining>0)).map(t=>t.box),
-  ...run.traps.filter(t=>t.riseOnJump&&t.fallStep===1&&t.remaining===null).map(t=>({...t.box,y:t.y})),
+  ...run.traps.filter(t=>t.feint&&t.fallStep===1&&t.remaining===null).map(t=>({...t.box,y:t.y})),
   ...(scene.devices||[]).map(d=>deviceView(d,run)).filter(d=>d.type==='lift'&&d.visible||d.type==='gate'&&!d.open).map(d=>d.box)];
 }
 function checkpoint(run,start,id){
@@ -270,6 +289,7 @@ export function simulate(run,input,dt=stepTime){
  const dx=(input.direction*86+belt)*dt;
  run.direction=input.direction;
  if(dx)p.facing=Math.sign(dx);
+ const previousX=p.x;
  const left=scene.offscreenLeft&&!run.flags.has('entered')?scene.offscreenLeft:worldFrame.x;
  p.x=clamp(p.x+dx,left,(scene.right||roomRight)-p.w);
  for(const box of solids)if(overlaps(p,box))p.x=dx>0?box.x-p.w:dx<0?box.x+box.w:p.x;
@@ -301,7 +321,7 @@ export function simulate(run,input,dt=stepTime){
  }
  for(const trap of run.traps){
   if(trap.type==='fall'){
-   advanceFall(run,trap,p,jumped,dt);
+   advanceFall(run,trap,p,p.x>previousX,dt);
    if(run.phase==='dead')return;
    continue;
   }
