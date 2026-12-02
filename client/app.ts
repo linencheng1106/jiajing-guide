@@ -42,6 +42,7 @@ function home(){
   ${homeDoor('/help','staff','组织与求助','查学校部门和港澳台学生组织。')}
   ${homeDoor('/scholarships','award','奖助学金','查适用对象、通知和申请材料。')}
  </section>
+ ${campusStart()}
  <section class="section">${sec('近期截止事项','/events','比赛与活动')}${upcoming()}</section>`);
 }
 function homeDoor(url:string,i:string,title:string,summary:string){

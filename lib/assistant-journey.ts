@@ -22,7 +22,7 @@ function chsiScreenshot(q:string){
 
 export function assistantJourney(question:string, incoming:unknown, previous:string){
  const prior=typeof incoming==='string'&&journeyIds.has(incoming)?incoming:'';
- const q=assistantText(question);
+ const q=assistantText(question).replace(/证件类型不匹配|证件不匹配/g,'证件类型不支持');
  const historical=assistantText(previous);
  const wantsAward=/奖助|奖学金/.test(q);
  const missing=/((没有|找不到|不见|看不到).{0,8}(途径[三3]|客服协助))|只(有|看到)途径[一1和二2、]+/.test(q);
@@ -40,6 +40,7 @@ export function assistantJourney(question:string, incoming:unknown, previous:str
   if(missing)return 'chsi:missing';
   if(/验证报告/.test(q))return 'chsi:report';
   if(/查不到学籍|查不到.*学籍|看不到.*学籍|没有.*学籍|没有显示学籍/.test(q))return 'chsi:record';
+  if(/证件类型不支持/.test(q)&&/注册/.test(historical)&&!/登录|核验/.test(q))return 'chsi:register';
   if(/身份核验|实名认证|证件类型不支持|登录后.*核验|高等教育.*学业信息/.test(q)&&!/注册/.test(q))return 'chsi:verify';
   if(/注册/.test(q))return 'chsi:register';
   if(prior.startsWith('chsi:'))return prior;

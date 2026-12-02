@@ -99,6 +99,7 @@ function mountJiajia() {
   </div>
   <div class="jiajia-panel" id="jiajia-settings" hidden>
    <button type="button" data-jiajia-play="open">打开珈珈的卷轴</button>
+   <a class="smallbtn" href="/guides">找办事指南</a>
    <button type="button" class="jiajia-motion"></button>
    <button type="button" class="jiajia-reset">恢复默认位置</button>
    <button type="button" class="jiajia-hide">隐藏珈珈</button>

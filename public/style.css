@@ -4,3 +4,13 @@
 @media(max-width:580px){.hero{grid-template-columns:1fr;margin-top:13px;border-radius:12px}.heroCopy{padding:24px 21px 20px}.heroCopy:after{display:none}.heroPhoto{height:137px;min-height:auto}.heroPhoto img{object-position:50% 54%}.heroPhoto figcaption{bottom:8px;right:10px}.hero h1{font-size:47px;margin:11px 0 4px}.hero .searchForm{margin:16px 0 10px}.wrap{padding-left:15px;padding-right:15px}.heroCopy>p{font-size:15px}.hot{gap:7px;font-size:12px}.sectionhead{margin-bottom:13px}.section{margin:27px 0}.qcard{min-height:80px;padding:13px 10px;gap:9px}.qcard strong{font-size:15px}.qcard small{font-size:12px}.tileicon{width:36px;height:36px}.tileicon svg{width:21px;height:21px}.mast .controls{gap:3px}.controls>.pill{padding:6px 11px}.brandmark{width:32px;height:32px}.topics{padding:0 13px}.topic{gap:10px}.grid{grid-template-columns:1fr}.foot{gap:11px}.pageHead{padding:7px 0 14px}.box,.paper{padding:16px}.fieldrow{grid-template-columns:95px 1fr}.eyebrow{font-size:11px}.trail{font-size:13px}.bread{margin:17px 0}.bubble{max-width:96%}.icon{width:19px;height:19px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .courses{margin:12px 0;width:100%;border-collapse:collapse;font-size:15px}.courses th,.courses td{padding:10px 8px;text-align:left;border-bottom:1px solid #dce4da}.courses thead{background:#eaf0e6}.courses tbody th{font-weight:500}.courses td:last-child,.courses th:last-child{white-space:nowrap}.courses tr:nth-child(even){background:#f7f9f5}
+
+/* Campus task entrances and Jiajia notebook accents */
+.campusTaskGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.campusTaskGrid article{background:#fffdf5;border:1px solid #dedacb;border-radius:15px;padding:22px;position:relative}
+.campusTaskGrid article:nth-child(2){background:#f5f0f7}.campusTaskGrid article:nth-child(3){background:#edf5f3}
+.campusTaskGrid p{margin-top:9px;color:#526859;line-height:1.75}
+.careInvitation{display:flex;gap:22px;align-items:center;background:#f2eddf;border-radius:16px;padding:20px 28px;margin-top:20px}
+.careInvitation img{object-fit:contain;flex:none;transform:rotate(-5deg)}
+.careInvitation p{color:#526859;margin:7px 0 13px}
+@media(max-width:650px){.campusTaskGrid{grid-template-columns:1fr}.careInvitation{padding:16px;gap:12px}}
