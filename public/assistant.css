@@ -1,0 +1,75 @@
+.assistant-page { max-width: 940px; margin-inline: auto; }
+.assistant-welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(76px, 20vw, 232px);
+  align-items: center;
+  gap: clamp(12px, 4vw, 44px);
+  padding: clamp(20px, 5vw, 48px);
+  min-height: 240px;
+  margin-bottom: 20px;
+  border: 1px solid #d7e2d3;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 85% 30%, #f7f8eb 0%, transparent 50%), #eaf1e5;
+}
+.assistant-kicker { display: flex; align-items: center; gap: 7px; color: #426652; font-size: .85rem; font-weight: 700; }
+.assistant-welcome h1 { margin: 9px 0 8px; font-size: clamp(30px, 5.6vw, 54px); line-height: 1.16; }
+.assistant-welcome p { margin: 0; max-width: 36ch; color: #36574a; line-height: 1.65; }
+.assistant-mode {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 4px 10px;
+  border: 1px solid #c8d8c4;
+  border-radius: 99px;
+  background: #f7f9f0;
+  color: #375d4a;
+  font-size: .78rem;
+}
+.assistant-character { min-width: 0; display: grid; justify-items: center; align-items: center; }
+.assistant-character .jiajia-pet { position: relative; inset: auto; z-index: 1; width: 100%; }
+.assistant-character .jiajia-figure { width: clamp(70px, 12vw, 117px); cursor: pointer; }
+.assistant-character .jiajia-controls { width: fit-content; margin: 2px auto 0; box-shadow: none; }
+.assistant-character .jiajia-controls button { border: 0; border-radius: 50%; min-height: 36px; min-width: 36px; }
+.assistant-character .jiajia-panel { top: calc(100% + 5px); right: 0; }
+.assistant-character .jiajia-restore { position: static; z-index: auto; padding-inline: 9px; font-size: .78rem; white-space: nowrap; }
+.assistant-chat { background: #fff; border: 1px solid #d9e1d8; border-radius: 20px; padding: clamp(15px, 4vw, 30px); }
+.assistant-chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.assistant-chat-head h2 { margin: 0; font-size: clamp(20px, 3vw, 26px); }
+.assistant-starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 17px; }
+.assistant-starters button {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 45px; padding: 9px 11px; overflow-wrap: anywhere; text-align: left;
+  background: #f5f8f2; border: 1px solid #dce5d8; border-radius: 9px; color: #244c3b; cursor: pointer;
+}
+.assistant-starters .icon { flex: 0 0 18px; }
+.assistant-starters button:hover { background: #eaf2e6; border-color: #a9bea9; }
+.assistant-thread { margin: 8px 0 20px; }
+.assistant-thread .bubble { width: fit-content; max-width: 91%; min-width: 0; overflow-wrap: anywhere; scroll-margin-top: 88px; }
+.assistant-thread .mine { justify-self: end; }
+.chat-name { display: block; margin-bottom: 4px; font-size: .78rem; font-weight: 700; opacity: .9; }
+.chat-text { white-space: pre-wrap; line-height: 1.72; }
+.chat-references { margin-top: 12px; border-top: 1px solid #c9d9c7; padding-top: 10px; }
+.chat-references p { margin: 6px 0; }
+.chat-source { margin: 9px 0; }
+.chat-references a { width: fit-content; color: #285e45; text-underline-offset: 3px; }
+.chat-source-meta { color: #4d6556; font-size: .8rem; }
+.chat-followups { margin-bottom: 0; }
+.chat-pending { margin: 0; padding: 12px; background: #f5f8f2; border-radius: 9px; }
+.assistant-compose { border: 1px solid #cddccc; background: #fafcf8; padding: 12px; border-radius: 12px; }
+.assistant-compose label { display: block; font-weight: 700; }
+.assistant-compose textarea {
+  display: block; width: 100%; min-height: 94px; margin-top: 6px; padding: 10px;
+  color: #193e32; background: white; border: 1px solid #c6d6c6; border-radius: 7px; resize: vertical;
+}
+.assistant-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.assistant-submit p { flex: 1 1 170px; margin: 0; color: #52675d; font-size: .8rem; }
+.assistant-submit .button { margin-left: auto; }
+.assistant-more { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: .84rem; }
+.assistant-more a { color: #285e45; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 540px) {
+  .assistant-welcome { min-height: 0; border-radius: 15px; padding: 15px 13px; gap: 8px; }
+  .assistant-welcome h1 { font-size: clamp(25px, 7vw, 34px); }
+  .assistant-welcome p { font-size: .89rem; }
+  .assistant-chat { border-radius: 15px; }
+  .assistant-starters { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+  .assistant-thread .bubble { max-width: 98%; }
+}

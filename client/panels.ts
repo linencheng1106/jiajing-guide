@@ -42,9 +42,49 @@ function login(){
 }
 function me(){if(!state.user)return wrap(head('个人中心')+loginLink('/me'));const own=posts.filter(p=>p.author===state.user.id);
  return wrap(head('个人中心',state.user.nickname)+`<button class="smallbtn" data-act="logout">退出登录</button><section class="section">${sec('我的问题与回答')}<div class="cardlist">${own.map(p=>`<a class="item" href="/community/${p.parent||p.id}${p.parent?'#answer-'+p.id:''}">${tag(p.parent?'回答':'问题')} ${h(p.title||p.body.slice(0,90))}</a>`).join('')||empty('你尚未发布内容。')}</div></section>`)}
+function assistantMessage(m:any){
+ if(m.role==='user')return `<div class="bubble mine"><span class="chat-name">你</span><div class="chat-text">${h(m.text)}</div></div>`;
+ const sources=(m.items||[]).map((x:any)=>{
+  const [slug,anchor]=String(x.source||'').split('#');
+  const entry=docs.find(e=>e.slug===slug);
+  return `<div class="chat-source"><p>${h(x.text)}</p>${entry?`<a class="answerref" href="${h(link(entry))}${anchor?'#'+enc(anchor):''}">${h(x.title)}</a>`:''}`+
+   `<span class="chat-source-meta">${h([x.verified,x.audience].filter(Boolean).join(' · '))}</span></div>`;
+ }).join('');
+ const related=(m.links||[]).map((x:any)=>`<a class="answerref" href="${h(link(x))}">${h(x.title)}</a>`).join('');
+ return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>
+  ${sources||related?`<div class="chat-references"><strong>相关指南</strong>${sources}${related}</div>`:''}
+  ${m.choices?.length?`<div class="chips chat-followups">${m.choices.map((x:string)=>`<button type="button" class="filter" data-act="ask" data-q="${h(x)}">${h(x)}</button>`).join('')}</div>`:''}</div>`;
+}
 function assistant(){
- const initial=params().get('q')||'',last=chat.filter(x=>x.role==='user').at(-1)?.text||initial;
- return wrap(head('AI 办事助手','描述你卡在哪一步，查询适用的指南和资料出处。')+`<div class="box narrow"><div class="meta">${tag(state.modelReady?'模型已配置':'站内资料检索模式')} ${state.modelReady?'依据已核实内容作答':'外部模型尚未连接'}</div><div class="conversation" aria-live="polite">${chat.map(m=>m.role==='user'?`<div class="bubble mine">${h(m.text)}</div>`:`<div class="bubble">${h(m.message||'')}${(m.items||[]).map((x:any)=>`<p>${h(x.text)}</p><a class="answerref small" href="${link(docs.find(e=>e.slug===x.source.split('#')[0]))}#${h(x.source.split('#')[1])}">${h(x.title)} · ${h(x.verified)} · ${h(x.audience)}</a>`).join('')}${(m.links||[]).map((x:any)=>`<a class="answerref" href="${link(x)}">${h(x.title)}</a>`).join('')}${m.choices?`<div class="chips">${m.choices.map((x:string)=>`<button class="filter" data-act="ask" data-q="${h(x)}">${h(x)}</button>`).join('')}</div>`:''}</div>`).join('')}</div>${!chat.length?`<div class="chips">${['学信网认证不了','证件类型不支持','港澳台奖学金'].map(x=>`<button class="filter" data-act="ask" data-q="${x}">${x}</button>`).join('')}</div>`:''}<form id="ask-form"><label class="field">你的问题<textarea name="question" required minlength="2" maxlength="450" placeholder="例如：我能登录学信档案，但看不到武汉大学的学籍。">${h(chat.length?'':initial)}</textarea></label><p class="small muted">请省略个人号码、证件与密码。</p><div class="actions"><button class="button" ${busy?'disabled':''}>${busy?'正在查找…':'询问助手'}</button>${busy?'<button type="button" class="smallbtn" data-act="cancel">停止</button>':''}${chat.length&&!busy?'<button type="button" class="smallbtn" data-act="clear-chat">新对话</button>':''}</div></form>${last?`<a class="inlink small" href="/community/new?topic=${enc(last.slice(0,100))}">编辑后向同学提问</a>`:''}</div>`)
+ const initial=(params().get('q')||'').slice(0,450),last=chat.filter(m=>m.role==='user').at(-1)?.text||initial;
+ const starters=[
+  ['file','学信网认证不了','港澳台学生在学信网认证失败，应该先核对什么？'],
+  ['card','证件类型不支持','学信网提示证件类型不支持，我可以怎么核对？'],
+  ['award','港澳台奖学金','港澳台学生可以申请哪些专项奖学金？'],
+ ];
+ return wrap(`<div class="assistant-page">
+  <div class="bread"><a href="/">首页</a> / AI 办事助手</div>
+  <section class="assistant-welcome" aria-labelledby="jiajia-welcome-title">
+   <div><span class="assistant-kicker">${icon('spark')} 珈境指南 · AI 办事助手</span>
+    <h1 id="jiajia-welcome-title">你好，我是珈珈</h1>
+    <p>学籍认证、奖学金、校园卡……告诉我你卡在哪一步，我帮你查找相关指南。</p>
+    <span class="assistant-mode">${state.modelReady?'结合站内指南回答':'当前使用站内资料检索'}</span>
+   </div><div class="assistant-character" id="jiajia-inline-slot"></div>
+  </section>
+  <section class="assistant-chat" aria-label="和珈珈对话">
+   <div class="assistant-chat-head"><h2>和珈珈对话</h2>
+   ${chat.length&&!busy?'<button type="button" class="smallbtn" data-act="clear-chat">新对话</button>':''}</div>
+   ${chat.length?`<div class="conversation assistant-thread" aria-label="对话记录">${chat.map(assistantMessage).join('')}${busy?'<p class="chat-pending" tabindex="-1" role="status" data-assistant-pending>珈珈正在查询相关指南…</p>':''}</div>`:
+   `<div class="assistant-starters" aria-label="常见问题">${starters.map(([glyph,label,question])=>`<button type="button" data-act="draft-ask" data-q="${h(question)}">${icon(glyph)}<span>${h(label)}</span></button>`).join('')}</div>`}
+   <form id="ask-form" class="assistant-compose">
+    <label for="assistant-question">你的问题</label>
+    <textarea id="assistant-question" name="question" required minlength="2" maxlength="450" ${busy?'readonly':''} aria-describedby="assistant-privacy" placeholder="例如：能登录学信档案，但看不到武大的学籍。">${h(chat.length?'':initial)}</textarea>
+    <div class="assistant-submit"><p id="assistant-privacy">请省略证件号、学号、密码和验证码。</p>
+     ${busy?'<button type="button" class="smallbtn" data-act="cancel">停止</button>':''}
+     <button type="submit" class="button" ${busy?'disabled':''}>${busy?'正在查找…':'询问助手'}</button></div>
+   </form>
+   <div class="assistant-more"><a href="/search">站内搜索</a><a href="${last?'/community/new?topic='+enc(last.slice(0,100)):'/community'}">${last?'编辑后向同学提问':'去学生互助'}</a></div>
+  </section></div>`);
 }
 function feedback(){return wrap(head('指南投稿、纠错与举报','编辑会核对来源后处理。适合分享公开办理入口、补充步骤或说明已经变化的内容。')+`<form id="feedback-form" class="box narrow"><label class="field">相关条目或事项<input name="target" value="${h(params().get('target')||'指南投稿')}" required maxlength="120"></label><label class="field">具体说明与公开来源<textarea name="note" required minlength="2" maxlength="1000"></textarea></label><button class="button">提交给编辑</button></form>`)}
 function about(){return wrap(head('关于本站')+`<article class="paper narrow rules">${authorSection()}<section id="privacy"><h2>隐私与使用说明</h2><p>本站由学生团队整理校园办事资料。当前指南会标明来源、适用对象和复核情况。当期资格、期限和具体材料请核对原通知。</p><h2>账号和公开内容</h2><p>用户名、邮箱或手机号用于登录。本站保存登录名的带密钥摘要、密码的加盐哈希、昵称与有效期内的会话。提问和回答公开展示昵称、内容与日期，作者可在个人中心编辑或撤下内容。</p><p>请只分享可公开的经验。涉及他人隐私或错误信息，可使用条目上的举报或纠错入口。新生清单存在当前浏览器；登录前的合规草稿保留在本次浏览器会话，最长半小时。</p><h2>AI 与数据使用</h2><p>配置外部模型后，提问及必要的上文与检索到的公开资料会发送给配置的模型服务。对话保留在当前页面内存。请避免输入身份证明、验证码和其他个人资料。</p></section><h2 id="photo-credit">校园影像</h2><p>樱园照片 © <a class="inlink" href="https://commons.wikimedia.org/wiki/File:Wuhan_University_Sakura_Castle_2.jpg">Howchou</a>，使用 <a class="inlink" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可，已缩放并调色。教程流程示意由项目绘制。</p><a class="inlink" href="/feedback">提交反馈</a></article>`)}

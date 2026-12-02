@@ -1,4 +1,7 @@
-function show(s:string){main.innerHTML=s}
+function show(s:string){
+ main.innerHTML=s;
+ main.dispatchEvent(new Event('jiajing:render'));
+}
 async function render(){const p=path();chrome();let page:string;
  if(p==='/')page=home();
  else if(p==='/search'){
@@ -76,12 +79,21 @@ const dataForm=(form:HTMLFormElement)=>Object.fromEntries(new FormData(form).ent
 const sensitive=(s:string)=>/(?:\d[ -]?){7,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:验证码|密码|證件號|证件号|学号|手機號)\s*[:：=]?\s*[A-Za-z0-9]{3,}/i.test(s);
 function saveDraft(f:HTMLFormElement){const d=dataForm(f),key='draft:'+(f.dataset.parent||'new');if(sensitive(Object.values(d).join(' '))){sessionStorage.removeItem(key);return false}sessionStorage.setItem(key,JSON.stringify({...d,time:Date.now()}));return true}
 async function ask(q:string){
- if(busy)return;if(sensitive(q)){notice('请先删去个人号码、凭据和验证码。');return}
+ q=q.trim();
+ if(busy)return;
+ if(q.length<2){notice('请多写一点，方便珈珈理解。');return}
+ if(sensitive(q)){notice('请先删去个人号码、凭据和验证码。');return}
  const previous=chat.filter((m,i)=>m.role==='user'&&['clarify','model','search','limit'].includes(chat[i+1]?.mode)).slice(-3).map(m=>m.text.replace(/\s+/g,' ').slice(0,200)).join('\n');
  chat.push({role:'user',text:q});busy=true;askCtrl=new AbortController();show(assistant());
+ const pending=main.querySelector<HTMLElement>('[data-assistant-pending]');
+ pending?.focus();
  try{chat.push({role:'assistant',...await api('ask',{question:q,previous},askCtrl.signal)})}
  catch(e:any){chat.push({role:'assistant',message:e.name==='AbortError'?'已停止本次询问。':e instanceof TypeError?'暂时连不上助手。可以稍后再问，或使用站内搜索。':e.message})}
- finally{busy=false;askCtrl=null;show(assistant());$('#ask-form textarea')?.focus()}
+ finally{
+  const followAnswer=document.activeElement===pending||document.activeElement===document.body||document.activeElement?.matches('[data-act="cancel"]');
+  busy=false;askCtrl=null;show(assistant());
+  if(followAnswer)main.querySelector<HTMLElement>('.assistant-thread > .bubble:last-child')?.focus();
+ }
 }
 document.addEventListener('submit',async ev=>{
  const f=ev.target as HTMLFormElement;
@@ -137,7 +149,16 @@ document.addEventListener('click',async ev=>{
  }
  if(act==='image-size'){const viewer=$('#dialog-body .imageViewer');const enlarged=viewer.classList.toggle('nativeSize');el.textContent=enlarged?'适应屏幕':'原始尺寸';el.setAttribute('aria-pressed',String(enlarged))}
  if(act==='logout'){await api('logout',{});location.href='/'}
- if(act==='ask')await ask(el.dataset.q!);if(act==='cancel')askCtrl?.abort();if(act==='clear-chat'){chat=[];history.replaceState(null,'','/assistant');show(assistant())}
+ if(act==='draft-ask'){
+  const field=main.querySelector<HTMLTextAreaElement>('#ask-form textarea');
+  if(field&&!busy){field.value=el.dataset.q||'';field.focus()}
+ }
+ if(act==='ask')await ask(el.dataset.q!);
+ if(act==='cancel')askCtrl?.abort();
+ if(act==='clear-chat'&&!busy){
+  chat=[];history.replaceState(null,'','/assistant');show(assistant());
+  main.querySelector<HTMLTextAreaElement>('#ask-form textarea')?.focus();
+ }
  if(act==='edit'){const p=posts.find(x=>x.id===id);openModal(`<h2>编辑内容</h2><form id="edit-form" data-id="${id}">${!p.parent?`<label class="field">标题<input name="title" maxlength="100" required value="${h(p.title)}"></label>`:''}<label class="field">正文<textarea name="body" required maxlength="4000">${h(p.body)}</textarea></label><button class="button">保存修改</button></form>`)}
  if(act==='withdraw')openModal(`<h2>撤下这条内容？</h2><p>撤下后，其他同学将无法浏览这条内容。</p><button class="button" data-act="confirm-withdraw" data-id="${id}">确认撤下</button>`);
  if(act==='confirm-withdraw'){await api('post-action',{action:'withdraw',id});modal.close();if(posts.find(x=>x.id===id)?.parent)await render();else location.href='/community'}
