@@ -35,3 +35,28 @@ function careEvidence(e:Entry){
  '操作图用于定位步骤。入口、资格或材料变化时，请核对来源页，并通过纠错入口告诉我们。';
  return '<details class="careEvidence"><summary>这篇资料怎么用 · '+h(e.verified?'资料标注日期 '+e.verified:'日期待核对')+'</summary><p>'+notes+'</p><div class="actions">'+e.sources.slice(0,3).map(sourceLink).join(' ')+'</div><a class="inlink" href="/feedback?target='+enc(e.slug)+'">这一步变了，告诉编辑</a></details>';
 }
+let careFocusUntil=0;
+let careFocusTimer=0;
+function careCompanion(){
+ return '<section class="careCompanion"><img src="/assets/jiajia-scroll.webp" alt="珈珈展开卷轴" width="120" height="200"><div><h2>这会儿，珈珈陪你</h2><p>选一个小目标，专心把眼前这一步办好。</p><div class="actions"><button class="smallbtn" type="button" data-care="focus" data-minutes="5">专心 5 分钟</button><button class="smallbtn" type="button" data-care="focus" data-minutes="15">专心 15 分钟</button><button class="smallbtn" type="button" data-care="focus-stop">结束陪读</button></div><p id="care-focus-status" role="status"></p><a class="inlink" href="/new-students">打开新生清单</a></div></section>';
+}
+function careFocusTick(){
+ const output=document.getElementById('care-focus-status');
+ if(!careFocusUntil){if(output)output.textContent='先挑一个小目标吧。';return}
+ const remaining=Math.max(0,Math.ceil((careFocusUntil-Date.now())/1000));
+ if(output)output.textContent=remaining?'还剩 '+Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':'完成啦，伸个懒腰。';
+ if(!remaining){careFocusUntil=0;clearInterval(careFocusTimer);notice('珈珈的陪读时间到了。休息一下，再看看下一步。');jiajiaPlayMotion('heart')}
+}
+document.addEventListener('click',event=>{
+ const control=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-care]');
+ const action=control?.dataset.care;
+ if(action==='companion'){openModal(careCompanion(),'珈珈陪读',control!);careFocusTick()}
+ if(action==='focus'){
+  const minutes=Number(control?.dataset.minutes);
+  if(![5,15].includes(minutes))return;
+  careFocusUntil=Date.now()+minutes*60000;
+  clearInterval(careFocusTimer);careFocusTimer=window.setInterval(careFocusTick,1000);
+  careFocusTick();jiajiaPlayMotion('scroll');
+ }
+ if(action==='focus-stop'){careFocusUntil=0;clearInterval(careFocusTimer);careFocusTick()}
+});

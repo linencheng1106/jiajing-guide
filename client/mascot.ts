@@ -102,6 +102,7 @@ function mountJiajia() {
    <a class="smallbtn" href="/guides">找办事指南</a>
    <a class="smallbtn" href="/assistant?scroll=stickers">我的贴纸册</a>
    <a class="smallbtn" href="/assistant#assistant-ocr">帮我看报错截图</a>
+   <button type="button" data-care="companion">陪我专心一会儿</button>
    <button type="button" class="jiajia-motion"></button>
    <button type="button" class="jiajia-reset">恢复默认位置</button>
    <button type="button" class="jiajia-hide">隐藏珈珈</button>

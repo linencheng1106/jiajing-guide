@@ -12,5 +12,6 @@ export function readingContext(input:unknown,entries:Entry[]){
  if(!section)return;
  const selection=typeof quote==='string'?quote.trim().slice(0,180):'';
  const copied=selection.length>2&&!privateData(selection)&&norm(section.text).includes(norm(selection))?selection:'';
- return {slug:found.slug,title:found.title,kind:found.kind,anchor,step:section.title,excerpt:copied};
+ const overview=section.text.replace(/\s+/g,' ').trim().slice(0,240);
+ return {slug:found.slug,title:found.title,kind:found.kind,anchor,step:section.title,excerpt:copied||overview};
 }

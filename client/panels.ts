@@ -73,7 +73,7 @@ function assistant(){
     <p>你好，我是珈珈。学信网、奖学金、校园卡……告诉我你卡在哪一步，我陪你翻翻指南。</p>
     <div class="assistant-status"><span class="assistant-mode">${state.modelReady?'结合站内指南回答':'当前使用站内资料检索'}</span>
      <span class="assistant-activity" data-activity="${activity}" role="status">${activityLabels[activity]}</span></div>
-    <button type="button" class="smallbtn" data-jiajia-play="open">打开珈珈的卷轴</button>
+    <div class="actions"><button type="button" class="smallbtn" data-jiajia-play="open">打开珈珈的卷轴</button><button type="button" class="smallbtn" data-care="companion">请珈珈陪我办事</button></div>
    </div><div class="assistant-character" id="jiajia-inline-slot"></div>
   </section>
   <section class="assistant-chat" aria-label="和珈珈对话">

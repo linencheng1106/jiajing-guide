@@ -21,3 +21,10 @@
 .careEvidence summary{color:#315840}.careEvidence p{margin-top:10px;line-height:1.8}
 .careEvidence .actions{gap:8px 16px}.careEvidence a{font-size:14px}
 .careOcrHint{font-size:13px;line-height:1.65;color:#647466;padding:7px 0}
+.careCompanion{display:flex;align-items:center;gap:20px;background:#fbf7ec;border-radius:15px;padding:16px}
+.careCompanion img{object-fit:contain;width:110px;height:190px}
+.careCompanion p{margin:10px 0;line-height:1.7}
+.careInvitation{position:relative;overflow:hidden}
+.careInvitation::after{content:'✿';font-size:96px;color:#dca7a044;position:absolute;right:18px;bottom:-40px;pointer-events:none;transform:rotate(20deg)}
+@media(max-width:500px){.careCompanion{display:block}.careCompanion img{float:right;width:70px;height:120px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.qcard,.topic{transition:none}}
