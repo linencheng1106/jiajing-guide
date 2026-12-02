@@ -3,7 +3,7 @@ import {drawWorld} from './jiajia-pixel-art.js';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
- <div class="pixel-hud"><div><strong id="pixel-scene">山门口的欢迎仪式</strong><span id="pixel-deaths">倒下 0 次</span></div>
+ <div class="pixel-hud"><div><strong id="pixel-scene">${scenes[0].name}</strong><span id="pixel-deaths">倒下 0 次</span></div>
   <button type="button" data-pixel-action="notes" disabled>卷轴</button>
   <button type="button" data-pixel-action="pause" disabled>暂停</button>
  </div>

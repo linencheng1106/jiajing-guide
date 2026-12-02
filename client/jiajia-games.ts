@@ -48,7 +48,7 @@ function jiajiaGamesView(progress:PlayState){
   `<button type="button" class="smallbtn" data-jiajia-play="game-select" data-play-id="${id}" aria-pressed="${jiajiaGame===id}">${label}</button>`).join('')}</nav>
   <section class="jiajia-game-card">${jiajiaGame==='beat'?jiajiaBeatView(progress):jiajiaGame==='walk'?jiajiaWalkView(progress):jiajiaGame==='memory'?jiajiaMemoryView():jiajiaStopwatchView()}</section>
   <a class="jiajia-pixel-entry" href="/games/jiajia-pixel"><span aria-hidden="true">▦</span>
-   <span><strong>关于珈珈转生到像素异世界的这档事</strong><small>四段像素冒险 · 首通解锁「像素珈珈」</small></span><span aria-hidden="true">›</span></a>`;
+   <span><strong>关于珈珈转生到像素异世界的这档事</strong><small>五关像素冒险 · 首通解锁「像素珈珈」</small></span><span aria-hidden="true">›</span></a>`;
 }
 function jiajiaStopwatchView(){
  const target=formatJiajiaStopwatch(stopwatchTarget*100);
