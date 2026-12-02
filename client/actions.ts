@@ -10,6 +10,7 @@ async function render(){const p=path();chrome();let page:string;
  }
  else if(p==='/new-students')page=resourceLanding('newcomer');
  else if(p==='/assistant')page=assistant();
+ else if(p==='/experience')page=careExperience();
  else if(p==='/games/jiajia-pixel')page=pixelGamePage();
  else if(p==='/login')page=login();
  else if(p==='/about')page=about();

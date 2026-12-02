@@ -9,7 +9,12 @@ function campusStart(){
  '</div><div class="careInvitation"><img src="/assets/jiajia-neutral.webp" alt="" width="70" height="125" loading="lazy"><div><h3>一句报错，也可以从这里开始</h3><p>我是珈珈。告诉我卡住的页面，我陪你找到下一步。</p><a class="button" href="/assistant">和珈珈说说</a></div></div></section>';
 }
 function careReadingTools(e:Entry){
- return '<div class="careReading"><strong>办这件事前，先核对三样</strong><ul><li>当前是哪个平台、哪一个办理环节</li><li>学校登记的证件和姓名写法</li><li>屏幕上的原始提示，分享前隐去个人资料</li></ul><div class="actions"><button class="smallbtn" type="button" data-care="remember" data-slug="'+h(e.slug)+'">记住阅读位置</button><button class="smallbtn" type="button" data-care="resume" data-slug="'+h(e.slug)+'">回到上次位置</button><a class="smallbtn" href="/assistant?q='+enc(e.title)+'">请珈珈带路</a></div></div>';
+ const checks=e.slug==='healthcare'?
+ ['这次要挂号、确认参保，还是询问费用报销','就诊机构、就诊日期与已有的收费凭证','当前政策请向学校或医保受理窗口确认']:
+ e.kind==='scholarship'?['本次通知的学年、所在培养单位','你属于哪类申请对象和培养层次','所在单位公布的材料清单与截止日']:
+ e.slug==='chsi'?['当前是注册、登录，还是学籍查询','学校登记的证件和姓名写法','屏幕上的原始提示，分享前隐去个人资料']:
+ ['当前是哪个平台、哪一个办理环节','这份指南的适用对象和当前页面要求','已有材料和已经尝试的方法'];
+ return '<div class="careReading"><strong>办这件事前，先核对三样</strong><ul>'+checks.map(t=>'<li>'+h(t)+'</li>').join('')+'</ul><div class="actions"><button class="smallbtn" type="button" data-care="remember" data-slug="'+h(e.slug)+'">记住阅读位置</button><button class="smallbtn" type="button" data-care="resume" data-slug="'+h(e.slug)+'">回到上次位置</button><a class="smallbtn" href="/assistant?q='+enc(e.title)+'">请珈珈带路</a><button type="button" class="smallbtn" data-care="handoff">整理求助卡</button></div></div>';
 }
 document.addEventListener('click',event=>{
  const button=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-care]');
@@ -20,7 +25,8 @@ document.addEventListener('click',event=>{
  try{
   if(button.dataset.care==='remember'){
    const sections=[...main.querySelectorAll<HTMLElement>('.docSection')];
-   const section=sections.findLast(s=>s.getBoundingClientRect().top<innerHeight*.5)||sections[0];
+   const section=sections.find(s=>s.id===button.dataset.anchor)||
+    sections.findLast(s=>s.getBoundingClientRect().top<innerHeight*.5)||sections[0];
    if(section){localStorage.setItem(key,section.id);notice('已记住这一节，下次可回来接着看。');jiajiaPlayMotion('proud')}
   }else if(button.dataset.care==='resume'){
    const id=localStorage.getItem(key)||'';
@@ -82,3 +88,15 @@ document.addEventListener('submit',event=>{
  output.innerHTML='<label class="field">求助卡（可选中复制）<textarea rows="7" readonly>'+h(text)+'</textarea></label><p>仅在本页面生成。确认内容后，通过对应单位公布的渠道发送。</p><a class="smallbtn" href="/help">找对应部门</a>';
  jiajiaPlayMotion('salute');
 });
+function careExperience(){
+ const examples=[
+ ['先说一句报错','输入「学信网为什么没法注册」，接着只说「证件类型不匹配」。看看珈珈如何结合上文找办理环节。','/assistant?q='+enc('学信网为什么没法注册')],
+ ['边看图，边问这一步','打开完整学信网攻略。点击章节中的「问珈珈这一步」，带着这一节继续问。','/guides/chsi#step-4'],
+ ['看清当期与往期','选自己的奖学金类别和培养层次。没有核实当期通知时，珈珈会列出待核对事项。','/assistant?q='+enc('台湾学生奖学金本科生')],
+ ['办完事，也能和珈珈玩','打开卷轴的小纸条、猜地标和贴纸册。桌宠可以拖动、隐藏、扒边，还可以陪读。','/assistant?scroll=games'],
+ ];
+ return wrap(head('三分钟认识珈珈','从一个真实困扰开始，沿着答案找到下一步。')+
+ '<section class="careExperience"><img src="/assets/jiajia-scroll.webp" width="100" height="170" alt="珈珈展开她的卷轴"><p>为在武汉大学就读的港澳台同学，整理身份认证、校园办事和生活指南。珈珈把问答、图文步骤和有出处的资料接在一起。</p></section>'+
+ '<div class="campusTaskGrid">'+examples.map(([title,body,url])=>'<article><h2>'+title+'</h2><p>'+body+'</p><div class="actions"><a class="button" href="'+url+'">亲自试试</a></div></article>').join('')+'</div>'+
+ '<section class="careEvidence"><h2>回答与资料从哪里来</h2><p>图文手册标明来源，官方补充单独展示。截图先在设备上识别，确认文字后再提问。无法核对的当期条件需要联系相应单位。</p><p>外部模型可用时，答复需引用站内摘录。模型不可用时仍可使用站内检索和部分固定流程指引。</p><a class="inlink" href="/about#privacy">了解数据使用与团队</a></section>');
+}

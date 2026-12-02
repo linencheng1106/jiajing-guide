@@ -43,7 +43,8 @@ function home(){
   ${homeDoor('/scholarships','award','奖助学金','查适用对象、通知和申请材料。')}
  </section>
  ${campusStart()}
- <section class="section">${sec('近期截止事项','/events','比赛与活动')}${upcoming()}</section>`);
+ <section class="section">${sec('近期截止事项','/events','比赛与活动')}${upcoming()}</section>
+ <p class="careDemoLink"><a class="inlink" href="/experience">初次见面，三分钟认识珈珈 →</a></p>`);
 }
 function homeDoor(url:string,i:string,title:string,summary:string){
  return `<a class="qcard" href="${url}">${tile(i)}<span><strong>${title}</strong><small>${summary}</small></span></a>`;

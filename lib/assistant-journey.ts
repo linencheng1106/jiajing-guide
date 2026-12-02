@@ -54,6 +54,10 @@ export function journeyAnswer(journey:string,question:string, all:Entry[]){
  const q=assistantText(question);
  const find=(slug:string)=>all.find(e=>e.slug===slug);
  const entryLink=(e:Entry)=>({slug:e.slug,kind:e.kind,title:e.title});
+ if(journey==='chsi:verify'&&/^(?:证件(?:类型)?不(?:支持|匹配)|证件类型不匹配)$/.test(q)){
+  const e=find('chsi');
+  if(e)return {mode:'clarify',message:'这条提示出现在注册表，还是登录后的身份核验页？两个环节的处理入口不同。',choices:['注册时证件类型不支持','登录后身份核验证件类型不支持'],links:[entryLink(e)]};
+ }
  if(journey==='chsi:missing'){
   const e=find('chsi'), section=e?.sections[3];
   const note=e?.officialNotes?.find((n:any)=>n.key==='chsi-verify');

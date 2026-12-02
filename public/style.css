@@ -33,3 +33,9 @@
 @media(max-width:500px){.careInvitation>div{max-width:none}.careInvitation{background-image:linear-gradient(#fff7e6db,#fff7e6db),url('/assets/jiajia-stationery.webp')}}
 .careCompanion .actions button{min-height:44px}
 .jiajia-panel a{display:block;text-align:left}
+.careDemoLink{margin:24px 0 36px;text-align:center}
+.careExperience{display:flex;gap:24px;align-items:center;margin:20px 0 28px;background:#fbf4e7;border-radius:18px;padding:22px}
+.careExperience img{object-fit:contain;flex:none}.careExperience p{max-width:36em;line-height:1.9}
+.careExperience+.campusTaskGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.careExperience+.campusTaskGrid h2{font-size:23px}
+@media(max-width:600px){.careExperience{padding:15px;gap:12px}.careExperience img{width:66px;height:115px}.careExperience+.campusTaskGrid{grid-template-columns:1fr}}

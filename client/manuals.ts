@@ -69,7 +69,7 @@ function eventInfo(e:Entry){
 }
 
 function documentChapters(e:Entry){
- return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><h2>${h(s.title)}</h2><button type="button" class="smallbtn guide-ask-step" data-guide-ask="step-${i+1}">问珈珈这一步</button>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
+ return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><h2>${h(s.title)}</h2><div class="actions"><button type="button" class="smallbtn guide-ask-step" data-guide-ask="step-${i+1}">问珈珈这一步</button><button type="button" class="smallbtn" data-care="remember" data-slug="${h(e.slug)}" data-anchor="step-${i+1}">记住这一节</button></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
 }
 
 function guideIntro(e:Entry){
