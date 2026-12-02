@@ -8,7 +8,6 @@ const palettes={
 const tilePalette={
  stone:['#b7d5a0','#273c37','#557161','#d0e5b4'],
  green:['#b7d5a0','#273c37','#557161','#d0e5b4'],
- plate:['#f4c984','#53364c','#986858','#ffe3ad'],
  brick:['#f2cb87','#65494a','#ae7455','#ffe4a5'],
  tower:['#b7d5a0','#273c37','#557161','#d0e5b4'],
 };
@@ -42,7 +41,7 @@ function tiles(rect,box,crack=0){
   if(i>0)rect(dark,x+i,y+4,1,Math.max(0,h-4));
   if(h>=14)rect(dark,x+i,y+11,Math.min(15,w-i),1);
  }
- if(kind==='plate'||kind==='brick'){
+ if(kind==='brick'){
   const middle=x+Math.round(w/2);
   rect(light,middle-4,y+4,8,1);rect(light,middle-2,y+5,4,3);
  }
@@ -113,8 +112,8 @@ export function drawWorld(ctx,scene,run,reduced){
    rect('#324654',x+2,y,w-4,h);rect('#b57670',x,y+3,w,h-5);rect('#f2c488',x+2,y+4,w-4,2);
   }else if(trap.type==='spike'&&started){
    const {x,y,w,h}=trap.box;
-   if(trap.remaining>0)rect('#a95259',x,y+h-2,w,2);
-   else if(trap.remaining>-.72)for(let i=0;i<w;i+=5){
+   if(trap.remaining>0&&trap.remaining<.20)rect('#a95259',x,y+h-2,w,2);
+   else if(trap.remaining<=0&&trap.remaining>-.72)for(let i=0;i<w;i+=5){
     rect('#aa4359',x+i,y+5,4,h-5);rect('#f38e81',x+i+1,y+2,2,h-4);
    }
   }

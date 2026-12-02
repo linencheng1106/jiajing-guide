@@ -80,16 +80,27 @@ function setOverlay(next,focus=true){
  }
  if(focus)(next==='play'?stage:overlay.querySelector('button'))?.focus({preventScroll:true});
 }
-function soundFor(event){
+const clearTunes=[
+ {notes:[523,659,784],beat:.095},
+ {notes:[392,523,494,659],beat:.105},
+ {notes:[587,740,880,1175],beat:.085},
+ {notes:[330,440,523,494,659],beat:.1},
+ {notes:[392,523,659,784,1047,1319],beat:.11},
+];
+function soundFor(event,clearedStage){
  if(!sound||!audio||audio.state!=='running')return;
- const instrument={jump:[380],bump:[155],hurt:[175,117],stage:[380,510],win:[392,523,659,784]}[event];
- if(!instrument)return;
- for(const [i,hz] of instrument.entries()){
-  const oscillator=audio.createOscillator(),gain=audio.createGain(),time=audio.currentTime+i*.08;
+ const victory=event==='stage'||event==='win';
+ const tune=victory?clearTunes[clearedStage]:null;
+ const pitches=tune?.notes||{jump:[380],bump:[155],hurt:[175,117]}[event];
+ if(!pitches)return;
+ for(const [i,hz] of pitches.entries()){
+  const oscillator=audio.createOscillator(),gain=audio.createGain(),time=audio.currentTime+i*(tune?.beat||.08);
+  const length=victory&&i===pitches.length-1?.24:.13;
   oscillator.type='triangle';oscillator.frequency.value=hz;
-  gain.gain.setValueAtTime(.12,time);gain.gain.exponentialRampToValueAtTime(.001,time+.13);
+  gain.gain.setValueAtTime(.001,time);gain.gain.exponentialRampToValueAtTime(.12,time+.012);
+  gain.gain.exponentialRampToValueAtTime(.001,time+length);
   oscillator.connect(gain);gain.connect(audio.destination);
-  oscillator.start(time);oscillator.stop(time+.14);
+  oscillator.start(time);oscillator.stop(time+length+.01);
  }
 }
 const sceneLabel=root.querySelector('#pixel-scene');
@@ -114,7 +125,10 @@ function frame(now){
    const active=[...held.values()];
    simulate(run,{direction:Number(active.includes('right'))-Number(active.includes('left')),jump:pendingJump});
    pendingJump=false;
-   if(run.event){soundFor(run.event);run.event=''}
+   if(run.event){
+    soundFor(run.event,run.event==='stage'?run.index-1:run.index);
+    run.event='';
+   }
    if(run.phase==='won'){
     savedPrize=document.dispatchEvent(new Event('jiajia:pixel-cleared',{cancelable:true}));
     setOverlay('won');
