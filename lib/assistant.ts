@@ -1,6 +1,7 @@
 import {rank,norm,safeText,privateData,fail,type SiteData} from './data.ts';
 import {guideQuestion,conversationalReply,createAssistantGuard} from './assistant-guard.ts';
 import {assistantJourney,assistantText,journeyAnswer} from './assistant-journey.ts';
+import {readingContext} from './assistant-context.ts';
 import type {SiteEnv} from './db.ts';
 
 export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
@@ -12,21 +13,32 @@ export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
  const reply=conversationalReply(question);
  if(reply)return {mode:'message',message:reply,links:[]};
  const normalized=assistantText(question);
- const journey=assistantJourney(question,b.journey,suppliedPrevious);
+ const readingEntries=b.reading&&typeof b.reading==='object'?await entries():undefined;
+ const reading=readingEntries?readingContext(b.reading,readingEntries):undefined;
+ const contextualQuestion=reading?.slug==='chsi'&&reading.anchor==='step-4'&&/没|不支持|哪里|在哪|怎么办/.test(normalized)
+  ?normalized+' 学信网找不到途径3':normalized;
+ const journey=assistantJourney(contextualQuestion,b.journey,suppliedPrevious);
  const scopeQuestion=normalized===norm(question)?question:normalized;
  const scopeHistory=suppliedPrevious.split('\n').map(line=>assistantText(line)===norm(line)?line:assistantText(line)).join('\n');
- const previous=guideQuestion(scopeQuestion,scopeHistory)??(journey?guideQuestion(scopeQuestion,journey.startsWith('award:')?'港澳台奖学金':'学信网认证'):null);
+ const previous=guideQuestion(scopeQuestion,scopeHistory,!!reading)??(journey?guideQuestion(scopeQuestion,journey.startsWith('award:')?'港澳台奖学金':'学信网认证'):null);
  if(previous===null)return {
   mode:'scope',
   message:'我可以帮你查武大校园事务和学生生活相关资料。你可以直接描述场景，也可以接着上一条补充页面提示。',
   choices:['学信网认证不了怎么办','怎么激活珞珈e卡','港澳台奖学金怎么申请'],
   links:[]
  };
- const query=previous+' '+normalized, all=await entries();
+ const query=[normalized,reading?.title,reading?.step,reading?.excerpt,previous].filter(Boolean).join(' ');
+ const all=readingEntries??await entries();
  const planned=journeyAnswer(journey,question,all);
  if(planned)return {...planned,journey};
  const hints=rank(query,all).slice(0,4);
- const links=(docs:any[])=>docs.map(d=>({slug:d.slug,title:d.title,kind:d.kind}));
+ const links=(docs:any[])=>[
+  ...(reading?[{slug:reading.slug,kind:reading.kind,title:reading.title+' · '+reading.step,anchor:reading.anchor}]:[]),
+  ...docs.filter(d=>d.slug!==reading?.slug).map(d=>({slug:d.slug,title:d.title,kind:d.kind}))
+ ];
+ const readingFallback=reading?.excerpt
+  ?'这一节写的是「'+reading.excerpt+'」。如果页面跟这里不同，可以补充你正在用的网页或 App，以及看到的提示。'
+  :reading?'可以先核对下方链接对应的章节。若页面不同，请补充你当前的入口或报错。':'';
  if(!previous&&/学信网|学信档案/.test(normalized)&&!/学籍|证件|核验|途径|报告|账号已/.test(normalized)){
   if(/注册/.test(normalized))return {mode:'clarify',journey,message:'注册时页面显示了哪条提示？可以直接输入报错文字。',choices:['证件类型不匹配','证件号码已注册','没有对应的证件选项'],links:links(hints)};
   return {mode:'clarify',journey,message:'你卡在哪一步？',choices:['注册账号时证件类型不支持','身份核验没有途径3','登录后查不到学籍','需要学籍在线验证报告'],links:links(hints)};
@@ -44,7 +56,7 @@ export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
  const ranked=rank(query,knowledge);
  const reviewed=[...new Set([...stageDocs,...ranked])].slice(0,4);
  if(hints.length&&!hints[0].officialNotes?.length&&(!hints[0].ai||!hints[0].verified))return {mode:'search',journey,message:'最相关的条目仍有当期条件待核实。请先查看参考资料和办理入口，具体规则以对应学年或活动通知为准。',links:links(hints)};
- if(!guard||!reviewed.length)return {mode:'search',journey,message:!guard?'当前使用站内资料检索。打开下方条目查看完整步骤和出处。': '暂时没有足够的已核实资料。可查阅相关条目或向对应单位咨询。',links:links(hints)};
+ if(!guard||!reviewed.length)return {mode:'search',journey,message:readingFallback||(!guard?'当前使用站内资料检索。打开下方条目查看完整步骤和出处。': '暂时没有足够的已核实资料。可查阅相关条目或向对应单位咨询。'),links:links(hints)};
  const candidates=reviewed.slice(0,3).flatMap(d=>d.sections.map((s,i)=>({
   id:d.slug+'#'+(d.sectionPrefix||'step-')+(i+1),title:d.title,step:s.title,
   text:s.text.slice(0,480),audience:d.audience,verified:d.verified
@@ -66,7 +78,7 @@ export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
   model:env.MODEL_NAME,
   messages:[
    {role:'system',content:instructions},
-   {role:'user',content:JSON.stringify({previous,journey,question,passages})}
+   {role:'user',content:JSON.stringify({previous,journey,reading,question,passages})}
   ],
   temperature:0.1,
   max_tokens:550,

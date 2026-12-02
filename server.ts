@@ -15,7 +15,7 @@ const origin=env.APP_ORIGIN||('http://'+(host==='::1'?'[::1]':host)+':'+port);
 if(env.NODE_ENV==='production'&&!env.APP_ORIGIN?.startsWith('https://'))throw Error('Production requires APP_ORIGIN with HTTPS');
 const handle=await createApi(env,openSqlite(env.DATA_DIR),{local,origin,localPort:port,storage:'sqlite'});
 const shell=renderShell(siteName(env)),script=browserScript();
-const types:Record<string,string>={'.css':'text/css;charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ico':'image/x-icon'};
+const types:Record<string,string>={'.css':'text/css;charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ico':'image/x-icon','.js':'text/javascript;charset=utf-8','.gz':'application/gzip','.txt':'text/plain;charset=utf-8'};
 
 async function send(res:http.ServerResponse,response:Response){
  for(const [key,value] of response.headers)res.setHeader(key,value);
@@ -43,7 +43,7 @@ const app=http.createServer(async(req,res)=>{
   const legacy=path.startsWith('/guides/')?path.slice(8):'';
   if(Object.hasOwn(aliases,legacy)){res.writeHead(302,{Location:'/guides/'+aliases[legacy]});return res.end()}
   if(path==='/app.js'){res.setHeader('Content-Type','text/javascript;charset=utf-8');return res.end(script)}
-  if(path==='/style.css'||path==='/manuals.css'||path==='/mascot.css'||path==='/assistant.css'||/^\/assets\/(?:manuals\/)?[a-z0-9_-]+\.(webp|png|jpg|ico)$/i.test(path)){
+  if(path==='/style.css'||path==='/manuals.css'||path==='/mascot.css'||path==='/assistant.css'||/^\/assets\/(?:manuals\/)?[a-z0-9_-]+\.(webp|png|jpg|ico)$/i.test(path)||/^\/assets\/ocr\/[a-z0-9_.-]+\.(js|gz|txt)$/i.test(path)){
    let asset;
    try{asset=readFileSync(new URL('public'+path,root))}catch{return await send(res,json({error:'图片暂不可用。'},404))}
    res.setHeader('Content-Type',types[extname(path)]);

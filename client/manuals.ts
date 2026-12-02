@@ -69,7 +69,7 @@ function eventInfo(e:Entry){
 }
 
 function documentChapters(e:Entry){
- return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><h2>${h(s.title)}</h2>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
+ return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><h2>${h(s.title)}</h2><button type="button" class="smallbtn guide-ask-step" data-guide-ask="step-${i+1}">问珈珈这一步</button>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
 }
 
 function guideIntro(e:Entry){
@@ -89,7 +89,7 @@ function readingPage(e:Entry,title=e.title,utility=''){
  const intro=utility||guideIntro(e)||(e.kind==='help'?organizationIntro(e):'')||(e.kind==='scholarship'?scholarshipIntro(e):'');
  const back=e.kind==='event'?`<p><a class="inlink" href="/events?status=${enc(e.status)}&amp;cat=${enc(e.category)}">返回活动列表</a></p>`:'';
  return wrap(head(title,e.summary,e.kind==='manual'?'':kindLabel[e.kind])+
-    `${intro}<div class="reading manualReading"><article class="paper docPaper">${back}${eventInfo(e)}${eventIllustration(e)}${e.courseRows?courseTable(e):''}${documentChapters(e)}${officialNotes(e)}
+    `${intro}<div class="reading manualReading"><article class="paper docPaper" data-guide-slug="${h(e.slug)}">${back}${eventInfo(e)}${eventIllustration(e)}${e.courseRows?courseTable(e):''}${documentChapters(e)}${officialNotes(e)}
     ${e.sources.length?`<section id="sources" class="sources"><h2>来源与办理入口</h2>${e.sources.map(s=>`<p>${sourceLink(s)}</p>`).join('')}</section>`:''}
     <div class="readmeta small muted">${h(e.status)}${e.verified?' · 核对日期 '+h(e.verified):''}${e.audience?' · '+h(e.audience):''}</div>
     </article><aside class="box aside docAside"><details ${matchMedia('(min-width:971px)').matches?'open':''}><summary>本页目录</summary><nav class="toc" aria-label="本页目录">${toc}</nav></details><div class="actions"><a class="smallbtn" href="/community/new?topic=${enc(title)}">向同学提问</a><a class="smallbtn" href="/assistant?q=${enc(title)}">问 AI</a><a class="smallbtn" href="/feedback?target=${enc(e.slug)}">纠错</a></div></aside></div>`);

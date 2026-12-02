@@ -14,9 +14,10 @@ function clean(text:string){
 function mentionsUnrelated(text:string){
  return unrelatedRequest.test(clean(text))||unrelatedEnglish.test(text.normalize('NFKC'));
 }
-export function guideQuestion(question:string,previous:string){
+export function guideQuestion(question:string,previous:string,inGuide=false){
  const current=clean(question);
  if(mentionsUnrelated(question))return null;
+ if(inGuide)return previous.replace(/\r?\n/g,' ');
  if(campusTopic.test(current))return '';
  if(current.length<=160&&(followUp.test(current)||followUpDetail.test(current))){
   const history=previous.split('\n').filter(line=>line&&!mentionsUnrelated(line));

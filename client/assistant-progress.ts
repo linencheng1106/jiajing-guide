@@ -2,6 +2,10 @@ type AssistantStep = {
  id:string,topic:string,title:string,slug:string,anchor:string,condition:string,steps:string[],
  verified?:string,image?:string,imageCaption?:string,source?:{title:string,url:string},
  example?:{slug:string,anchor:string},help?:{slug?:string,title:string,url?:string},
+ comparison?:{currentYear:string,current:ScholarshipNoticeCard[],examples:ScholarshipNoticeCard[]},
+};
+type ScholarshipNoticeCard = {
+ year:string,unit:string,state:string,eligibility:string,materials:string,deadlineLabel:string,source:{title:string,url:string},
 };
 type AssistantProgress = Pick<AssistantStep,'id'|'topic'|'title'|'slug'|'anchor'>;
 let activeAssistantJourney='';
@@ -15,7 +19,7 @@ function assistantProgress():AssistantProgress[]{
  try{
   const items=JSON.parse(localStorage.getItem(assistantProgressKey)||'[]');
   if(Array.isArray(items))return items.filter((item:AssistantProgress)=>
-   item&&/^(?:chsi:missing|award:(?:hkmo|tw):(?:ug|pg))$/.test(item.id)&&
+   item&&/^(?:chsi:(?:missing|verify)|award:(?:hkmo|tw):(?:ug|pg))$/.test(item.id)&&
    ['topic','title','slug','anchor'].every(key=>typeof item[key as keyof AssistantProgress]==='string')&&
    assistantStepHref(item.slug,item.anchor)).slice(0,5);
  }catch{}
@@ -59,6 +63,17 @@ function assistantActivity(){
  if(reply.mode==='search'||reply.mode==='limit'||reply.mode==='scope')return 'limited';
  return 'idle';
 }
+function awardComparisonCard(comparison:NonNullable<AssistantStep['comparison']>){
+ const notice=(record:ScholarshipNoticeCard)=>`<div class="award-notice">
+  <strong>${h(record.year)} 学年 · ${h(record.unit)}</strong><span class="award-state">${h(record.state)}</span>
+  <dl><dt>资格</dt><dd>${h(record.eligibility)}</dd><dt>材料</dt><dd>${h(record.materials)}</dd>
+  <dt>申报截止</dt><dd>${h(record.deadlineLabel)}</dd></dl>${sourceLink(record.source)}</div>`;
+ return `<section class="award-comparison" aria-label="当期与往期通知对照">
+  <section><h4>当期 · ${h(comparison.currentYear)} 学年</h4>
+  ${comparison.current.length?comparison.current.map(notice).join(''):`<span class="award-state">待核对</span><dl>
+   <dt>资格</dt><dd>向所在学院核对申报对象及学年。</dd><dt>材料</dt><dd>查所在单位当期通知及附件。</dd><dt>申报截止</dt><dd>本站尚未核实，向所在学院或培养单位确认。</dd></dl>`}</section>
+  <section><h4>往期资料参考</h4>${comparison.examples.map(notice).join('')||'<p>暂无已核对的往期样例。</p>'}</section></section>`;
+}
 function assistantStepCard(task:AssistantStep){
  const href=assistantStepHref(task.slug,task.anchor);
  if(!href)return '';
@@ -70,12 +85,13 @@ function assistantStepCard(task:AssistantStep){
  return `<section class="assistant-step" aria-label="下一步办理卡片">
   <span class="assistant-step-label">下一步 · ${h(task.topic)}</span><h3>${h(task.title)}</h3>
   <p>${h(task.condition)}</p><ol>${task.steps.map(step=>`<li>${h(step)}</li>`).join('')}</ol>
+  ${task.comparison?awardComparisonCard(task.comparison):''}
   ${image?`<figure><a href="${h(imageHref)}"><img src="${h(image)}" loading="lazy" decoding="async" alt="${h(task.imageCaption)}"></a>
    <figcaption>指南中的操作截图，界面以你当前页面为准。</figcaption></figure>`:''}
   <div class="assistant-step-links"><a class="inlink" href="${h(href)}">打开对应章节</a>
   ${imageHref?`<a class="inlink" href="${h(imageHref)}">看这一步的截图</a>`:''}
   ${example?`<a class="inlink" href="${h(example)}">看往期本科填表示例</a>`:''}${help?`<a class="inlink" href="${h(help)}">查校内咨询入口</a>`:task.help?.url?sourceLink(task.help):''}</div>
-  <div class="assistant-step-foot">${task.verified?`<span>官方说明核对于 ${h(task.verified)}</span>`:'<span>当期通知待核实</span>'}
+  <div class="assistant-step-foot">${task.verified?`<span>官方说明核对于 ${h(task.verified)}</span>`:''}
   ${task.source?sourceLink(task.source):''}
   <button type="button" class="smallbtn" data-act="save-assistant-task" data-id="${h(task.id)}" ${saved?'disabled':''}>${saved?'已记入手账':'记下这一步'}</button></div></section>`;
 }

@@ -1,4 +1,5 @@
 import {norm,type Entry} from './data.ts';
+import {scholarshipComparison} from './scholarship-notices.ts';
 
 const chsiStages=['start','register','verify','missing','record','report'] as const;
 const awardTracks=['choose','hkmo','tw'] as const;
@@ -14,6 +15,10 @@ export function assistantText(input:string){
   .replace(/登入|登陆/g,'登录').replace(/研究生|碩士|硕士|博士/g,'研究生')
   .replace(/嗰|個/g,'个').replace(/門/g,'门').replace(/點樣|点样/g,'怎么').replace(/路径([3三])/g,'途径$1');
 }
+function chsiScreenshot(q:string){
+ return q.startsWith('这是报错截图里的提示:')&&
+  (/学信网|学信档案/.test(q)||(/高等教育.{0,20}学业信息/.test(q)&&/核验|证件类型/.test(q)));
+}
 
 export function assistantJourney(question:string, incoming:unknown, previous:string){
  const prior=typeof incoming==='string'&&journeyIds.has(incoming)?incoming:'';
@@ -21,7 +26,7 @@ export function assistantJourney(question:string, incoming:unknown, previous:str
  const historical=assistantText(previous);
  const wantsAward=/奖助|奖学金/.test(q);
  const missing=/((没有|找不到|不见|看不到).{0,8}(途径[三3]|客服协助))|只(有|看到)途径[一1和二2、]+/.test(q);
- const wantsChsi=/学信网|学信档案|途径[三3]|在线验证报告/.test(q);
+ const wantsChsi=/学信网|学信档案|途径[三3]|在线验证报告/.test(q)||chsiScreenshot(q);
  const other=/海底捞|学生优惠|学生票|医保|电动车|电单车|校园卡|珞珈e卡|宿舍|选课|退课|支付宝|图书馆|微信学生/.test(q);
  if(other&&!wantsChsi&&!wantsAward)return '';
  if(wantsAward||(!wantsChsi&&(prior.startsWith('award:')||(!prior&&/奖学金/.test(historical))))){
@@ -35,7 +40,7 @@ export function assistantJourney(question:string, incoming:unknown, previous:str
   if(missing)return 'chsi:missing';
   if(/验证报告/.test(q))return 'chsi:report';
   if(/查不到学籍|查不到.*学籍|看不到.*学籍|没有.*学籍|没有显示学籍/.test(q))return 'chsi:record';
-  if(/身份核验|实名认证|证件类型不支持|登录后.*核验/.test(q)&&!/注册/.test(q))return 'chsi:verify';
+  if(/身份核验|实名认证|证件类型不支持|登录后.*核验|高等教育.*学业信息/.test(q)&&!/注册/.test(q))return 'chsi:verify';
   if(/注册/.test(q))return 'chsi:register';
   if(prior.startsWith('chsi:'))return prior;
   if(/注册/.test(historical))return 'chsi:register';
@@ -62,6 +67,19 @@ export function journeyAnswer(journey:string,question:string, all:Entry[]){
     source:note?.sources?.find((s:any)=>s.url?.includes('/brcxff.jsp'))||e.sources.find(s=>s.title.includes('查询本人学籍')), help},
    links:[],choices:[]};
  }
+ if(journey==='chsi:verify'&&(chsiScreenshot(q)||q==='继续办理')){
+  const e=find('chsi'),section=e?.sections[0];
+  const note=e?.officialNotes?.find((n:any)=>n.key==='chsi-verify');
+  if(!e||!section||!note?.sections?.[1])return;
+  const image=section.blocks?.find((b:any)=>b.type==='image'&&b.src.endsWith('/chsi-03.webp'));
+  return {mode:'step',message:'这段提示更像是学信档案的身份核验。先确认具体是哪一种核验方式显示证件不支持。',
+   task:{id:journey,topic:'学信网认证',title:'查看当前可用的身份核验方式',slug:e.slug,anchor:'note-chsi-verify-2',
+    condition:'适用于学信档案身份核验。不同账号可用的方式以页面显示为准。',
+    steps:['在同一账号的网页版学信档案中查看身份核验入口与可选方式。','如果页面提供高等教育学业信息核验，按页面要求选择实际学籍状态并填学校。'],
+    verified:note.verified,image:image?.src,imageCaption:image?.alt,source:note.sources?.[0],
+    help:e.sources.find(s=>s.title.includes('联系我们'))},
+   links:[],choices:['我的页面没有途径3','登录后查不到学籍']};
+ }
  if(!journey.startsWith('award:'))return;
  const [,track,level]=journey.split(':');
  const hkmo=find('scholarship-hkmo'),tw=find('scholarship-tw');
@@ -71,9 +89,9 @@ export function journeyAnswer(journey:string,question:string, all:Entry[]){
  if(!e)return;
  if(level==='choose')return {mode:'clarify',message:'你是本科生还是研究生？两个层次需要分别查通知。',choices:['本科生','研究生'],links:[entryLink(e)]};
  const example=level==='ug'?find('aid-handbook'):undefined;
- const source=e.sources.find(s=>s.title.includes(level==='ug'?'本科生评审通知':'研究生评审公示'));
  const help=find(level==='ug'?'office-undergrad':'office-gat');
- const requiresConfirmation=/截止|日期|哪天|现在能/.test(q);
+ const comparison=scholarshipComparison(level);
+ const requiresConfirmation=/截止|日期|哪天|现在能/.test(q)&&!comparison.current.length;
  return {mode:'step',requiresConfirmation,message:requiresConfirmation
   ?'现有资料是往期通知，我还不能确认你所在单位本轮的截止日。请先查当期通知或问培养单位。'
   :'先找你所在学院或培养单位的本学年通知，再核对所需表格、资格和校内截止日。',
@@ -82,7 +100,7 @@ export function journeyAnswer(journey:string,question:string, all:Entry[]){
    condition:'适用于查找相关申报入口。本期资格、名额、材料和截止日以所在单位当期通知为准。',
    steps:level==='ug'?['在学院通知中确认申请类别和适用学年。','下载当期申请表和测评附件，再对照准备成绩单及所需证明。']:
     ['联系培养单位或研究生辅导员，查本轮研究生专项通知。','核对申报对象、所需证明和本单位提交时间。'],
-   source,example:example?.sections[2]?{slug:example.slug,anchor:'step-3'}:undefined,
+   comparison,example:example?.sections[2]?{slug:example.slug,anchor:'step-3'}:undefined,
    help:help?{slug:help.slug,title:help.title}:undefined},
   links:[],choices:[]};
 }

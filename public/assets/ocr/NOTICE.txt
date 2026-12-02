@@ -1,0 +1,13 @@
+Local OCR assets
+
+Tesseract.js 6.0.1 and Tesseract.js-core 6.0.0 are distributed under
+Apache License 2.0. See LICENSE.tesseract.txt, LICENSE.core.txt and the
+notices for the bundled dependencies.
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+
+The chi_sim, chi_tra and eng 4.0.0_best_int language models are distributed
+through the @tesseract.js-data packages, version 1.0.0. The model data
+originates from the Apache 2.0 licensed Tesseract language data project.
+https://github.com/naptha/tessdata
+https://github.com/tesseract-ocr/tessdata_best

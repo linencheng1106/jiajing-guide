@@ -50,7 +50,7 @@ function assistantMessage(m:any){
   return `<div class="chat-source"><p>${h(x.text)}</p>${entry?`<a class="answerref" href="${h(link(entry))}${anchor?'#'+enc(anchor):''}">${h(x.title)}</a>`:''}`+
    `<span class="chat-source-meta">${h([x.verified,x.audience].filter(Boolean).join(' · '))}</span></div>`;
  }).join('');
- const related=(m.links||[]).map((x:any)=>`<a class="answerref" href="${h(link(x))}">${h(x.title)}</a>`).join('');
+ const related=(m.links||[]).map((x:any)=>`<a class="answerref" href="${h(link(x))}${x.anchor?'#'+enc(x.anchor):''}">${h(x.title)}</a>`).join('');
  return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>
   ${m.task?assistantStepCard(m.task):''}
   ${sources||related?`<div class="chat-references"><strong>相关指南</strong>${sources}${related}</div>`:''}
@@ -83,6 +83,7 @@ function assistant(){
    <form id="ask-form" class="assistant-compose">
     <label for="assistant-question">想问珈珈什么？</label>
     <textarea id="assistant-question" name="question" required minlength="2" maxlength="450" ${busy?'readonly':''} aria-describedby="assistant-privacy" placeholder="珈珈，我能登录学信档案，但看不到武大的学籍。">${h(chat.length?'':initial)}</textarea>
+    ${!busy?screenshotOcrPanel():''}
     <div class="assistant-submit"><p id="assistant-privacy">请省略证件号、学号、密码和验证码。</p>
      ${busy?'<button type="button" class="smallbtn" data-act="cancel">先不查了</button>':''}
      <button type="submit" class="button" ${busy?'disabled':''}>${busy?'珈珈在翻指南…':'发给珈珈'}</button></div>

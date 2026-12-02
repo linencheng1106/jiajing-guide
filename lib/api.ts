@@ -7,7 +7,7 @@ import type {Database,SiteEnv,SqlRow} from './db.ts';
 export const securityHeaders={
  'X-Content-Type-Options':'nosniff',
  'Referrer-Policy':'no-referrer',
- 'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+ 'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 };
 export const siteName=(env:SiteEnv)=>env.SITE_NAME||'珈境指南';
 type ApiOptions={local?:boolean;origin?:string;localPort?:number;makers?:boolean;storage:'sqlite'|'postgresql'|'read-only';storageError?:string};
