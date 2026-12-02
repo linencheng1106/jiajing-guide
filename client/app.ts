@@ -14,7 +14,7 @@ let state:any, docs:Entry[]=[],posts:any[]=[],searchResults:Entry[]=[],adminData
 const params=()=>new URLSearchParams(location.search);
 const path=()=>decodeURI(location.pathname).replace(/\/$/,'')||'/';
 const main=$('#main');
-async function api(p:string,data?:any,signal?:AbortSignal){const r=await fetch('/api/'+p,{method:data===undefined?'GET':'POST',...(data===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),signal});const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败，请稍后重试。');return j}
+async function api(p:string,data?:any,signal?:AbortSignal){const r=await fetch('/api/'+p,{method:data===undefined?'GET':'POST',...(data===undefined?{}:{headers:{'Content-Type':'application/json','X-Jiajing-Request':'1'},body:JSON.stringify(data)}),signal});const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败，请稍后重试。');return j}
 async function boot(){state=await api('bootstrap');docs=state.entries}
 function notice(t:string){$('#notice').textContent=t;setTimeout(()=>{if($('#notice').textContent===t)$('#notice').textContent=''},4300)}
 const brand=()=>`<a class="brand" href="/"><span class="brandmark">${icon('book')}</span>${h(state.name)}</a>`;

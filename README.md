@@ -114,12 +114,12 @@ MODEL_API_KEY=填入你自己的API密钥
    | 环境变量 | 值 |
    | --- | --- |
    | `MAKERS_DATABASE_URL` | PostgreSQL 连接串，建议使用兼容 IPv4 的事务池地址 |
-   | `MODEL_ENDPOINT` | `https://api.deepseek.com/chat/completions` |
-   | `MODEL_NAME` | `deepseek-flash` |
+   | `MODEL_ENDPOINT` | 可选，默认 `https://api.deepseek.com/chat/completions` |
+   | `MODEL_NAME` | 可选，默认 `deepseek-flash` |
    | `MODEL_API_KEY` | 你的 DeepSeek 密钥 |
    | `MODEL_LIMIT_IP_DAILY` | 默认 `20` |
    | `MODEL_LIMIT_SITE_DAILY` | 默认 `80` |
-   | `APP_ORIGIN` | 可选。默认使用本次请求的 HTTPS 域名。若填写，只允许该域名提交请求。 |
+   | `APP_ORIGIN` | 使用 Makers 默认域名时可以留空。若要限定到一个固定域名，填该站点完整 HTTPS 地址，末尾省略斜杠。 |
 
 3. 重新部署后检查 `/api/health` 显示 `"storage":"postgresql"` 和 `"modelReady":true`。再用 `/assistant` 验证能生成含来源的答案。每 IP 和全站的额度使用同一 PostgreSQL 数据库累计。
 4. 开放学生互助的注册、发帖和回复时，再按上方短信配置填写 `SMS_MODE=twilio`、三项 Twilio 凭据和 `SMS_REGIONS`。`/api/health` 应显示 `"smsMode":"twilio"`。请分别用目标地区的测试号码确认真实短信可达。

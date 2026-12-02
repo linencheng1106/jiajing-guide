@@ -10,6 +10,7 @@ export const securityHeaders={
  'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 };
 export const siteName=(env:SiteEnv)=>env.SITE_NAME||'珈境指南';
+type ApiOptions={local?:boolean;origin?:string;localPort?:number;makers?:boolean;storage:'sqlite'|'postgresql'|'read-only'};
 
 export function json(data:unknown,status=200,cookie?:string){
  const headers=new Headers({...securityHeaders,'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8'});
@@ -58,7 +59,22 @@ function publicPost(row:SqlRow){
  return post;
 }
 
-export async function createApi(env:SiteEnv,database:Database|null,options:{local?:boolean;origin?:string;localPort?:number;storage:'sqlite'|'postgresql'|'read-only'}){
+function acceptsSubmission(request:Request,url:URL,options:ApiOptions){
+ const type=request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+ if(type!=='application/json')return false;
+ const fetchSite=request.headers.get('sec-fetch-site');
+ if(fetchSite==='cross-site'||fetchSite==='same-site')return false;
+ const origin=request.headers.get('origin');
+ if(origin==='null')return false;
+ if(origin===(options.origin||url.origin)||(options.local&&origin==='http://localhost:'+options.localPort))return true;
+ if(!options.makers||options.origin)return false;
+ // Makers may give the function a different URL than the address used by the browser.
+ // Browsers protect Fetch Metadata and must preflight the custom header on cross-origin requests.
+ // This API rejects OPTIONS and does not issue CORS permissions.
+ return fetchSite==='same-origin'||(!fetchSite&&request.headers.get('x-jiajing-request')==='1');
+}
+
+export async function createApi(env:SiteEnv,database:Database|null,options:ApiOptions){
  const store=await createData(database);
  const {entries,communityRows,limit}=store;
  const {auth,session,logout,smsMode,regions,testNumbers}=createAuth(env,store,!!options.local);
@@ -90,9 +106,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:{loca
     fail(404,'接口不存在。');
    }
    if(request.method!=='POST')fail(405,'请求方法不支持。');
-   const origin=request.headers.get('origin');
-   const same=origin===(options.origin||url.origin)||(options.local&&origin==='http://localhost:'+options.localPort);
-   if(!same||!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))fail(403,'请通过本站页面提交。');
+   if(!acceptsSubmission(request,url,options))fail(403,'请通过本站页面提交。');
    const b=await readBody(request);
    if(path==='/api/ask')return json(await answer(b,ip,request.signal));
    if(path==='/api/logout')return json({ok:true},200,await logout(cookie));

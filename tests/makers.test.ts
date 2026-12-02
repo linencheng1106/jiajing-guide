@@ -27,6 +27,28 @@ test('Makers serves guides and search with private services disabled',async()=>{
  assert.deepEqual(await (await send('community')).json(),[]);
 });
 
+test('Makers accepts same-origin browser posts when the function URL is rewritten',async()=>{
+ const url='http://internal.example/api/ask';
+ const send=(headers:Record<string,string>,contentType='application/json')=>onRequest({
+  request:new Request(url,{method:'POST',headers:{Origin:origin,'Content-Type':contentType,...headers},body:JSON.stringify({question:'证件类型不匹配',previous:'学信网为什么我没法注册'})}),
+  env,clientIp:'192.0.2.1'
+ });
+ const proxied=await send({'Sec-Fetch-Site':'same-origin'});
+ assert.equal(proxied.status,200);
+ assert.equal((await proxied.json()).mode,'search');
+ assert.equal((await send({'X-Jiajing-Request':'1'})).status,200);
+ assert.equal((await send({})).status,403);
+ for(const site of ['cross-site','same-site'])assert.equal((await send({'Sec-Fetch-Site':site,'X-Jiajing-Request':'1'})).status,403);
+ assert.equal((await send({'Sec-Fetch-Site':'same-origin',Origin:'null'})).status,403);
+ assert.equal((await send({'Sec-Fetch-Site':'same-origin'},'application/jsonp')).status,403);
+ const preflight=await onRequest({request:new Request(url,{method:'OPTIONS',headers:{Origin:'https://another.example','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'x-jiajing-request,content-type'}}),env});
+ assert.equal(preflight.status,405);
+ assert.equal(preflight.headers.get('access-control-allow-origin'),null);
+ const pinned=await createApi({},null,{origin,makers:true,storage:'read-only'});
+ const requestFromOtherSite=new Request(url,{method:'POST',headers:{Origin:'https://another.example','Sec-Fetch-Site':'same-origin','X-Jiajing-Request':'1','Content-Type':'application/json'},body:'{"question":"谢谢"}'});
+ assert.equal((await pinned(requestFromOtherSite,'192.0.2.1')).status,403);
+});
+
 const databaseUrl=process.env.MAKERS_TEST_DATABASE_URL;
 test('PostgreSQL shares quotas across instances and persists feedback',{skip:!databaseUrl},async t=>{
  const ca=process.env.MAKERS_TEST_DATABASE_CA;

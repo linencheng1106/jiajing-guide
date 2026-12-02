@@ -11,7 +11,8 @@ async function prepare(env:SiteEnv){
  if(publicOrigin&&!publicOrigin.startsWith('https://'))throw Error('APP_ORIGIN must use HTTPS');
  const origin=publicOrigin?new URL(publicOrigin).origin:undefined;
  const database=connection?await openPostgres(connection,env.MAKERS_DATABASE_CA):null;
- try{return await createApi(env,database,{origin,storage:database?'postgresql':'read-only'})}
+ const config={...env,MODEL_ENDPOINT:env.MODEL_ENDPOINT?.trim()||'https://api.deepseek.com/chat/completions',MODEL_NAME:env.MODEL_NAME?.trim()||'deepseek-flash',MODEL_API_KEY:env.MODEL_API_KEY?.trim()};
+ try{return await createApi(config,database,{origin,makers:true,storage:database?'postgresql':'read-only'})}
  catch(error){await database?.close();throw error}
 }
 
