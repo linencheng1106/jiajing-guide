@@ -56,7 +56,7 @@ function removeChsiByline(text:string){
 const toSimple:Record<string,string>=Object.fromEntries([... '學網證臺灣歸鄉獎補實資訊優電動車點團認驗過報單務辦無顯錄冊號種沒徑寫達繳費醫療選課詢麼時獲換問與圖購個聯絡廣撈獨開檔案'].map((c,i)=>[c,'学网证台湾归乡奖补实资讯优电动车点团认验过报单务办无显录册号种没径写达缴费医疗选课询么时获换问与图购个联络广捞独开档案'[i]]));
 export function norm(s:string){return [...s.normalize('NFKC').toLowerCase()].map(c=>toSimple[c]||c).join('').replace(/\s+/g,'').replace(/芒果电动车/g,'芒果电单车').replace(/回鄉證/g,'回乡证')}
 export function rank(q:string,docs:Entry[]){
- const query=norm(q); if(!query)return [];
+ const query=norm(q).replace(/学信網|学讯网|學信網/g,'学信网').replace(/海底撈/g,'海底捞'); if(!query)return [];
  const words=[...new Set(Array.from({length:Math.max(0,query.length-1)},(_,i)=>query.slice(i,i+2)))];
  const candidates=docs.map(d=>{const title=norm(d.title),keys=(d.keywords||[]).map(norm),summary=norm(d.summary),body=norm(d.sections.map(s=>s.title+s.text).join(' '));
  let score=title.includes(query)?40:0;

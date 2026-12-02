@@ -88,7 +88,7 @@ function readingPage(e:Entry,title=e.title,utility=''){
  const toc=`${chapters}${e.sources.length?'<a href="#sources">来源与办理入口</a>':''}`;
  const intro=utility||guideIntro(e)||(e.kind==='help'?organizationIntro(e):'')||(e.kind==='scholarship'?scholarshipIntro(e):'');
  const back=e.kind==='event'?`<p><a class="inlink" href="/events?status=${enc(e.status)}&amp;cat=${enc(e.category)}">返回活动列表</a></p>`:'';
- return wrap(head(title,e.summary,e.kind==='manual'?'':kindLabel[e.kind])+
+ return wrap(head(title,e.summary,e.kind==='manual'?'':kindLabel[e.kind])+careReadingTools(e)+
     `${intro}<div class="reading manualReading"><article class="paper docPaper" data-guide-slug="${h(e.slug)}">${back}${eventInfo(e)}${eventIllustration(e)}${e.courseRows?courseTable(e):''}${documentChapters(e)}${officialNotes(e)}
     ${e.sources.length?`<section id="sources" class="sources"><h2>来源与办理入口</h2>${e.sources.map(s=>`<p>${sourceLink(s)}</p>`).join('')}</section>`:''}
     <div class="readmeta small muted">${h(e.status)}${e.verified?' · 核对日期 '+h(e.verified):''}${e.audience?' · '+h(e.audience):''}</div>

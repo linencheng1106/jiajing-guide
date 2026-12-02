@@ -14,3 +14,6 @@
 .careInvitation img{object-fit:contain;flex:none;transform:rotate(-5deg)}
 .careInvitation p{color:#526859;margin:7px 0 13px}
 @media(max-width:650px){.campusTaskGrid{grid-template-columns:1fr}.careInvitation{padding:16px;gap:12px}}
+.careReading{border:1px solid #d8d5be;border-left:4px solid #9a8346;background:#fbf7ea;padding:18px 22px;border-radius:8px;margin:18px 0}
+.careReading ul{margin:8px 0;padding-left:1.3em;color:#526859}
+.careReading .actions{margin-bottom:0}.docSection{scroll-margin-top:25px}
