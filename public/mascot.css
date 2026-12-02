@@ -183,6 +183,10 @@
 .jiajia-game-card { padding: 12px; background: #f3f6ee; border: 1px solid #dce7d9; border-radius: 12px; }
 .jiajia-game-card h3 { margin: 0 0 6px; }
 .jiajia-beat-hit { width: 100%; min-height: 70px; }
+.jiajia-stopwatch-readout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 12px 0; }
+.jiajia-stopwatch-readout div { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; background: #fff; }
+.jiajia-stopwatch-readout span { color: #52675d; font-size: .82rem; }
+.jiajia-stopwatch-readout strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .jiajia-walk-card { margin: 10px 0; overflow: hidden; border-radius: 10px; background: #fff; }
 .jiajia-walk-card img { display: block; width: 100%; max-height: 185px; object-fit: cover; }
 .jiajia-walk-card figcaption { display: grid; gap: 5px; padding: 9px; }
@@ -197,6 +201,7 @@
 .jiajia-sticker-quick { background: #ffe9a8; }
 .jiajia-sticker-rover { background: #cde7f3; }
 .jiajia-sticker-memory { background: #e4dbf5; }
+.jiajia-sticker-stopwatch { color: #564426; background: #f5dfac; border-color: #ae8545; border-radius: 50%; }
 .jiajia-landmark figcaption { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 5px; }
 .jiajia-landmark figcaption span { color: #5a6c60; font-size: .8rem; }
 .jiajia-landmark figcaption a { text-decoration: underline; text-underline-offset: 2px; }

@@ -14,13 +14,14 @@ const jiajiaStickers=[
  {id:'sakura',label:'樱花',symbol:'🌸',rule:'勾完新生清单的全部事项'},
  {id:'ginkgo',label:'银杏叶',symbol:'叶',rule:'找到藏在「作者的话」附近的纸条'},
  {id:'seal',label:'珞珈印章',symbol:'珞珈',rule:'猜对任意一道校园地标题'},
- {id:'duo',label:'双人彩蛋',symbol:'双蛋',rule:'搜索「林恩丞」和「黄骏瑜」，找到两枚彩蛋'},
+ {id:'duo',label:'双人彩蛋',symbol:'双蛋',rule:'作者在搜索框存放了神秘名字'},
  {id:'scout',label:'珞珈侦察员',symbol:'探',rule:'答对 8 道不同的普通地标题'},
  {id:'master',label:'珞珈寻迹奖章',symbol:'寻迹',rule:'答对全部 15 道困难地标题'},
  {id:'archive',label:'纸条收藏家',symbol:'笺',rule:'同时收藏 3 张不同的纸条'},
  {id:'quick',label:'闪电默契',symbol:'⚡',rule:'默契拍手用时不超过 450 毫秒'},
  {id:'rover',label:'校园漫游家',symbol:'游',rule:'保存 3 张不同的漫游卡'},
  {id:'memory',label:'卷轴记忆',symbol:'忆',rule:'一次记对 5 个卷轴符号'},
+ {id:'stopwatch',label:'分秒不差',symbol:'秒',rule:'在掐秒挑战中，停表成绩精确命中目标'},
 ];
 const playStore='jiajing.jiajia.play';
 type PlayState={drawn:string[],saved:string[],solved:string[],solvedHard:string[],eggs:string[],walks:string[],earned:string[],decoration:string[],bestBeat:number|null};
@@ -207,7 +208,7 @@ document.addEventListener('click',event=>{
  }
  if(act==='tab'){
   if(!['papers','quiz','stickers','games'].includes(id))return;
-  if(playTab==='games'&&id!=='games')cancelJiajiaBeat();
+  if(playTab==='games'&&id!=='games')cancelJiajiaTimedGames();
   playTab=id;
  }else if(act==='quiz-mode'&&(id==='normal'||id==='hard')){
   if(quizMode!==id){quizMode=id;quizIndex=-1;nextJiajiaQuiz()}

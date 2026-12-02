@@ -23,15 +23,41 @@ let memoryStage:'idle'|'study'|'play'|'result'='idle';
 let memorySequence:string[]=[];
 let memoryIndex=0;
 let memoryResult='';
+let stopwatchTarget=0;
+let stopwatchStarted:number|null=null;
+let stopwatchElapsed:number|null=null;
+function resetJiajiaStopwatch(){
+ stopwatchTarget=1+Math.floor(Math.random()*5);
+ stopwatchStarted=null;
+ stopwatchElapsed=null;
+}
+function formatJiajiaStopwatch(centiseconds:number){
+ return Math.floor(centiseconds/100)+':'+String(centiseconds%100).padStart(2,'0');
+}
 function cancelJiajiaBeat(){
  clearTimeout(beatTimer);
  if(beatStage==='waiting'||beatStage==='ready')beatStage='idle';
 }
+function cancelJiajiaTimedGames(){
+ cancelJiajiaBeat();
+ stopwatchStarted=null;
+}
 function jiajiaGamesView(progress:PlayState){
- const menu=[['beat','默契拍手'],['walk','漫游盲盒'],['memory','卷轴记忆']];
+ const menu=[['beat','默契拍手'],['walk','漫游盲盒'],['memory','卷轴记忆'],['stopwatch','掐秒挑战']];
  return `<nav class="jiajia-quiz-mode" aria-label="休闲小游戏">${menu.map(([id,label])=>
   `<button type="button" class="smallbtn" data-jiajia-play="game-select" data-play-id="${id}" aria-pressed="${jiajiaGame===id}">${label}</button>`).join('')}</nav>
-  <section class="jiajia-game-card">${jiajiaGame==='beat'?jiajiaBeatView(progress):jiajiaGame==='walk'?jiajiaWalkView(progress):jiajiaMemoryView()}</section>`;
+  <section class="jiajia-game-card">${jiajiaGame==='beat'?jiajiaBeatView(progress):jiajiaGame==='walk'?jiajiaWalkView(progress):jiajiaGame==='memory'?jiajiaMemoryView():jiajiaStopwatchView()}</section>`;
+}
+function jiajiaStopwatchView(){
+ const target=formatJiajiaStopwatch(stopwatchTarget*100);
+ const result=stopwatchElapsed===null?'':formatJiajiaStopwatch(stopwatchElapsed);
+ const label=result?'再来一题':stopwatchStarted===null?'开始计时':'停止计时';
+ return `<h3>掐秒挑战</h3><p>按下开始，在心里数秒，再按同一个按钮停表。成绩和目标完全一致即可获胜。</p>
+  <div class="jiajia-stopwatch-readout">
+   <div><span>目标（秒:百分秒）</span><strong>${target}</strong></div>
+   <div><span>停表成绩</span><strong>${result||'—'}</strong></div>
+  </div>
+  <button type="button" class="button jiajia-beat-hit" data-jiajia-play="game-stopwatch" data-play-id="">${label}</button>`;
 }
 function jiajiaBeatView(progress:PlayState){
  return `<h3>默契拍手</h3><p>等按钮写出「现在拍手」再按。拍早了可以重来。</p>
@@ -62,8 +88,9 @@ function jiajiaMemoryView(){
 }
 function handleJiajiaGame(action:string,id:string,progress:PlayState){
  if(action==='game-select'){
-  if(!['beat','walk','memory'].includes(id))return false;
-  if(id!==jiajiaGame)cancelJiajiaBeat();
+  if(!['beat','walk','memory','stopwatch'].includes(id))return false;
+  if(id!==jiajiaGame)cancelJiajiaTimedGames();
+  if(id==='stopwatch'&&!stopwatchTarget)resetJiajiaStopwatch();
   jiajiaGame=id;return true;
  }
  if(action==='game-beat-start'){
@@ -80,6 +107,22 @@ function handleJiajiaGame(action:string,id:string,progress:PlayState){
    if(progress.bestBeat===null||elapsed<progress.bestBeat)progress.bestBeat=elapsed;
    if(rewardJiajia(progress).includes('quick')){beatResult+=' 解锁闪电默契贴纸。';jiajiaPlayMotion('heart')}
    persistJiajiaPlay(progress);
+  }
+ }else if(action==='game-stopwatch'&&jiajiaGame==='stopwatch'){
+  if(stopwatchElapsed!==null)resetJiajiaStopwatch();
+  else if(stopwatchStarted===null)stopwatchStarted=performance.now();
+  else{
+   stopwatchElapsed=Math.round((performance.now()-stopwatchStarted)/10);
+   stopwatchStarted=null;
+   const difference=stopwatchElapsed-stopwatchTarget*100;
+   if(difference===0){
+    playNotice='正中目标！';
+    if(!progress.earned.includes('stopwatch')){
+     progress.earned.push('stopwatch');
+     if(persistJiajiaPlay(progress))playNotice+=' 已解锁「分秒不差」贴纸。';
+    }
+    jiajiaPlayMotion('proud');
+   }else playNotice='差了 '+(Math.abs(difference)/100).toFixed(2)+' 秒，停得'+(difference<0?'早':'晚')+'了一点。';
   }
  }else if(action==='game-walk-draw'){
   const choices=jiajiaWalks.filter(w=>w.mood===id&&w.id!==walkCard);
@@ -102,10 +145,12 @@ function handleJiajiaGame(action:string,id:string,progress:PlayState){
  }else return false;
  return true;
 }
-document.querySelector('#modal')?.addEventListener('close',cancelJiajiaBeat);
+document.querySelector('#modal')?.addEventListener('close',cancelJiajiaTimedGames);
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&(beatStage==='waiting'||beatStage==='ready')){
-  cancelJiajiaBeat();
-  if(playTab==='games'&&jiajiaGame==='beat'&&document.querySelector('#modal[open]'))repaintJiajiaPlay('game-beat-start','');
- }
+ if(!document.hidden)return;
+ const resetAction=stopwatchStarted!==null?'game-stopwatch':
+  beatStage==='waiting'||beatStage==='ready'?'game-beat-start':'';
+ if(!resetAction)return;
+ cancelJiajiaTimedGames();
+ if(playTab==='games'&&document.querySelector('#modal[open]'))repaintJiajiaPlay(resetAction,'');
 });
