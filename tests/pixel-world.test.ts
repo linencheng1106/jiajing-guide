@@ -100,30 +100,48 @@ test('Late-stage hazards react to wrong moves and checkpoints restore safe footi
  }
 });
 
-test('The first belt accelerates from spawn and the rain traps rebound on schedule',()=>{
+test('The first belt accelerates from spawn',()=>{
  const belt=createRun(9);
  const spawnX=belt.player.x;
  simulate(belt,{direction:0,jump:false});
  assert.ok(belt.player.x>spawnX);
- for(const [id,legs] of [['umbrella-2',[1,-1]],['umbrella-3',[1,-1,1]]] as const){
+});
+
+test('Rain traps rise on a nearby jump, and only the third trap can drop again',()=>{
+ for(const id of ['umbrella-2','umbrella-3']){
   const run=createRun(10);
   const trap=run.traps.find(item=>item.id===id)!;
-  trap.remaining=0;
-  const seen:number[]=[];
-  for(let i=0;i<220;i++){
-   const before=trap.y;
-   simulate(run,{direction:0,jump:false});
-   const direction=Math.sign(trap.y-before);
-   if(direction&&seen.at(-1)!==direction)seen.push(direction);
-  }
-  assert.deepEqual(seen,legs);
+  const approachX=trap.trigger!.x-5;
+  Object.assign(run.player,{x:approachX,y:143});
+  for(let i=0;i<90;i++)simulate(run,{direction:0,jump:false});
+  assert.equal(trap.fallStep,1);
+  assert.equal(trap.y,trap.end);
+  Object.assign(run.player,{x:40,y:143});
+  simulate(run,{direction:0,jump:true});
+  for(let i=0;i<110;i++)simulate(run,{direction:0,jump:false});
+  assert.equal(trap.y,trap.end);
+  Object.assign(run.player,{x:trap.box.x-24,y:143});
+  simulate(run,{direction:0,jump:true});
+  assert.ok(trap.y<trap.end);
+  Object.assign(run.player,{x:40,y:143,vy:0,grounded:true});
+  for(let i=0;i<90;i++)simulate(run,{direction:0,jump:false});
+  assert.equal(trap.fallStep,2);
+  assert.equal(trap.y,trap.box.y);
+  Object.assign(run.player,{x:approachX,y:143});
+  simulate(run,{direction:0,jump:false});
+  if(id==='umbrella-3')assert.ok(trap.remaining>0);
+  for(let i=0;i<90;i++)simulate(run,{direction:0,jump:false});
+  assert.equal(trap.y,id==='umbrella-3'?trap.end:trap.box.y);
  }
+});
+
+test('A rising umbrella still hits the player',()=>{
  const rising=createRun(10);
  const umbrella=rising.traps.find(item=>item.id==='umbrella-2')!;
  umbrella.remaining=0;
  for(let i=0;i<30;i++)simulate(rising,{direction:0,jump:false});
- Object.assign(rising.player,{x:230,y:143});
- for(let i=0;i<45&&rising.phase==='playing';i++)simulate(rising,{direction:0,jump:false});
+ Object.assign(rising.player,{x:216,y:143});
+ for(let i=0;i<45&&rising.phase==='playing';i++)simulate(rising,{direction:1,jump:i===0});
  assert.equal(rising.found.get('umbrella-2')?.failures,1);
  assert.ok(umbrella.y<umbrella.end);
 });
