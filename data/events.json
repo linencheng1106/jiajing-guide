@@ -1,0 +1,1438 @@
+[
+  {
+    "slug": "hengqin-film-residency",
+    "kind": "event",
+    "title": "澳门青年横琴影视城研修计划",
+    "category": "实习",
+    "summary": "在横琴参与六周短剧制作与 AI 创作实训。第二期面向已取得学士或以上学位的合资格澳门居民。",
+    "audience": "35岁或以下、已取得学士或以上学位并持有效澳门居民身份证和回乡证的澳门居民。另须未参加过第一期。",
+    "keywords": [
+      "横琴",
+      "影视制作",
+      "澳门青年",
+      "实习",
+      "研修",
+      "短剧"
+    ],
+    "status": "可报名",
+    "verified": "2026-12-02",
+    "sources": [
+      {
+        "title": "澳门劳工事务局 · 第二期计划及网上申请",
+        "url": "https://www.dsal.gov.mo/zh_cn/standard/FilmStudio2.html"
+      },
+      {
+        "title": "澳门新闻局 · 11月20日发布的招募公告",
+        "url": "https://www.gcs.gov.mo/news/detail/zh-hans/N26KTKaIzD"
+      }
+    ],
+    "sections": [
+      {
+        "title": "先核对条件",
+        "text": "截至申请截止日，申请人须为35岁或以下，持有效澳门居民身份证与回乡证，已经取得学士或以上学位，并且未参加第一期。同类活动近两年参与情况涉及优先次序。"
+      },
+      {
+        "title": "核对时间与课业安排",
+        "text": "2026年11月23日至12月7日接受申请。研修安排在2027年2月15日至3月26日，地点为横琴国际影视城。在读研究生应检查课程、假期与出勤时间。"
+      },
+      {
+        "title": "从主办方提交",
+        "text": "打开劳工事务局项目专页，阅读章程和日程，再在「计划申请期」下选择「网上申请」。资格审查后还有面试，提交资料后请留意主办方通知。"
+      }
+    ],
+    "ai": false,
+    "organizer": "澳门劳工事务局、横琴粤澳深度合作区人才发展和社会保障局",
+    "eventDate": "2027-02-15",
+    "endDate": "2027-03-26",
+    "deadline": "2026-12-07",
+    "signupUrl": "https://www.dsal.gov.mo/zh_cn/standard/FilmStudio2.html",
+    "selection": "主办方审查申请资料，再由承办方与实习机构面试",
+    "sourcePublished": "2026-11-20",
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "challenge-cup",
+    "kind": "event",
+    "title": "湖北省「挑战杯」港澳台专项",
+    "category": "赛事",
+    "summary": "资料记载有校内推荐环节。想规划下一届申报，可先向学院确认项目类别、组队规则和校内提交节点。",
+    "audience": "港澳台学生创业团队",
+    "keywords": [
+      "赛事",
+      "湖北省「挑战杯」港澳台专项"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "资料记载有校内推荐环节。想规划下一届申报，可先向学院确认项目类别、组队规则和校内提交节点。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "校内负责单位待核实",
+    "eventDate": null,
+    "endDate": null,
+    "deadline": "2026-04-28",
+    "signupUrl": null,
+    "selection": "校内遴选",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "jinyinhu",
+    "kind": "event",
+    "title": "金银湖杯海峡两岸青年创新创业大赛",
+    "category": "赛事",
+    "summary": "第十二届面向两岸青年创业团队。回顾本届赛题和路演形式，可为准备下一次项目展示提供参考。",
+    "audience": "两岸创业团队，具体以当届章程为准",
+    "keywords": [
+      "赛事",
+      "金银湖杯海峡两岸青年创新创业大赛"
+    ],
+    "status": "往期",
+    "verified": "2026-12-02",
+    "sources": [
+      {
+        "title": "武汉市东西湖区政府 · 第十二届决赛预告",
+        "url": "https://www.dxh.gov.cn/XWZX/LKGYW/202607/t20260706_2817100.shtml"
+      }
+    ],
+    "sections": [
+      {
+        "title": "两岸创业团队交流",
+        "text": "武汉赛区和台北赛区的创业团队围绕项目路演展开交流。东西湖区发布的本届总决赛预告日期为7月11日。"
+      },
+      {
+        "title": "校内推荐和报名",
+        "text": "校内推荐条件与新一届申报时间，需从新的赛事章程和校内通知单独核实。"
+      }
+    ],
+    "ai": false,
+    "organizer": "武汉台资企业协会、东西湖区台资企业联谊会",
+    "eventDate": "2026-07-11",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "武大校内遴选要求未公布",
+    "sourcePublished": "2026-07-03",
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "tongxin-essay",
+    "kind": "event",
+    "title": "同心筑新程·青春赋华章征文",
+    "category": "赛事",
+    "summary": "资料收录的主题写作征集，投稿窗口已过。拟参加同类征文时要核对选题、字数、原创要求和署名格式。",
+    "audience": "武大港澳台学生",
+    "keywords": [
+      "赛事",
+      "同心筑新程·青春赋华章征文"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "资料收录的主题写作征集，投稿窗口已过。拟参加同类征文时要核对选题、字数、原创要求和署名格式。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "待核实",
+    "eventDate": null,
+    "endDate": null,
+    "deadline": "2026-08-25",
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "culture-campus",
+    "kind": "event",
+    "title": "中华文化知识大赛校内选拔",
+    "category": "赛事",
+    "summary": "校内选拔单独设有报名节点。若收到另一则初赛安排，应核对组别及是否已经入围。",
+    "audience": "对中华文化感兴趣的武大学生，身份条件待核实",
+    "keywords": [
+      "赛事",
+      "中华文化知识大赛校内选拔"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "校内选拔单独设有报名节点。若收到另一则初赛安排，应核对组别及是否已经入围。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "待核实",
+    "eventDate": null,
+    "endDate": null,
+    "deadline": "2026-10-15",
+    "signupUrl": null,
+    "selection": "校内选拔",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "macao-aigc",
+    "kind": "event",
+    "title": "澳门青年 AIGC 短片创作大赛",
+    "category": "赛事",
+    "summary": "围绕澳门的城市、文化与社区生活创作短片。本届作品提交已截止，详情可查主办安排和往届选题。",
+    "audience": "年满18至35岁的澳门居民或澳门高校在读生，另有组队条件",
+    "keywords": [
+      "赛事",
+      "澳门青年 AIGC 短片创作大赛"
+    ],
+    "status": "往期",
+    "verified": "2026-12-02",
+    "sources": [
+      {
+        "title": "中央政府驻澳门联络办公室 · 当届赛事发布消息",
+        "url": "https://big5.zlb.gov.cn/gate/big5/www.zlb.gov.cn/20261023/0b1e558fdc274dd2847c0a4a29cdd677/c.html"
+      }
+    ],
+    "sections": [
+      {
+        "title": "参赛资格",
+        "text": "2026年章程面向18至35岁的澳门居民或澳门高校在读生。每队最多5人，澳门居民须占队伍人数的一半或以上。"
+      },
+      {
+        "title": "时间和题材",
+        "text": "本届报名与交件期为10月21日至11月29日。创作主题涵盖澳门文化、城市和社区。请关注下一届独立通知。"
+      }
+    ],
+    "ai": false,
+    "organizer": "澳门特别行政区政府劳工事务局",
+    "eventDate": null,
+    "endDate": null,
+    "deadline": "2026-11-29",
+    "signupUrl": null,
+    "selection": "按大赛团队规则参赛",
+    "sourcePublished": "2026-10-23",
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "culture-round",
+    "kind": "event",
+    "title": "中华文化知识大赛初赛安排",
+    "category": "赛事",
+    "summary": "材料中列有12月初的暂定初赛。获选同学应核对正式通知中的赛区、场次及入场要求。",
+    "audience": "须向校内联系人确认参赛名单",
+    "keywords": [
+      "赛事",
+      "中华文化知识大赛初赛安排"
+    ],
+    "status": "待确认",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "暂定安排",
+        "text": "材料中列有12月初的暂定初赛。获选同学应核对正式通知中的赛区、场次及入场要求。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "日期来自学生组织计划。出发或报名之前，请通过组织的公开渠道确认最终时间、地点和参与范围。"
+      }
+    ],
+    "ai": false,
+    "organizer": "待主办方确认",
+    "eventDate": "2026-12-05",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "与校内预赛的晋级关系待确认",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "hk-legco",
+    "kind": "event",
+    "title": "职业探索：香港立法会及科技园参访",
+    "category": "交流",
+    "summary": "行程围绕公共机构与企业科技园展开。查询同类参访时可留意出入场证件和交通安排。",
+    "audience": "职业探索项目参与者，具体资格待核实",
+    "keywords": [
+      "交流",
+      "职业探索：香港立法会及科技园参访",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "行程围绕公共机构与企业科技园展开。查询同类参访时可留意出入场证件和交通安排。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "香港菁才交流协会（资料所列）",
+    "eventDate": "2026-02-07",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "yingcai-class",
+    "kind": "event",
+    "title": "珞珈英才班春季班会",
+    "category": "交流",
+    "summary": "面向班内学员的学期交流与主题学习。下一学期的场次由班级另行通知。",
+    "audience": "资料所列2024、2025级班级成员",
+    "keywords": [
+      "交流",
+      "珞珈英才班春季班会",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "面向班内学员的学期交流与主题学习。下一学期的场次由班级另行通知。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-03-13",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级成员活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "tree-day",
+    "kind": "event",
+    "title": "鄂台青年植树交流体验日",
+    "category": "实践",
+    "summary": "汉川站将植树、非遗体验与企业走访串联，适合了解湖北在地文化和两岸青年交流。",
+    "audience": "鄂台青年，具体招募范围待核实",
+    "keywords": [
+      "实践",
+      "鄂台青年植树交流体验日"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "汉川站将植树、非遗体验与企业走访串联，适合了解湖北在地文化和两岸青年交流。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "待核实",
+    "eventDate": "2026-03-14",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "family-letters",
+    "kind": "event",
+    "title": "《五封家书》校园观演",
+    "category": "交流",
+    "summary": "英才班文化活动，资料将爱平音乐厅列为观演地点。",
+    "audience": "资料所列2024、2025级珞珈英才班学员",
+    "keywords": [
+      "交流",
+      "《五封家书》校园观演",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "英才班文化活动，资料将爱平音乐厅列为观演地点。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-03-21",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级成员活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "yingcai-anniversary",
+    "kind": "event",
+    "title": "珞珈英才计划十周年交流",
+    "category": "交流",
+    "summary": "活动资料将本次相聚列为历届学员交流，涉及2016至2025级。",
+    "audience": "历届珞珈英才班学员",
+    "keywords": [
+      "交流",
+      "珞珈英才计划十周年交流",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "活动资料将本次相聚列为历届学员交流，涉及2016至2025级。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-03-28",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "面向历届学员",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "career-spring",
+    "kind": "event",
+    "title": "春季就业经验分享",
+    "category": "交流",
+    "summary": "学长学姐交流就业准备经验。复盘此类活动时，可重点关注行业选择、实习衔接与简历准备。",
+    "audience": "有兴趣了解就业准备的港澳台学生",
+    "keywords": [
+      "交流",
+      "春季就业经验分享",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "学长学姐交流就业准备经验。复盘此类活动时，可重点关注行业选择、实习衔接与简历准备。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "待核实",
+    "eventDate": "2026-03-28",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "hengqin-spring",
+    "kind": "event",
+    "title": "横琴春季校园招聘与发展机遇交流",
+    "category": "交流",
+    "summary": "横琴合作区面向武汉高校开展春招、政策介绍与人才对接。可在主办方报道中查看活动回顾。",
+    "audience": "有意了解横琴就业的武汉高校学生、澳门大学生",
+    "keywords": [
+      "交流",
+      "横琴春季校园招聘与发展机遇交流",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": "2026-12-02",
+    "sources": [
+      {
+        "title": "横琴合作区 · 武汉大学站场次",
+        "url": "https://www.hengqin.gov.cn/macao_zh_hans/hzqgl/dtyw/dtxx/content/post_3890917.html"
+      },
+      {
+        "title": "横琴合作区 · 春季招聘与澳青交流回顾",
+        "url": "https://www.hengqin.gov.cn/livelihood/zwdt/dtxx/content/post_3898168.html"
+      }
+    ],
+    "sections": [
+      {
+        "title": "武大站的日期",
+        "text": "4月9日是春招武汉行程的首日。主办方公布的武汉大学站为4月10日上午，地点是卓尔体育馆。"
+      },
+      {
+        "title": "澳门青年场次",
+        "text": "主办方回顾确认，武大专场前曾面向在湖北高校就读的澳门青年介绍横琴就业与职业发展环境。分场具体时间以原邀请为准。"
+      }
+    ],
+    "ai": false,
+    "organizer": "横琴粤澳深度合作区民生事务局",
+    "eventDate": "2026-04-10",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "岗位要求按企业公告",
+    "sourcePublished": "2026-03-29",
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "henan-field",
+    "kind": "event",
+    "title": "珞珈英才班河南国情实践",
+    "category": "实践",
+    "summary": "班级材料记录了河南实践行程，报名对象主要为指定年级学员。",
+    "audience": "2025级英才班学员",
+    "keywords": [
+      "实践",
+      "珞珈英才班河南国情实践"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "班级材料记录了河南实践行程，报名对象主要为指定年级学员。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-04-17",
+    "endDate": "2026-04-19",
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "music-festival",
+    "kind": "event",
+    "title": "第四届港澳台音乐文化节",
+    "category": "交流",
+    "summary": "资料将「鎏金岁月，曲溯风华」列为春季校园演出主题。后续音乐节的观众预约与演出招募须分别查询。",
+    "audience": "参与演出或观演的学生，入场条件待核实",
+    "keywords": [
+      "交流",
+      "第四届港澳台音乐文化节",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "资料将「鎏金岁月，曲溯风华」列为春季校园演出主题。后续音乐节的观众预约与演出招募须分别查询。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "港澳台学生交流协会（资料所列）",
+    "eventDate": "2026-04-19",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "yunmeng-spring",
+    "kind": "event",
+    "title": "云梦文化参访",
+    "category": "实践",
+    "summary": "云梦县博物馆与地方文化空间参访，关注荆楚历史和田野学习。",
+    "audience": "当期研学参与者，具体条件待核实",
+    "keywords": [
+      "实践",
+      "云梦文化参访"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "云梦县博物馆与地方文化空间参访，关注荆楚历史和田野学习。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "待核实",
+    "eventDate": "2026-04-25",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "science-intern",
+    "kind": "event",
+    "title": "港澳台大学生暑期岗位实习",
+    "category": "实习",
+    "summary": "资料中的5月时段用于岗位申报。申请学生实习需另查面向个人发布的岗位、材料、地点和时间。",
+    "audience": "在湖北高校就读的港澳台学生，岗位条件以当届计划为准",
+    "keywords": [
+      "实习",
+      "港澳台大学生暑期岗位实习",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "资料中的5月时段用于岗位申报。申请学生实习需另查面向个人发布的岗位、材料、地点和时间。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      },
+      {
+        "title": "岗位征集",
+        "text": "资料注明5月8日至24日为岗位申报期，个人报名截止日期待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "申报渠道及组织单位待核实",
+    "eventDate": null,
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "区分单位岗位申报与个人申请",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "jiangxi-field",
+    "kind": "event",
+    "title": "珞珈英才班江西国情实践",
+    "category": "实践",
+    "summary": "班级资料列有春季江西实践行程。参与对象、路线和成果提交方式由班级发布。",
+    "audience": "入选该次实践的英才班学员",
+    "keywords": [
+      "实践",
+      "珞珈英才班江西国情实践"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "班级资料列有春季江西实践行程。参与对象、路线和成果提交方式由班级发布。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-05-14",
+    "endDate": "2026-05-17",
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "hk-service-may",
+    "kind": "event",
+    "title": "香港公务员培训班五月座谈",
+    "category": "交流",
+    "summary": "午间交流活动，围绕公共服务学习与工作经验展开。",
+    "audience": "资料所列香港学生",
+    "keywords": [
+      "交流",
+      "香港公务员培训班五月座谈",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "午间交流活动，围绕公共服务学习与工作经验展开。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "主要主办方待核实，资料记载香港公务员学院参与",
+    "eventDate": "2026-05-22",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "graduation",
+    "kind": "event",
+    "title": "港澳台学生毕业晚会",
+    "category": "交流",
+    "summary": "资料记录了毕业季的舞台演出和学生互动环节。",
+    "audience": "毕业生与活动参与者，入场条件待核实",
+    "keywords": [
+      "交流",
+      "港澳台学生毕业晚会",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "资料记录了毕业季的舞台演出和学生互动环节。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "待核实",
+    "eventDate": "2026-06-14",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "jingchu-intern",
+    "kind": "event",
+    "title": "才聚荆楚暑期实习交流",
+    "category": "实习",
+    "summary": "暑期在湖北参加岗位实践和交流，历年岗位、时长与对象需按专项公告查询。",
+    "audience": "计划覆盖的港澳台青年大学生",
+    "keywords": [
+      "实习",
+      "才聚荆楚暑期实习交流",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "暑期在湖北参加岗位实践和交流，历年岗位、时长与对象需按专项公告查询。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      },
+      {
+        "title": "月份",
+        "text": "资料列出7月至8月，未给出精确到日的行程。"
+      }
+    ],
+    "ai": false,
+    "organizer": "本次计划的主办单位待核实",
+    "eventDate": null,
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "岗位及校内推荐方式待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "zhejiang-field",
+    "kind": "event",
+    "title": "珞珈英才班浙江国情实践",
+    "category": "实践",
+    "summary": "资料中的目的地包括安吉、诸暨和嘉兴，内容面向班级成员。",
+    "audience": "参与本次外出研学的英才班学生",
+    "keywords": [
+      "实践",
+      "珞珈英才班浙江国情实践"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "资料中的目的地包括安吉、诸暨和嘉兴，内容面向班级成员。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-07-05",
+    "endDate": "2026-07-09",
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "enshi-volunteer",
+    "kind": "event",
+    "title": "「种星星的人」恩施支教",
+    "category": "实践",
+    "summary": "校内材料收录的暑期支教项目。查询后续招募时，可向组织方了解服务地点、培训和保障安排。",
+    "audience": "符合项目要求的志愿者",
+    "keywords": [
+      "实践",
+      "「种星星的人」恩施支教"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "校内材料收录的暑期支教项目。查询后续招募时，可向组织方了解服务地点、培训和保障安排。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "港澳台学生交流协会（资料所列）",
+    "eventDate": "2026-07-05",
+    "endDate": "2026-07-11",
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "志愿者遴选方式待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "pingtan-intern",
+    "kind": "event",
+    "title": "平潭法院暑期法律实训",
+    "category": "实习",
+    "summary": "学生材料记录了法律实务、课题研讨和青年交流内容。申请同类岗位前应确认年级与专业条件。",
+    "audience": "对法律实践感兴趣的台湾青年，资格按当期公告确认",
+    "keywords": [
+      "实习",
+      "平潭法院暑期法律实训",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "学生材料记录了法律实务、课题研讨和青年交流内容。申请同类岗位前应确认年级与专业条件。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "平潭综合实验区人民法院（资料所列）",
+    "eventDate": "2026-07-06",
+    "endDate": "2026-08-05",
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "yunmeng-summer",
+    "kind": "event",
+    "title": "云梦秦简与田园研学",
+    "category": "实践",
+    "summary": "行程将博物馆参访与田园学习结合，涉及云梦、武汉黄陂两地。",
+    "audience": "当期研学参与者",
+    "keywords": [
+      "实践",
+      "云梦秦简与田园研学"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "行程将博物馆参访与田园学习结合，涉及云梦、武汉黄陂两地。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "待核实",
+    "eventDate": "2026-07-18",
+    "endDate": "2026-07-19",
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "hk-icac",
+    "kind": "event",
+    "title": "香港廉政公署调查员工作体验",
+    "category": "实践",
+    "summary": "职业体验以模拟调查为主题，具体身份条件与名额须查当期招募。",
+    "audience": "具备活动指定条件的参与者",
+    "keywords": [
+      "实践",
+      "香港廉政公署调查员工作体验"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "职业体验以模拟调查为主题，具体身份条件与名额须查当期招募。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "香港菁才交流协会（资料所列）",
+    "eventDate": "2026-08-05",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "welcome-meetup",
+    "kind": "event",
+    "title": "港澳台新生校园定向交流",
+    "category": "交流",
+    "summary": "通过校园定向活动熟悉文理学部、认识同学。后续新生场次由学生组织发布。",
+    "audience": "港澳台新生，实际场次按组织通知",
+    "keywords": [
+      "交流",
+      "港澳台新生校园定向交流",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "通过校园定向活动熟悉文理学部、认识同学。后续新生场次由学生组织发布。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "学生组织文体部门（资料所列）",
+    "eventDate": "2026-09-25",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "hk-service-oct",
+    "kind": "event",
+    "title": "香港公务员培训班十月座谈",
+    "category": "交流",
+    "summary": "秋季午餐交流场次，参加范围及交流主题可通过学校和组织公开渠道了解。",
+    "audience": "资料所列香港学生",
+    "keywords": [
+      "交流",
+      "香港公务员培训班十月座谈",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "秋季午餐交流场次，参加范围及交流主题可通过学校和组织公开渠道了解。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "主要主办方待核实，资料记载香港公务员学院参与",
+    "eventDate": "2026-10-16",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "yingcai-open",
+    "kind": "event",
+    "title": "珞珈英才班开班与学期交流",
+    "category": "交流",
+    "summary": "学期开始的班级相识、班会与团队活动。",
+    "audience": "资料所列2025、2026级英才班学员",
+    "keywords": [
+      "交流",
+      "珞珈英才班开班与学期交流",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "学期开始的班级相识、班会与团队活动。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-10-17",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级成员活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "xiangxi-field",
+    "kind": "event",
+    "title": "珞珈英才班湘西国情实践",
+    "category": "实践",
+    "summary": "以湘西为目的地的班级实践项目，可向当期班级了解后续外出实践计划。",
+    "audience": "资料所列2025级英才班学员",
+    "keywords": [
+      "实践",
+      "珞珈英才班湘西国情实践"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "以湘西为目的地的班级实践项目，可向当期班级了解后续外出实践计划。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-10-22",
+    "endDate": "2026-10-25",
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "ipca-team",
+    "kind": "event",
+    "title": "IPCA 团队拓展",
+    "category": "交流",
+    "summary": "学生资料收录的团队拓展安排，面向对象与具体内容需由协会说明。",
+    "audience": "港澳台学生交流协会相关成员，具体对象待核实",
+    "keywords": [
+      "交流",
+      "IPCA 团队拓展",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "学生资料收录的团队拓展安排，面向对象与具体内容需由协会说明。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "学生组织实践部门（资料所列）",
+    "eventDate": "2026-11-07",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "media-career",
+    "kind": "event",
+    "title": "「职道同行」传媒行业分享",
+    "category": "交流",
+    "summary": "线上线下相结合的职业交流，围绕求职准备和传媒岗位发展展开。",
+    "audience": "对传媒职业发展感兴趣的学生，具体对象待核实",
+    "keywords": [
+      "交流",
+      "「职道同行」传媒行业分享",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "线上线下相结合的职业交流，围绕求职准备和传媒岗位发展展开。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "香港菁才交流协会、星学汇（资料所列）",
+    "eventDate": "2026-11-15",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "reading-club",
+    "kind": "event",
+    "title": "珞珈英才班跨年级读书交流",
+    "category": "交流",
+    "summary": "各组围绕指定书目开展共读，并分多个日期交流读书成果。",
+    "audience": "资料所列2025、2026级英才班学员",
+    "keywords": [
+      "交流",
+      "珞珈英才班跨年级读书交流",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "各组围绕指定书目开展共读，并分多个日期交流读书成果。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      },
+      {
+        "title": "分组交流",
+        "text": "资料列有11月17日、22日和29日三个成果交流节点，各组时间以班级安排为准。"
+      }
+    ],
+    "ai": false,
+    "organizer": "英才班学员小组（资料所列）",
+    "eventDate": "2026-11-17",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "alibaba-visit",
+    "kind": "event",
+    "title": "珞珈英才班企业参访",
+    "category": "实践",
+    "summary": "学生材料收录了阿里巴巴华中总部参访。参加证明由组织方按实际参加情况确认。",
+    "audience": "资料所列2025级英才班学员",
+    "keywords": [
+      "实践",
+      "珞珈英才班企业参访"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "学生材料收录了阿里巴巴华中总部参访。参加证明由组织方按实际参加情况确认。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "珞珈英才班（资料所列）",
+    "eventDate": "2026-11-20",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "班级活动",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "hengqin-autumn",
+    "kind": "event",
+    "title": "横琴发展机遇校园交流",
+    "category": "交流",
+    "summary": "资料记录武汉主校区的秋季推介活动。查询未来机会时，留意求职者通知和用人单位报名是两种入口。",
+    "audience": "关注横琴发展及招聘信息的学生，分场条件待核实",
+    "keywords": [
+      "交流",
+      "横琴发展机遇校园交流",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [
+      {
+        "title": "横琴合作区 · 秋招武大站排期（分场材料待核实）",
+        "url": "https://www.hengqin.gov.cn/macao_zh_hans/hzqgl/dtyw/dtxx/content/post_3937430.html"
+      }
+    ],
+    "sections": [
+      {
+        "title": "武大秋招站点",
+        "text": "主办方秋招计划列出11月21日在武汉大学主校区组织招聘。"
+      },
+      {
+        "title": "分场信息",
+        "text": "学生资料所列「菁彩说」分场的独立通知、入场对象与具体时段仍待核实。企业招募问卷仅供用人单位使用。"
+      }
+    ],
+    "ai": false,
+    "organizer": "校内专场主办待核实",
+    "eventDate": "2026-11-21",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "cross-campus",
+    "kind": "event",
+    "title": "华武联谊活动",
+    "category": "交流",
+    "summary": "学生组织列出的校际联谊安排，具体参与方式需查原通知。",
+    "audience": "参与联谊的学生，参与院校和对象待核实",
+    "keywords": [
+      "交流",
+      "华武联谊活动",
+      "港澳台活动"
+    ],
+    "status": "往期",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "往期记录",
+        "text": "学生组织列出的校际联谊安排，具体参与方式需查原通知。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "资料来自学生团队的2026年活动整理，表列时间为历史安排，实际举办情况与原通知仍待补充。"
+      }
+    ],
+    "ai": false,
+    "organizer": "学生组织实践、文体部门（资料所列）",
+    "eventDate": "2026-11-28",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "career-winter",
+    "kind": "event",
+    "title": "冬季就业经验分享会",
+    "category": "交流",
+    "summary": "学生组织计划在12月交流就业准备经验。议程、地点与报名方式尚待正式公布。",
+    "audience": "参与范围待组织方确认",
+    "keywords": [
+      "交流",
+      "冬季就业经验分享会",
+      "港澳台活动"
+    ],
+    "status": "待确认",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "暂定安排",
+        "text": "学生组织计划在12月交流就业准备经验。议程、地点与报名方式尚待正式公布。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "日期来自学生组织计划。出发或报名之前，请通过组织的公开渠道确认最终时间、地点和参与范围。"
+      }
+    ],
+    "ai": false,
+    "organizer": "学生组织实践部门（计划资料）",
+    "eventDate": "2026-12-12",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "term-meeting",
+    "kind": "event",
+    "title": "学期全体大会",
+    "category": "交流",
+    "summary": "学生组织拟交流本学期工作、回顾参与成果。最终安排请留意组织通知。",
+    "audience": "参会对象待组织方确认",
+    "keywords": [
+      "交流",
+      "学期全体大会",
+      "港澳台活动"
+    ],
+    "status": "待确认",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "暂定安排",
+        "text": "学生组织拟交流本学期工作、回顾参与成果。最终安排请留意组织通知。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "日期来自学生组织计划。出发或报名之前，请通过组织的公开渠道确认最终时间、地点和参与范围。"
+      }
+    ],
+    "ai": false,
+    "organizer": "学生组织行政部门（计划资料）",
+    "eventDate": "2026-12-19",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  },
+  {
+    "slug": "new-year",
+    "kind": "event",
+    "title": "迎新年晚会",
+    "category": "交流",
+    "summary": "学期计划中的年末校园活动。演出招募、参与对象与入场方式均待主办方公布。",
+    "audience": "观众及演职人员范围待确认",
+    "keywords": [
+      "交流",
+      "迎新年晚会",
+      "港澳台活动"
+    ],
+    "status": "待确认",
+    "verified": null,
+    "sources": [],
+    "sections": [
+      {
+        "title": "暂定安排",
+        "text": "学期计划中的年末校园活动。演出招募、参与对象与入场方式均待主办方公布。"
+      },
+      {
+        "title": "时间与来源",
+        "text": "日期来自学生组织计划。出发或报名之前，请通过组织的公开渠道确认最终时间、地点和参与范围。"
+      }
+    ],
+    "ai": false,
+    "organizer": "学生组织文体部门（计划资料）",
+    "eventDate": "2026-12-26",
+    "endDate": null,
+    "deadline": null,
+    "signupUrl": null,
+    "selection": "待核实",
+    "sourcePublished": null,
+    "timeZone": "Asia/Shanghai"
+  }
+]

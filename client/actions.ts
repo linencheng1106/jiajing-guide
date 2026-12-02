@@ -1,0 +1,153 @@
+function show(s:string){main.innerHTML=s}
+async function render(){const p=path();chrome();let page:string;
+ if(p==='/')page=home();
+ else if(p==='/search'){
+  try{searchResults=params().get('q')?await api('search?q='+enc(params().get('q')!)):[];page=searchPage()}
+  catch{searchResults=[];page=searchPage(true)}
+ }
+ else if(p==='/new-students')page=resourceLanding('newcomer');
+ else if(p==='/assistant')page=assistant();
+ else if(p==='/login')page=login();
+ else if(p==='/about')page=about();
+ else if(p==='/scholarships/examples'){
+  const e=docs.find(d=>d.slug==='aid-handbook');
+  page=e?readingPage(e,'2025–2026 学年奖助填表示例','<p class="jumpLinks"><a href="/scholarships">返回奖助学金</a></p>'):wrap(head('往期填表示例')+empty('当前示例暂未发布。'));
+ }
+ else if(p==='/feedback')page=feedback();
+ else if(p==='/admin'){if(state.user?.admin)adminData=await api('admin');page=admin()}
+ else if(p==='/me'||p.startsWith('/community')){try{posts=await api('community')}catch{show(wrap(head('学生互助')+empty('互助内容暂时无法加载，请刷新重试。')+sectionLinks([{label:'查办事指南',href:'/guides'},{label:'找相关组织',href:'/help'}])));return}const id=Number(p.split('/')[2]),post=posts.find(x=>x.id===id&&!x.parent);
+ page=p==='/me'?me():p==='/community'?community():p==='/community/new'?newPost():post?thread(post):wrap(head('问题暂不可见')+empty('这篇问题尚未发布或已被撤下。'))}
+ else{const parts=p.slice(1).split('/'),kind=Object.keys(bases).find(k=>bases[k]==='/'+parts[0]);const e=docs.find(d=>d.kind===kind&&d.slug===parts[1]);page=kind&&parts.length===1?catalogue(kind):e&&parts.length===2?article(e):wrap(head('没有找到这个页面')+'<a class="button" href="/search">搜索站内资料</a>')}
+ show(page);document.title=(main.querySelector('h1')?.textContent||state.name)+(p==='/'?'':' · '+state.name);
+ followHash();markReadingPosition();
+}
+let modalTrigger:HTMLElement|null=null;
+const modal=$('#modal') as HTMLDialogElement;
+function openModal(html:string,label='详情',trigger=document.activeElement as HTMLElement){
+ modalTrigger=trigger;
+ modal.setAttribute('aria-label',label);
+ $('#dialog-body').innerHTML=html;
+ modal.showModal();
+}
+const composingSearch=new WeakSet<EventTarget>();
+const compositionEnter=new WeakSet<EventTarget>();
+document.addEventListener('compositionstart',e=>{
+ const input=e.target as HTMLElement;
+ if(input.matches('.searchForm input'))composingSearch.add(input);
+});
+document.addEventListener('compositionend',e=>{
+ if(e.target)composingSearch.delete(e.target);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)&&(e.target as HTMLElement).matches('.searchForm input')){
+  // The input method handles Enter first. Prevent only an implicit form submission.
+  compositionEnter.add(e.target!);
+  setTimeout(()=>compositionEnter.delete(e.target!),0);
+ }
+});
+function followHash(){
+ let id:string;
+ try{id=decodeURIComponent(location.hash.slice(1))}catch{return}
+ const target=document.getElementById(id);
+ if(!target)return;
+ let panel=target.closest('details');
+ while(panel){panel.open=true;panel=panel.parentElement?.closest('details')||null}
+ if(target instanceof HTMLDetailsElement)target.open=true;
+ requestAnimationFrame(()=>{target.scrollIntoView({behavior:'instant',block:'start'});markReadingPosition()});
+}
+function markReadingPosition(){
+ const links=Array.from(main.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]'));
+ const sections=links.map(link=>({link,target:document.getElementById(link.hash.slice(1))})).filter(row=>row.target);
+ const current=sections.findLast(row=>row.target!.getBoundingClientRect().top<=128)||sections[0];
+ for(const {link} of sections){
+  if(link===current?.link)link.setAttribute('aria-current','location');
+  else link.removeAttribute('aria-current');
+ }
+}
+let positionFrame=0;
+window.addEventListener('scroll',()=>{
+ if(positionFrame)return;
+ positionFrame=requestAnimationFrame(()=>{positionFrame=0;markReadingPosition()});
+},{passive:true});
+window.addEventListener('hashchange',followHash);
+window.addEventListener('pageshow',markReadingPosition);
+$('#close').onclick=()=>modal.close();modal.addEventListener('close',()=>modalTrigger?.focus());
+const dataForm=(form:HTMLFormElement)=>Object.fromEntries(new FormData(form).entries()) as Record<string,string>;
+const sensitive=(s:string)=>/(?:\d[ -]?){7,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:验证码|密码|證件號|证件号|学号|手機號)\s*[:：=]?\s*[A-Za-z0-9]{3,}/i.test(s);
+function saveDraft(f:HTMLFormElement){const d=dataForm(f),key='draft:'+(f.dataset.parent||'new');if(sensitive(Object.values(d).join(' '))){sessionStorage.removeItem(key);return false}sessionStorage.setItem(key,JSON.stringify({...d,time:Date.now()}));return true}
+async function ask(q:string){
+ if(busy)return;if(sensitive(q)){notice('请先删去个人号码、凭据和验证码。');return}
+ const previous=chat.filter((m,i)=>m.role==='user'&&['clarify','model','search','limit'].includes(chat[i+1]?.mode)).slice(-3).map(m=>m.text.replace(/\s+/g,' ').slice(0,200)).join('\n');
+ chat.push({role:'user',text:q});busy=true;askCtrl=new AbortController();show(assistant());
+ try{chat.push({role:'assistant',...await api('ask',{question:q,previous},askCtrl.signal)})}
+ catch(e:any){chat.push({role:'assistant',message:e.name==='AbortError'?'已停止本次询问。':e instanceof TypeError?'暂时连不上助手。可以稍后再问，或使用站内搜索。':e.message})}
+ finally{busy=false;askCtrl=null;show(assistant());$('#ask-form textarea')?.focus()}
+}
+document.addEventListener('submit',async ev=>{
+ const f=ev.target as HTMLFormElement;
+ if(f.matches('.searchForm')){
+  const input=f.elements.namedItem('q') as HTMLInputElement;
+  if(composingSearch.has(input)||compositionEnter.has(input)){ev.preventDefault();return}
+  if(input.value.trim()==='林恩丞'){
+   ev.preventDefault();
+   openModal('<p class="easterMessage">帅哥</p>','彩蛋',document.activeElement instanceof HTMLElement&&f.contains(document.activeElement)?document.activeElement:input);
+  }
+  return;
+ }
+ if(!f.id)return;
+ ev.preventDefault();const b=dataForm(f),btn=f.querySelector('button[type=submit],button:not([type])') as HTMLButtonElement; if(btn?.disabled)return;if(btn)btn.disabled=true;
+ try{
+ if(f.id==='post-form'){
+ if(!saveDraft(f))throw Error('请隐去个人号码和凭据。');
+ if(!state.user){location.href='/login?next='+enc(location.pathname+location.search);return}
+ const parent=f.dataset.parent||null;const nonce=f.dataset.nonce||crypto.randomUUID();f.dataset.nonce=nonce;
+ const v=await api('posts',{...b,nonce,parent});sessionStorage.removeItem('draft:'+(parent||'new'));location.href='/community/'+(parent||v.id)+(parent?'#answer-'+v.id:'')
+ }else if(f.id==='login-form'){
+ await api('auth/check',{phone:b.region+b.number.trim(),code:b.code,nickname:b.nickname});let next=params().get('next')||'/me';
+ const dest=new URL(next,location.origin);location.href=dest.origin===location.origin&&!dest.pathname.startsWith('/login')?dest.href:'/me'
+ }else if(f.id==='ask-form'){await ask(b.question)}
+ else if(f.id==='feedback-form'){await api('feedback',b);f.innerHTML='<p role="status">已收到反馈，编辑可在后台查看。</p><a class="inlink" href="/">返回首页</a>'}
+ else if(f.id==='edit-form'){await api('post-action',{...b,action:'edit',id:Number(f.dataset.id)});modal.close();await render()}
+ else if(f.id==='entry-form'){await api('admin',{action:'entry',entry:JSON.parse(b.entry),published:b.published==='on'});await boot();await render();notice('已保存，搜索及 AI 资料同步生效。')}
+ }catch(e:any){notice(e.message)}finally{if(btn)btn.disabled=false}
+});
+document.addEventListener('input',e=>{const target=e.target as HTMLElement;if(target.matches('#course-query,#course-special'))filterCourses();const f=target.closest('#post-form') as HTMLFormElement;if(f){delete f.dataset.nonce;saveDraft(f)}});
+document.addEventListener('change',e=>{const el=e.target as HTMLInputElement;
+ if(el.dataset.check){
+  let values:string[]=[];
+  try{const saved=JSON.parse(localStorage.getItem('jiajing.checks')||'[]');if(Array.isArray(saved))values=saved}catch{}
+  const checked=new Set(values);
+  if(el.checked)checked.add(el.dataset.check);else checked.delete(el.dataset.check);
+  try{localStorage.setItem('jiajing.checks',JSON.stringify([...checked]))}catch{}
+  const progress=main.querySelector<HTMLProgressElement>('.progress');
+  if(progress){progress.value=main.querySelectorAll('[data-check]:checked').length;$('#checklist-progress-text').textContent='本机进度 · '+progress.value+' / '+progress.max}
+ }
+ if(el.id==='admin-slug'){const d=adminData.entries.find((x:any)=>x.slug===el.value);const f=$('#entry-form') as HTMLFormElement;f.elements.namedItem('entry').value=JSON.stringify(d||{},null,2);f.elements.namedItem('published').checked=!!d?.published}
+});
+document.addEventListener('click',async ev=>{
+ const el=(ev.target as HTMLElement).closest<HTMLElement>('[data-act]');if(!el)return;
+ const act=el.dataset.act,id=Number(el.dataset.id);
+ try{
+ if(act==='menu'){const m=$('#menu');m.classList.toggle('hidden');el.setAttribute('aria-expanded',String(!m.classList.contains('hidden')))}
+ if(act==='copy-wechat'){await navigator.clipboard.writeText(authorWeChat);notice('微信号已复制。')}
+ if(act==='copy'){await navigator.clipboard.writeText(helpTemplate);notice('求助模板已复制。')}
+ if(act==='zoom'){
+   const img=el.querySelector('img');
+   if(img&&img.src.startsWith(location.origin+'/assets/manuals/'))openModal(`<div class="imageViewer"><img src="${h(img.src)}" alt="${h(img.alt)}"></div><div class="actions"><button class="smallbtn" data-act="image-size" aria-pressed="false">原始尺寸</button><a class="smallbtn" href="${h(img.src)}" target="_blank" rel="noopener">单独打开原图</a></div><p>${h(img.alt)}</p>`);
+ }
+ if(act==='image-size'){const viewer=$('#dialog-body .imageViewer');const enlarged=viewer.classList.toggle('nativeSize');el.textContent=enlarged?'适应屏幕':'原始尺寸';el.setAttribute('aria-pressed',String(enlarged))}
+ if(act==='logout'){await api('logout',{});location.href='/'}
+ if(act==='send'){
+ const f=$('#login-form') as HTMLFormElement,b=dataForm(f);const button=el as HTMLButtonElement;button.disabled=true;
+ try{const r=await api('auth/send',{phone:b.region+b.number.trim()});$('#code-status').textContent=r.demoCode?'测试验证码　'+r.demoCode:'验证码已发送';setTimeout(()=>button.disabled=false,60000)}catch(e){button.disabled=false;throw e}
+ }
+ if(act==='ask')await ask(el.dataset.q!);if(act==='cancel')askCtrl?.abort();if(act==='clear-chat'){chat=[];history.replaceState(null,'','/assistant');show(assistant())}
+ if(act==='edit'){const p=posts.find(x=>x.id===id);openModal(`<h2>编辑内容</h2><form id="edit-form" data-id="${id}">${!p.parent?`<label class="field">标题<input name="title" maxlength="100" required value="${h(p.title)}"></label>`:''}<label class="field">正文<textarea name="body" required maxlength="4000">${h(p.body)}</textarea></label><button class="button">保存修改</button></form>`)}
+ if(act==='withdraw')openModal(`<h2>撤下这条内容？</h2><p>撤下后，其他同学将无法浏览这条内容。</p><button class="button" data-act="confirm-withdraw" data-id="${id}">确认撤下</button>`);
+ if(act==='confirm-withdraw'){await api('post-action',{action:'withdraw',id});modal.close();if(posts.find(x=>x.id===id)?.parent)await render();else location.href='/community'}
+ if(act==='accept'){await api('post-action',{action:'accept',id,answer:Number(el.dataset.answer)});await render()}
+ if(act==='resolve'||act==='moderate'){await api('admin',{action:act,id,hide:el.dataset.hide==='1'});await render()}
+ }catch(e:any){notice(e.message)}
+});
+boot().then(render).catch((e:any)=>{main.innerHTML=wrap(empty(e.message)+'<a href="/" class="button">重新打开首页</a>')});
+

@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+runtime/
+*.sqlite*
+node_modules/
+docs/preview/
+

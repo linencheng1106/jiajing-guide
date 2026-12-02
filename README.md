@@ -1,0 +1,114 @@
+# 珈境指南
+
+面向武汉大学港澳台学生的本地校园办事网站。游客可以浏览和搜索，验证手机号后可提问和回答。
+
+## 打开网站
+
+本机需要 Node.js 24.3 或更新版本。进入本目录后运行以下命令。本地运行使用 Node 内置的 TypeScript、HTTP 和 SQLite，无须安装 npm 依赖或另开数据库服务。
+
+```powershell
+node --env-file-if-exists=.env server.ts
+```
+
+浏览器打开 [本机首页](http://127.0.0.1:4280/)。本机预览默认只监听回环地址。关闭服务后再次启动，社区内容、编辑记录和会话继续使用同一个数据库。若地址已在运行，直接打开浏览器。需要换端口时设置 PORT。
+
+## 可操作的体验路线
+
+1. 在首页输入「學信網查不到學籍」或「沒有途徑3」，打开相关指南，查看核验途径、失败后的咨询渠道和公开出处。
+2. 在 AI 助手问「学信网认证不了怎么办」，选择最接近自己情况的选项。未配置外部模型时，页面会标明正在检索本地资料。配置模型后，服务端只发送筛选出的已审资料，并验证模型提出的文内引用。
+3. 在新生清单勾选任务，再刷新页面。完成状态保存在该浏览器。
+4. 在学生互助中写下问题，登录后回到草稿。默认本地测试使用 +86 13800000001 和 +86 13800000002，验证码显示在登录表单。另开一个独立浏览器会话，以第二个测试号作答，再回到第一个账号采纳回答。测试号只用于本机模拟，不会向真实手机发送短信。
+5. 在办事指南中打开国情课学分替代及参考课表。用课程名、开课单位或「只看港澳台生专设课」筛选资料。学生材料所列示例与当期学院认定口径分别说明。
+
+## 配置短信与模型
+
+将 .env.example 复制成 .env 后填写所需配置，重启服务。秘密只保存在服务端。SQLite 通过 DATA_DIR 指定目录，默认位于 runtime。备份请使用 SQLite 在线备份工具或停止服务后复制数据库及对应日志文件。
+
+| 功能 | 配置与验证 |
+| --- | --- |
+| 真实短信 | SMS_MODE=twilio，填写 TWILIO_ACCOUNT_SID、TWILIO_AUTH_TOKEN、TWILIO_VERIFY_SERVICE_SID。SMS_REGIONS 只填已在供应商侧开通并准备实测的区号，以逗号分隔。上线前分别用已授权的测试设备验证实际到达、一次性消费和限流。资费与地区许可见服务商控制台。 |
+| 真实模型 | MODEL_ENDPOINT 填写兼容 chat/completions 的完整 HTTPS 地址，配套填写 MODEL_NAME 和 MODEL_API_KEY。需能输出所约定的 JSON。输入缺少条件时会追问，来源缺失、引用校验失败、超时或配额不足时显示资料检索。 |
+| 管理员 | 配置真实短信并将 ADMIN_PHONE 设为获授权编辑本人的 E.164 号码。完成真实登录后从页脚进入编辑后台。本机演练也可显式设置 LOCAL_EDITOR_PHONE 为列出的测试号码。默认没有管理账号。 |
+| 发布配置 | 在目标主机上配置持久化磁盘、备份、HTTPS 反向代理、NODE_ENV=production、HOST 与 APP_ORIGIN。Secure 会话依赖 HTTPS。跨地区访问、短信到达率、模型可用性和运营要求取决于实际部署与服务账号。本次交付使用本地预览。 |
+
+短信接入按验证服务的两个接口实现。[发送验证码](https://www.twilio.com/docs/verify/api/verification) · [校验验证码](https://www.twilio.com/docs/verify/api/verification-check)
+
+### 用 DeepSeek 联调 AI 办事助手
+
+在项目目录复制 `.env.example` 为 `.env`。把下面三项填入 `.env`，密钥留在服务端。
+
+```dotenv
+MODEL_ENDPOINT=https://api.deepseek.com/chat/completions
+MODEL_NAME=deepseek-flash
+MODEL_API_KEY=填入你自己的API密钥
+```
+
+重启当前预览服务后，打开 [AI 助手](http://127.0.0.1:4280/assistant)。若现有预览仍在运行，也可以在项目目录执行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\open-guide.ps1 -Port 4281`，另开本地联调服务。用「登录后查不到武汉大学学籍」验证生成回答及定位出处。只出现资料链接时，请查看页面是否提示资料待核实或模型服务暂时不可用。通过 DeepSeek 官方地址调用时，网站关闭思考模式并要求 JSON 输出，便于校验引用与控制等待时间。[DeepSeek API 文档](https://api-docs.deepseek.com/zh-cn/)
+
+### 控制付费问答用量
+
+助手支持校园事务、日常学生生活和连续追问。例如，问「学信网为什么我没法注册」后，可以直接回复「证件类型不匹配」。只有发给模型的请求计入生成额度。站内检索、缓存命中、问候和站内澄清可以继续使用。每轮发给模型的提问各计一次，点击「新对话」会清空聊天内容。
+
+- `MODEL_LIMIT_IP_DAILY=20` 每个来源 IP 每天最多发起 20 次模型生成，可以连续提问。
+- `MODEL_LIMIT_SITE_DAILY=80` 所有访问者共用的每日上限。每日额度按北京时间凌晨重置。将此项设为 0 可以暂停付费生成。
+
+额度与成功回答的 24 小时缓存保存在数据库，重启后仍然有效。模型输出上限为 550 个 token，输入只包含有限的上下文及相关资料。同一出口 IP（例如部分校园网）上的多人会共享 20 次额度。
+
+## 部署到腾讯云轻量应用服务器或 CVM
+
+此项目需要常驻的 Node.js 24.3+ 进程和可持久化的 SQLite 磁盘。部署包可通过 SSH/SFTP 上传到腾讯云 Linux 服务器并解压。EdgeOne Makers/Pages 的「直接上传」适用于静态构建产物和其函数入口，当前包无法在这个入口启动。要使用 EdgeOne，可在服务器部署完成后将其配置为源站。[EdgeOne 直接上传说明](https://pages.edgeone.ai/zh/document/direct-upload) · [EdgeOne Cloud Functions 运行环境](https://pages.edgeone.ai/zh/document/cloud-functions)
+
+1. 在服务器安装 Node.js 24.3 或更新版本，将部署包解压到供应用用户使用的目录，进入该目录，用 `node -v` 核对版本。项目使用 Node 内置模块，无须运行 `npm install`。
+2. 在该目录运行 `umask 077` 和 `cp -n .env.example .env`，再用文本编辑器编辑服务器上的 `.env`。填写下列变量，将 `APP_ORIGIN` 改为实际的 HTTPS 域名，末尾省略斜杠。DeepSeek 密钥只填写到服务端 `.env` 或服务器的私有环境变量。
+
+   ```dotenv
+   NODE_ENV=production
+   HOST=127.0.0.1
+   PORT=4280
+   APP_ORIGIN=https://guide.example.com
+   TRUST_LOOPBACK_PROXY=1
+   SMS_MODE=off
+   MODEL_ENDPOINT=https://api.deepseek.com/chat/completions
+   MODEL_NAME=deepseek-flash
+   MODEL_API_KEY=在这里填写密钥
+   MODEL_LIMIT_IP_DAILY=20
+   MODEL_LIMIT_SITE_DAILY=80
+   ```
+
+3. 若 Nginx 直接面向访客，在对应站点的 HTTPS `server` 块内加入以下转发配置，申请并启用域名证书。`X-Real-IP` 必须由 Nginx 覆盖写入。Node 端口 4280 留在回环地址，外网访问走 HTTPS。如前面还有 CDN，需要先按该 CDN 的文档把可信客户端 IP 恢复为 `$remote_addr`。
+
+   ```nginx
+   location / {
+       proxy_pass http://127.0.0.1:4280;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+   }
+   ```
+
+4. 在项目目录运行 `npm start`，确认网站能打开，`/assistant` 显示「模型已配置」。验证完成后，用 systemd 等进程管理器以同一目录和同一用户启动 `npm start`。将 `runtime/` 保留在持久化磁盘并纳入备份，后续更新时保留该目录及 `.env`。
+5. 在助手输入「学信网为什么我没法注册」，再输入「证件类型不匹配」，检查回答能结合上文并打开引用。社区的手机号注册、发帖和回复需要另填上面的真实短信配置并用实际号码验收。
+
+## 内容与维护
+
+- data/manual-chsi.json 保存唯一的学信网图文教程。data/manual-services.json 与 data/manual-resources.json 按 Word 的章节、段落、表格和图片顺序保存其余手册。正文使用 blocks，检索使用对应 text。原图净化副本在 public/assets/manuals。旧学信网分支链接自动转到 /guides/chsi。
+- data/content.json 收录补充指南、奖助和组织。data/events.json 收录活动。结构化内容按 slug 维护，source、state 等概念分别由 sources、status、verified、ai、published 字段承载。
+- data/checklist.json 定义四个阶段的任务，slug 关联办理条目。表格条目可含 courseRows。公开办事流程图放在 public/assets。
+- migrations/001.sql 定义 SQLite 结构。启动时自动建表、导入资料；经后台编辑的记录由数据库维护，后续启动保留编辑结果。源码种子更新会在重启后刷新未经后台修改的条目。
+- 编辑后台支持发布、下架、改稿、修改来源、审核反馈和社区管理。下架后重新发起搜索或询问时，服务端使用新的发布状态。
+- 用户提交的是社区经验。希望为 AI 收录的内容应由编辑核对、脱敏并整理为有来源的指南，填写最近复核日后再启用 ai。
+- [九类资料的来源与编辑说明](docs/sources.md) · [赛事来源](docs/events-sources.md) · [照片许可与流程图](docs/images.md)
+
+## 验收
+
+从项目目录运行。接口测试在临时目录创建独立数据库并启动本地服务，结束时清理。模型测试使用固定响应验证来源处理。
+
+```powershell
+node --test tests/flows.test.ts
+```
+
+界面检查需要 Playwright 与 Chromium。可使用 Codex 桌面附带的 Playwright，或在测试环境提供相应依赖，将 BROWSER_BINARY 指向已安装的 Chromium 浏览器。运行后照片位于 docs/preview。当前预览及真实云服务的验证范围见 [验收记录](docs/acceptance.md)。
+
+```powershell
+node tests/browser-check.mjs
+```
+
