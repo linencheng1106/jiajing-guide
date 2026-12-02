@@ -49,6 +49,19 @@ test('Makers accepts same-origin browser posts when the function URL is rewritte
  assert.equal((await pinned(requestFromOtherSite,'192.0.2.1')).status,403);
 });
 
+test('Makers parses JSON without a Web ReadableStream or AbortSignal',async()=>{
+ const send=(data:unknown,length?:string)=>onRequest({
+  request:{url:'http://internal.example/api/ask',method:'POST',headers:new Headers({Origin:origin,'Content-Type':'application/json','X-Jiajing-Request':'1',...(length?{'Content-Length':length}:{})}),body:Buffer.from('adapter-owned'),json:async()=>data} as unknown as Request,
+  env,clientIp:'192.0.2.1'
+ });
+ const response=await send({question:'登录后查不到武汉大学学籍'});
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).mode,'search');
+ assert.equal((await send({question:'谢谢',unused:'测'.repeat(23000)})).status,413);
+ assert.equal((await send({question:'谢谢'},'65537')).status,413);
+ assert.equal((await send(['谢谢'])).status,400);
+});
+
 test('Makers keeps guides available and reports invalid database configuration',async()=>{
  const brokenEnv={...env,MAKERS_DATABASE_URL:'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.example.com:6543/postgres'};
  const {onRequest:brokenApp}=await import('../cloud-functions/api/[[default]].ts?invalid-database');

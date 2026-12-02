@@ -24,7 +24,9 @@ function bodyText(value:unknown,min:number,max:number){
  return text;
 }
 
-async function readBody(request:Request){
+const maxBodyBytes=65536;
+
+async function readStreamedBody(request:Request){
  const reader=request.body?.getReader();
  if(!reader)fail(400,'提交格式有误。');
  const decoder=new TextDecoder();let size=0,text='';
@@ -33,14 +35,23 @@ async function readBody(request:Request){
    const {value,done}=await reader.read();
    if(done)break;
    size+=value.byteLength;
-   if(size>65536){await reader.cancel().catch(()=>{});fail(413,'提交内容过长。')}
+   if(size>maxBodyBytes){await reader.cancel().catch(()=>{});fail(413,'提交内容过长。')}
    text+=decoder.decode(value,{stream:true});
   }
   text+=decoder.decode();
  }finally{reader.releaseLock()}
+ try{return JSON.parse(text)}catch{fail(400,'提交格式有误。')}
+}
+
+async function readBody(request:Request,makers?:boolean){
+ if(Number(request.headers.get('content-length'))>maxBodyBytes)fail(413,'提交内容过长。');
  let body;
- try{body=JSON.parse(text)}catch{fail(400,'提交格式有误。')}
+ if(makers){
+  // The Makers request adapter exposes json(), but its body is not always a Web ReadableStream.
+  try{body=await request.json()}catch{fail(400,'提交格式有误。')}
+ }else body=await readStreamedBody(request);
  if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'提交格式有误。');
+ if(makers&&new TextEncoder().encode(JSON.stringify(body)).byteLength>maxBodyBytes)fail(413,'提交内容过长。');
  return body;
 }
 
@@ -107,8 +118,8 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    }
    if(request.method!=='POST')fail(405,'请求方法不支持。');
    if(!acceptsSubmission(request,url,options))fail(403,'请通过本站页面提交。');
-   const b=await readBody(request);
-   if(path==='/api/ask')return json(await answer(b,ip,request.signal));
+   const b=await readBody(request,options.makers);
+   if(path==='/api/ask')return json(await answer(b,ip,request.signal instanceof AbortSignal?request.signal:new AbortController().signal));
    if(path==='/api/logout')return json({ok:true},200,await logout(cookie));
    if(path==='/api/auth/send'||path==='/api/auth/check'){
     const result=await auth(path.endsWith('send')?'send':'check',b,ip);
