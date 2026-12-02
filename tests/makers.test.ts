@@ -49,6 +49,19 @@ test('Makers accepts same-origin browser posts when the function URL is rewritte
  assert.equal((await pinned(requestFromOtherSite,'192.0.2.1')).status,403);
 });
 
+test('Makers keeps guides available and reports invalid database configuration',async()=>{
+ const brokenEnv={...env,MAKERS_DATABASE_URL:'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.example.com:6543/postgres'};
+ const {onRequest:brokenApp}=await import('../cloud-functions/api/[[default]].ts?invalid-database');
+ const health=await brokenApp({request:request('health'),env:brokenEnv});
+ assert.equal(health.status,503);
+ assert.deepEqual(await health.json(),{ok:false,storage:'read-only',modelReady:false,smsMode:'off',storageError:'database-url'});
+ const bootstrap=await brokenApp({request:request('bootstrap'),env:brokenEnv});
+ assert.equal(bootstrap.status,200);
+ assert.ok((await bootstrap.json()).entries.some((entry:any)=>entry.slug==='chsi'));
+ const answer=await brokenApp({request:request('ask',{question:'登录后查不到武汉大学学籍'}),env:brokenEnv});
+ assert.equal((await answer.json()).mode,'search');
+});
+
 const databaseUrl=process.env.MAKERS_TEST_DATABASE_URL;
 test('PostgreSQL shares quotas across instances and persists feedback',{skip:!databaseUrl},async t=>{
  const ca=process.env.MAKERS_TEST_DATABASE_CA;

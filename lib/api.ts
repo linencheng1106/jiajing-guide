@@ -10,7 +10,7 @@ export const securityHeaders={
  'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 };
 export const siteName=(env:SiteEnv)=>env.SITE_NAME||'珈境指南';
-type ApiOptions={local?:boolean;origin?:string;localPort?:number;makers?:boolean;storage:'sqlite'|'postgresql'|'read-only'};
+type ApiOptions={local?:boolean;origin?:string;localPort?:number;makers?:boolean;storage:'sqlite'|'postgresql'|'read-only';storageError?:string};
 
 export function json(data:unknown,status=200,cookie?:string){
  const headers=new Headers({...securityHeaders,'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8'});
@@ -81,14 +81,14 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
  const {answer,modelReady}=createAssistant(env,store);
  const name=siteName(env),subtitle=env.SITE_SUBTITLE||'武汉大学港澳台学生事务指南';
  const checklist=checklistData();
- const status={ok:true,storage:options.storage,modelReady,smsMode};
+ const status={ok:!options.storageError,storage:options.storage,modelReady,smsMode,...(options.storageError?{storageError:options.storageError}:{})};
 
  return async function handle(request:Request,ip:string){
   try{
    const url=new URL(request.url),path=url.pathname;
    const cookie=request.headers.get('cookie')||'';
    if(request.method==='GET'){
-    if(path==='/api/health')return json(status);
+    if(path==='/api/health')return json(status,status.ok?200:503);
     if(path==='/api/bootstrap')return json({name,subtitle,user:await session(cookie),smsMode,regions,testNumbers,modelReady,entries:await entries(),checklist});
     if(path==='/api/search'){
      const q=String(url.searchParams.get('q')||'').slice(0,200);

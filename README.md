@@ -108,7 +108,7 @@ MODEL_API_KEY=填入你自己的API密钥
 
 ### 启用 DeepSeek 和学生互助
 
-1. 建好 PostgreSQL 数据库。如果用 Supabase，在项目的 **Connect** 菜单复制 **Transaction pooler** 连接串（端口 6543），用数据库密码替换模板中的密码并对 URL 中的特殊字符编码。应用在首次访问时创建自己的 `jiajing` schema 和数据表。连接使用 TLS 并校验证书。如数据库服务商提供专用 CA，把其 PEM 公钥证书填入 `MAKERS_DATABASE_CA`。默认初始化只导入仓库资料，本机 SQLite 的账号、发帖、反馈和后台编辑在本机保留。[Supabase 连接说明](https://supabase.com/docs/guides/database/connecting-to-postgres/serverless-drivers) · [Makers 的 Supabase 接入指南](https://pages.edgeone.ai/document/database-supabase-integration)
+1. 建好 PostgreSQL 数据库。如果用 Supabase，在项目的 **Connect** 菜单复制 **Transaction pooler** 连接串（端口 6543），用数据库密码替换模板中的密码并对 URL 中的特殊字符编码。应用在首次访问时创建自己的 `jiajing` schema 和数据表。连接使用 TLS 并校验证书。Supabase 共享连接池会自动使用内置的官方根证书，其他数据库如需专用 CA，可在 `MAKERS_DATABASE_CA` 中指定。默认初始化只导入仓库资料，本机 SQLite 的账号、发帖、反馈和后台编辑在本机保留。[Supabase 连接说明](https://supabase.com/docs/guides/database/connecting-to-postgres/serverless-drivers) · [Supabase 证书说明](https://supabase.com/docs/guides/platform/ssl-enforcement)
 2. 在 Makers 项目「设置 → 环境管理」为需要启用的环境配置下列变量。数据库连接串与 DeepSeek 密钥只填入该控制台。提交配置后重新部署。[Makers 环境变量](https://pages.edgeone.ai/zh/document/build-guide)
 
    | 环境变量 | 值 |
@@ -123,6 +123,8 @@ MODEL_API_KEY=填入你自己的API密钥
 
 3. 重新部署后检查 `/api/health` 显示 `"storage":"postgresql"` 和 `"modelReady":true`。再用 `/assistant` 验证能生成含来源的答案。每 IP 和全站的额度使用同一 PostgreSQL 数据库累计。
 4. 开放学生互助的注册、发帖和回复时，再按上方短信配置填写 `SMS_MODE=twilio`、三项 Twilio 凭据和 `SMS_REGIONS`。`/api/health` 应显示 `"smsMode":"twilio"`。请分别用目标地区的测试号码确认真实短信可达。
+
+如数据库初始化失败，网站继续提供只读指南和搜索，`/api/health` 返回 `storageError`。`database-url` 对应连接串格式或密码占位符，`database-auth` 对应账号、密码或数据库权限，`database-tls` 对应证书校验，`database-permission` 对应数据表创建权限。Makers 运行日志中的 `Jiajing Makers setup failed` 记录错误代码，排查时只需分享该代码。
 
 ## 内容与维护
 

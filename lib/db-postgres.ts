@@ -1,5 +1,6 @@
 import pg from 'pg';
 import type {Database,SqlRunner,SqlValue} from './db.ts';
+import {supabaseRootCa} from './supabase-root-ca.ts';
 
 const schema= `CREATE SCHEMA IF NOT EXISTS jiajing;
 CREATE TABLE IF NOT EXISTS jiajing.secrets(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -23,10 +24,14 @@ function runner(client:pg.Pool|pg.PoolClient):SqlRunner{
 
 export async function openPostgres(connectionString:string,ca?:string):Promise<Database&{close:()=>Promise<void>}>{
  const target=new URL(connectionString);
- if(!['postgres:','postgresql:'].includes(target.protocol))throw Error('Expected a PostgreSQL URL');
+ const invalidUrl=()=>Object.assign(new Error('Expected a PostgreSQL URL with the database password filled in'),{code:'DATABASE_URL_INVALID'});
+ let password:string;
+ try{password=decodeURIComponent(target.password)}catch{throw invalidUrl()}
+ if(!['postgres:','postgresql:'].includes(target.protocol)||!target.hostname||/^\[YOUR-(?:DATABASE-)?PASSWORD\]$/i.test(password))throw invalidUrl();
  // Use the certificate configuration below, including for dashboard URLs ending in ?sslmode=require.
  for(const name of ['sslmode','sslrootcert','sslcert','sslkey','ssl','uselibpqcompat'])target.searchParams.delete(name);
- const pool=new pg.Pool({connectionString:target.href,ssl:{rejectUnauthorized:true,...(ca?{ca:ca.replace(/\\n/g,'\n')}:{})},max:3,allowExitOnIdle:true,connectionTimeoutMillis:4000,idleTimeoutMillis:15000,query_timeout:6000});
+ const trust=ca?.trim().replace(/\\n/g,'\n')||(target.hostname.toLowerCase().endsWith('.pooler.supabase.com')?supabaseRootCa:undefined);
+ const pool=new pg.Pool({connectionString:target.href,ssl:{rejectUnauthorized:true,ca:trust},max:3,allowExitOnIdle:true,connectionTimeoutMillis:4000,idleTimeoutMillis:15000,query_timeout:6000});
  pool.on('error',()=>console.error('Jiajing PostgreSQL idle connection closed'));
  const db:Database={
   ...runner(pool),
