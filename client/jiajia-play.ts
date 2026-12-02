@@ -54,6 +54,7 @@ const jiajiaStickers=[
  {id:'rover',label:'校园漫游家',symbol:'游',rule:'保存 3 张不同的漫游卡'},
  {id:'memory',label:'卷轴记忆',symbol:'忆',rule:'一次记对 5 个卷轴符号'},
  {id:'stopwatch',label:'分秒不差',symbol:'秒',rule:'在掐秒挑战中，停表成绩精确命中目标'},
+ {id:'pixel',label:'像素珈珈',symbol:'珈',rule:'从像素异世界的真正出口回来'},
 ];
 const playStore='jiajing.jiajia.play';
 type PlayState={drawn:string[],saved:string[],solved:string[],solvedHard:string[],eggs:string[],walks:string[],earned:string[],decoration:string[],bestBeat:number|null};
@@ -210,6 +211,19 @@ function jiajiaPlayView(){
   ${playTab==='quiz'?jiajiaQuizView(progress):playTab==='stickers'?jiajiaStickersView(progress):playTab==='games'?jiajiaGamesView(progress):jiajiaPapersView(progress)}
   <p class="jiajia-play-status" role="status">${h(playNotice)}</p></div>`;
 }
+function openJiajiaFromLink(){
+ const tab=params().get('scroll');
+ if(tab!=='games'&&tab!=='stickers')return;
+ playTab=tab;
+ const trigger=main.querySelector<HTMLElement>('[data-jiajia-play="open"]');
+ if(trigger)openModal(jiajiaPlayView(),'珈珈的卷轴',trigger);
+}
+document.addEventListener('jiajia:pixel-cleared',event=>{
+ const progress=jiajiaPlayState();
+ if(progress.earned.includes('pixel'))return;
+ progress.earned.push('pixel');
+ if(!persistJiajiaPlay(progress))event.preventDefault();
+});
 function repaintJiajiaPlay(act:string,id:string){
  const content=$('#dialog-body');
  const collectionOpen=content.querySelector<HTMLDetailsElement>('.jiajia-paper-collection')?.open||act==='collect';

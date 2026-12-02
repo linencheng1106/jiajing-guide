@@ -495,4 +495,4 @@ function mountJiajia() {
  schedule();
 }
 
-mountJiajia();
+if(path()!=='/games/jiajia-pixel')mountJiajia();

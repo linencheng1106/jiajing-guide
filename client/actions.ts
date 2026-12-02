@@ -10,6 +10,7 @@ async function render(){const p=path();chrome();let page:string;
  }
  else if(p==='/new-students')page=resourceLanding('newcomer');
  else if(p==='/assistant')page=assistant();
+ else if(p==='/games/jiajia-pixel')page=pixelGamePage();
  else if(p==='/login')page=login();
  else if(p==='/about')page=about();
  else if(p==='/scholarships/examples'){
@@ -204,5 +205,26 @@ document.addEventListener('click',async ev=>{
  if(act==='resolve'||act==='moderate'){await api('admin',{action:act,id,hide:el.dataset.hide==='1'});await render()}
  }catch(e:any){notice(e.message)}
 });
-boot().then(render).catch((e:any)=>{main.innerHTML=wrap(empty(e.message)+'<a href="/" class="button">重新打开首页</a>')});
+function openPixelGame(){
+ state={name:'珈境指南'};
+ chrome();
+ boot().then(chrome).catch(()=>{});
+ show(pixelGamePage());
+ document.title='关于珈珈转生到像素异世界的这档事 · 珈境指南';
+ const stylesheet=document.createElement('link');
+ stylesheet.rel='stylesheet';stylesheet.href='/assets/jiajia-pixel.css';
+ document.head.append(stylesheet);
+ const script=document.createElement('script');
+ script.type='module';script.src='/assets/jiajia-pixel.js';
+ script.addEventListener('error',()=>{main.querySelector('#pixel-loading')!.textContent='游戏未能加载，请刷新重试。'});
+ document.head.append(script);
+}
+function pixelGamePage(){
+ return wrap(`<div class="bread"><a href="/">首页</a> / <a href="/assistant?scroll=games">珈珈的卷轴</a> / 像素异世界</div>
+ <section class="pixel-page" id="pixel-game" aria-labelledby="pixel-title">
+ <h1 id="pixel-title">关于珈珈转生到像素异世界的这档事</h1>
+ <p id="pixel-loading" role="status">正在打开像素异世界…</p></section>`);
+}
+if(path()==='/games/jiajia-pixel')openPixelGame();
+else boot().then(async()=>{await render();if(path()==='/assistant')openJiajiaFromLink()}).catch((e:any)=>{main.innerHTML=wrap(empty(e.message)+'<a href="/" class="button">重新打开首页</a>')});
 

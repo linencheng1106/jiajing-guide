@@ -202,6 +202,10 @@
 .jiajia-sticker-rover { background: #cde7f3; }
 .jiajia-sticker-memory { background: #e4dbf5; }
 .jiajia-sticker-stopwatch { color: #564426; background: #f5dfac; border-color: #ae8545; border-radius: 50%; }
+.jiajia-sticker-pixel { color: #f9ebc6; background: #275040; border: 2px solid #bc9a61; border-radius: 2px; }
+.jiajia-pixel-entry { display: flex; align-items: center; gap: 9px; padding: 10px; margin-top: 10px; background: #234638; color: #fff9e5; border-radius: 5px; }
+.jiajia-pixel-entry small { display: block; color: #e2e6c8; }
+.jiajia-pixel-entry span:last-child { margin-left: auto; }
 .jiajia-landmark figcaption { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 5px; }
 .jiajia-landmark figcaption span { color: #5a6c60; font-size: .8rem; }
 .jiajia-landmark figcaption a { text-decoration: underline; text-underline-offset: 2px; }
