@@ -13,6 +13,7 @@
 }
 .assistant-kicker { display: flex; align-items: center; gap: 7px; color: #426652; font-size: .85rem; font-weight: 700; }
 .assistant-welcome h1 { margin: 9px 0 8px; font-size: clamp(30px, 5.6vw, 54px); line-height: 1.16; }
+.assistant-title-role { color: #426652; font-size: .68em; white-space: nowrap; }
 .assistant-welcome p { margin: 0; max-width: 36ch; color: #36574a; line-height: 1.65; }
 .assistant-mode {
   display: inline-block;
@@ -24,12 +25,12 @@
   color: #375d4a;
   font-size: .78rem;
 }
-.assistant-character { min-width: 0; display: grid; justify-items: center; align-items: center; }
-.assistant-character .jiajia-pet { position: relative; inset: auto; z-index: 1; width: 100%; }
-.assistant-character .jiajia-figure { width: clamp(70px, 12vw, 117px); cursor: pointer; }
+.assistant-character { min-width: 0; min-height: clamp(142px, 24vw, 235px); display: grid; justify-items: center; align-items: center; }
+.assistant-character .jiajia-pet.is-docked { position: relative; inset: auto; z-index: 1; width: 100%; }
+.assistant-character .jiajia-figure { width: min(clamp(64px, 12vw, 117px), 24vh); }
 .assistant-character .jiajia-controls { width: fit-content; margin: 2px auto 0; box-shadow: none; }
 .assistant-character .jiajia-controls button { border: 0; border-radius: 50%; min-height: 36px; min-width: 36px; }
-.assistant-character .jiajia-panel { top: calc(100% + 5px); right: 0; }
+.assistant-character .is-docked .jiajia-panel { top: calc(100% + 5px); right: 0; }
 .assistant-character .jiajia-restore { position: static; z-index: auto; padding-inline: 9px; font-size: .78rem; white-space: nowrap; }
 .assistant-chat { background: #fff; border: 1px solid #d9e1d8; border-radius: 20px; padding: clamp(15px, 4vw, 30px); }
 .assistant-chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }

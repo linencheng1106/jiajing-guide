@@ -78,7 +78,8 @@ function mountJiajia() {
  const storageKey = 'jiajing.jiajia';
  const clamp = (n: number) => Math.max(0, Math.min(1, n));
  const defaultPosition = { x: 1, y: 1 };
- let settings = { hidden: false, idle: true, position: defaultPosition };
+ type Position = typeof defaultPosition;
+ let settings = { hidden: false, idle: true, position: defaultPosition, assistantPosition: null as Position | null };
  let drag: { id: number, x: number, y: number, left: number, top: number, moved: boolean } | null = null;
  let suppressClick = false;
  let timer = 0;
@@ -88,13 +89,16 @@ function mountJiajia() {
  let lastClick = -Infinity;
  let streak = 0;
  const onAssistant = path() === '/assistant';
+ function validPosition(value: any): Position | null {
+  return Number.isFinite(value?.x) && Number.isFinite(value?.y) ? { x: clamp(value.x), y: clamp(value.y) } : null;
+ }
  try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
   settings = {
    hidden: saved?.hidden === true,
    idle: saved?.idle !== false,
-   position: Number.isFinite(saved?.position?.x) && Number.isFinite(saved?.position?.y)
-    ? { x: clamp(saved.position.x), y: clamp(saved.position.y) } : defaultPosition,
+   position: validPosition(saved?.position) ?? defaultPosition,
+   assistantPosition: validPosition(saved?.assistantPosition),
   };
  } catch { /* Fall back to defaults if storage is unavailable. */ }
  function save() {
@@ -112,10 +116,21 @@ function mountJiajia() {
  }
  function place() {
   if (pet.hidden) return;
-  if (onAssistant) return;
+  const position = onAssistant ? settings.assistantPosition : settings.position;
+  pet.classList.toggle('is-docked', !position);
+  if (!position) {
+   pet.style.removeProperty('left');
+   pet.style.removeProperty('top');
+   pet.style.removeProperty('right');
+   pet.style.removeProperty('bottom');
+   panel.style.removeProperty('top');
+   panel.style.removeProperty('left');
+   panel.style.removeProperty('max-height');
+   return;
+  }
   const {left, top, xRange, yRange} = bounds();
-  pet.style.left = left + settings.position.x * xRange + 'px';
-  pet.style.top = top + settings.position.y * yRange + 'px';
+  pet.style.left = left + position.x * xRange + 'px';
+  pet.style.top = top + position.y * yRange + 'px';
   pet.style.right = 'auto';
   pet.style.bottom = 'auto';
   if (!panel.hidden) {
@@ -132,15 +147,20 @@ function mountJiajia() {
   }
  }
  function moveTo(left: number, top: number) {
+  pet.classList.remove('is-docked');
   const area = bounds();
-  settings.position = {
-   x: area.xRange ? clamp((left - area.left) / area.xRange) : settings.position.x,
-   y: area.yRange ? clamp((top - area.top) / area.yRange) : settings.position.y,
+  const previous = (onAssistant ? settings.assistantPosition : settings.position) ?? defaultPosition;
+  const next = {
+   x: area.xRange ? clamp((left - area.left) / area.xRange) : previous.x,
+   y: area.yRange ? clamp((top - area.top) / area.yRange) : previous.y,
   };
+  if (onAssistant) settings.assistantPosition = next;
+  else settings.position = next;
   place();
  }
  function resetPosition() {
-  settings.position = defaultPosition;
+  if (onAssistant) settings.assistantPosition = null;
+  else settings.position = defaultPosition;
   place();
   save();
  }
@@ -211,7 +231,6 @@ function mountJiajia() {
   };
  }
  figure.addEventListener('pointerdown', event => {
-  if (onAssistant) return;
   if (!event.isPrimary || event.button !== 0 || drag) return;
   suppressClick = false;
   const rect = pet.getBoundingClientRect();
@@ -258,7 +277,6 @@ function mountJiajia() {
   }
  });
  figure.addEventListener('keydown', event => {
-  if (onAssistant) return;
   const offsets: Record<string, [number, number]> = {ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20]};
   const offset = offsets[event.key];
   if (!offset && event.key !== 'Home') return;
@@ -319,8 +337,7 @@ function mountJiajia() {
  document.body.append(pet, restore);
  if (onAssistant) {
   askLink.hidden = true;
-  reset.hidden = true;
-  figure.removeAttribute('aria-describedby');
+  reset.textContent = '回到开场位置';
   main.addEventListener('jiajing:render', () => {
    const slot = main.querySelector('#jiajia-inline-slot');
    if (!slot) return;

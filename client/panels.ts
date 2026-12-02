@@ -58,30 +58,30 @@ function assistantMessage(m:any){
 function assistant(){
  const initial=(params().get('q')||'').slice(0,450),last=chat.filter(m=>m.role==='user').at(-1)?.text||initial;
  const starters=[
-  ['file','学信网认证不了','港澳台学生在学信网认证失败，应该先核对什么？'],
-  ['card','证件类型不支持','学信网提示证件类型不支持，我可以怎么核对？'],
-  ['award','港澳台奖学金','港澳台学生可以申请哪些专项奖学金？'],
+  ['file','学信网认证卡住了','珈珈，港澳台学生在学信网认证失败，应该先核对什么？'],
+  ['card','页面说证件不支持','珈珈，学信网提示证件类型不支持，我可以怎么核对？'],
+  ['award','我想申请奖学金','珈珈，港澳台学生可以申请哪些专项奖学金？'],
  ];
  return wrap(`<div class="assistant-page">
-  <div class="bread"><a href="/">首页</a> / AI 办事助手</div>
+  <div class="bread"><a href="/">首页</a> / 珈珈 · AI 助手</div>
   <section class="assistant-welcome" aria-labelledby="jiajia-welcome-title">
-   <div><span class="assistant-kicker">${icon('spark')} 珈境指南 · AI 办事助手</span>
-    <h1 id="jiajia-welcome-title">你好，我是珈珈</h1>
-    <p>学籍认证、奖学金、校园卡……告诉我你卡在哪一步，我帮你查找相关指南。</p>
+   <div><span class="assistant-kicker">${icon('spark')} 珈境指南</span>
+    <h1 id="jiajia-welcome-title">珈珈<span class="assistant-title-role"> · AI 助手</span></h1>
+    <p>你好，我是珈珈。学信网、奖学金、校园卡……告诉我你卡在哪一步，我陪你翻翻指南。</p>
     <span class="assistant-mode">${state.modelReady?'结合站内指南回答':'当前使用站内资料检索'}</span>
    </div><div class="assistant-character" id="jiajia-inline-slot"></div>
   </section>
   <section class="assistant-chat" aria-label="和珈珈对话">
-   <div class="assistant-chat-head"><h2>和珈珈对话</h2>
-   ${chat.length&&!busy?'<button type="button" class="smallbtn" data-act="clear-chat">新对话</button>':''}</div>
+   <div class="assistant-chat-head"><h2>和珈珈聊聊</h2>
+   ${chat.length&&!busy?'<button type="button" class="smallbtn" data-act="clear-chat">换个话题</button>':''}</div>
    ${chat.length?`<div class="conversation assistant-thread" aria-label="对话记录">${chat.map(assistantMessage).join('')}${busy?'<p class="chat-pending" tabindex="-1" role="status" data-assistant-pending>珈珈正在查询相关指南…</p>':''}</div>`:
    `<div class="assistant-starters" aria-label="常见问题">${starters.map(([glyph,label,question])=>`<button type="button" data-act="draft-ask" data-q="${h(question)}">${icon(glyph)}<span>${h(label)}</span></button>`).join('')}</div>`}
    <form id="ask-form" class="assistant-compose">
-    <label for="assistant-question">你的问题</label>
-    <textarea id="assistant-question" name="question" required minlength="2" maxlength="450" ${busy?'readonly':''} aria-describedby="assistant-privacy" placeholder="例如：能登录学信档案，但看不到武大的学籍。">${h(chat.length?'':initial)}</textarea>
+    <label for="assistant-question">想问珈珈什么？</label>
+    <textarea id="assistant-question" name="question" required minlength="2" maxlength="450" ${busy?'readonly':''} aria-describedby="assistant-privacy" placeholder="珈珈，我能登录学信档案，但看不到武大的学籍。">${h(chat.length?'':initial)}</textarea>
     <div class="assistant-submit"><p id="assistant-privacy">请省略证件号、学号、密码和验证码。</p>
-     ${busy?'<button type="button" class="smallbtn" data-act="cancel">停止</button>':''}
-     <button type="submit" class="button" ${busy?'disabled':''}>${busy?'正在查找…':'询问助手'}</button></div>
+     ${busy?'<button type="button" class="smallbtn" data-act="cancel">先不查了</button>':''}
+     <button type="submit" class="button" ${busy?'disabled':''}>${busy?'珈珈在翻指南…':'发给珈珈'}</button></div>
    </form>
    <div class="assistant-more"><a href="/search">站内搜索</a><a href="${last?'/community/new?topic='+enc(last.slice(0,100)):'/community'}">${last?'编辑后向同学提问':'去学生互助'}</a></div>
   </section></div>`);

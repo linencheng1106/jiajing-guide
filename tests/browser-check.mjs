@@ -99,7 +99,7 @@ try{
  await p.setViewportSize({width:1440,height:1000});
  await goto(p,'/assistant');
  const askForm=p.locator('#ask-form'),bubble=p.locator('.bubble:not(.mine)').last();
- async function ask(question){await askForm.locator('textarea').fill(question);await askForm.getByRole('button',{name:'询问助手'}).click();await askForm.getByRole('button',{name:'询问助手'}).waitFor()}
+ async function ask(question){await askForm.locator('textarea').fill(question);await askForm.getByRole('button',{name:'发给珈珈'}).click();await askForm.getByRole('button',{name:'发给珈珈'}).waitFor()}
  await ask('学信网为什么我没法注册');assert.match(await bubble.innerText(),/页面显示了哪条提示/);
  await ask('证件类型不匹配');assert.ok(await bubble.getByRole('link',{name:'学信网认证',exact:true}).isVisible());assert.match(await bubble.innerText(),/站内资料检索/);
  await ask('你是认真的吗');assert.match(await bubble.innerText(),/可以接着核对/);
