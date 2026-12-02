@@ -85,6 +85,7 @@ function assistant(){
     <label for="assistant-question">想问珈珈什么？</label>
     <textarea id="assistant-question" name="question" required minlength="2" maxlength="450" ${busy?'readonly':''} aria-describedby="assistant-privacy" placeholder="珈珈，我能登录学信档案，但看不到武大的学籍。">${h(chat.length?'':initial)}</textarea>
     ${!busy?screenshotOcrPanel():''}
+    <p class="careOcrHint">截图识别后，请确认提取出的报错。珈珈会按文字查指南；画面模糊时可直接输入提示。</p>
     <div class="assistant-submit"><p id="assistant-privacy">请省略证件号、学号、密码和验证码。</p>
      ${busy?'<button type="button" class="smallbtn" data-act="cancel">先不查了</button>':''}
      <button type="submit" class="button" ${busy?'disabled':''}>${busy?'珈珈在翻指南…':'发给珈珈'}</button></div>

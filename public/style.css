@@ -17,3 +17,7 @@
 .careReading{border:1px solid #d8d5be;border-left:4px solid #9a8346;background:#fbf7ea;padding:18px 22px;border-radius:8px;margin:18px 0}
 .careReading ul{margin:8px 0;padding-left:1.3em;color:#526859}
 .careReading .actions{margin-bottom:0}.docSection{scroll-margin-top:25px}
+.careEvidence{border:1px solid #d9e3d4;background:#f3f7ee;border-radius:9px;padding:12px 18px;margin:16px 0}
+.careEvidence summary{color:#315840}.careEvidence p{margin-top:10px;line-height:1.8}
+.careEvidence .actions{gap:8px 16px}.careEvidence a{font-size:14px}
+.careOcrHint{font-size:13px;line-height:1.65;color:#647466;padding:7px 0}

@@ -29,3 +29,9 @@ document.addEventListener('click',event=>{
   }
  }catch{notice('当前浏览器无法保存阅读位置。')}
 });
+function careEvidence(e:Entry){
+ const notes=e.slug==='chsi'?'教程保留同学实际操作的截图。页面中的官方补充另附来源，请按自己账号提供的方式办理。':
+ e.kind==='scholarship'?'申报资格、材料和截止日请以所在单位当期通知为准。往期范例仅用于了解填写过程。':
+ '操作图用于定位步骤。入口、资格或材料变化时，请核对来源页，并通过纠错入口告诉我们。';
+ return '<details class="careEvidence"><summary>这篇资料怎么用 · '+h(e.verified?'资料标注日期 '+e.verified:'日期待核对')+'</summary><p>'+notes+'</p><div class="actions">'+e.sources.slice(0,3).map(sourceLink).join(' ')+'</div><a class="inlink" href="/feedback?target='+enc(e.slug)+'">这一步变了，告诉编辑</a></details>';
+}
