@@ -13,7 +13,7 @@ const request=(path:string,body?:unknown,site=origin)=>new Request(origin+'/api/
 
 test('Makers serves guides and search with private services disabled',async()=>{
  const send=(path:string,body?:unknown,site?:string)=>onRequest({request:request(path,body,site),env,clientIp:'192.0.2.1'});
- assert.deepEqual(await (await send('health')).json(),{ok:true,storage:'read-only',modelReady:false,smsMode:'off'});
+ assert.deepEqual(await (await send('health')).json(),{ok:true,storage:'read-only',modelReady:false,authMode:'off'});
  const bootstrap=await (await send('bootstrap')).json();
  const chsi=bootstrap.entries.find((e:any)=>e.slug==='chsi');
  assert.equal(chsi.sections.flatMap((s:any)=>s.blocks).filter((b:any)=>b.type==='image').length,10);
@@ -67,7 +67,7 @@ test('Makers keeps guides available and reports invalid database configuration',
  const {onRequest:brokenApp}=await import('../cloud-functions/api/[[default]].ts?invalid-database');
  const health=await brokenApp({request:request('health'),env:brokenEnv});
  assert.equal(health.status,503);
- assert.deepEqual(await health.json(),{ok:false,storage:'read-only',modelReady:false,smsMode:'off',storageError:'database-url'});
+ assert.deepEqual(await health.json(),{ok:false,storage:'read-only',modelReady:false,authMode:'off',storageError:'database-url'});
  const bootstrap=await brokenApp({request:request('bootstrap'),env:brokenEnv});
  assert.equal(bootstrap.status,200);
  assert.ok((await bootstrap.json()).entries.some((entry:any)=>entry.slug==='chsi'));
@@ -76,16 +76,28 @@ test('Makers keeps guides available and reports invalid database configuration',
 });
 
 const databaseUrl=process.env.MAKERS_TEST_DATABASE_URL;
-test('PostgreSQL shares quotas across instances and persists feedback',{skip:!databaseUrl},async t=>{
+test('PostgreSQL shares accounts and quotas across instances and persists feedback',{skip:!databaseUrl},async t=>{
  const ca=process.env.MAKERS_TEST_DATABASE_CA;
  const first=await openPostgres(databaseUrl!,ca);
  t.after(()=>first.close());
  const second=await openPostgres(databaseUrl!,ca);
  t.after(()=>second.close());
- const [app,other]=await Promise.all([first,second].map(db=>createApi({},db,{storage:'postgresql'})));
+ const [app,other]=await Promise.all([first,second].map(db=>createApi({},db,{storage:'postgresql',makers:true})));
  assert.equal((await (await app(request('health'),'test-ip')).json()).storage,'postgresql');
  assert.ok((await (await other(request('bootstrap'),'test-ip')).json()).entries.some((d:any)=>d.slug==='chsi'));
- const marker='makers-test-'+crypto.randomUUID();
+ const identifier='student-'+crypto.randomUUID().slice(0,8),password='a fixture password for the PostgreSQL test';
+ const registered=await app(request('auth/register',{identifier,password,nickname:'测试学生'}),'test-ip');
+ assert.equal(registered.status,200);
+ const cookie=registered.headers.get('set-cookie')!;
+ assert.match(cookie,/HttpOnly; Path=\/; SameSite=Lax; Secure/);
+ const sessionRequest=new Request(origin+'/api/bootstrap',{headers:{Cookie:cookie.split(';')[0]}});
+ const user=(await (await other(sessionRequest,'test-ip')).json()).user;
+ assert.equal(user.nickname,'测试学生');
+ const account=(await first.query('SELECT login_key,password_hash FROM jiajing.password_accounts WHERE user_id=?',user.id)).rows[0];
+ assert.match(account.login_key,/^[a-f0-9]{64}$/);
+ assert.match(account.password_hash,/^scrypt-v1:[a-f0-9]{32}:[a-f0-9]{64}$/);
+ assert.equal((await other(request('auth/login',{identifier,password}),'test-ip')).status,200);
+ const marker='makers-test-'+crypto.randomUUID().replace(/\d/g,digit=>'abcdefghij'[Number(digit)]);
  const feedback=await app(request('feedback',{target:marker,note:'验证跨实例数据持久化'}),marker);
  assert.equal(feedback.status,200);
  assert.equal((await second.query('SELECT note FROM jiajing.feedback WHERE target=?',marker)).rows[0]?.note,'验证跨实例数据持久化');

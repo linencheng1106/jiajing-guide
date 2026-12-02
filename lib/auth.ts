@@ -1,74 +1,95 @@
-import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import {randomBytes,randomInt,scrypt,timingSafeEqual} from 'node:crypto';
 import {fail,safeText,privateData,type SiteData} from './data.ts';
-import type {SiteEnv,Database} from './db.ts';
+import type {SiteEnv,SqlRunner} from './db.ts';
 
-const tests=['+8613800000001','+8613800000002','+85200000001','+85300000001','+886900000001'];
+const sessionAge=7*86400000;
 const tokenOf=(cookie:string)=>/\bjgs=([a-f0-9]{64})\b/.exec(cookie)?.[1];
+const hashOptions={N:32768,r:8,p:3,maxmem:48*1024*1024};
+const dummySalt=randomBytes(16);
+const dummyHash=Buffer.alloc(32);
+
+function accountIdentity(value:unknown){
+ const text=safeText(value,3,254).normalize('NFKC').toLowerCase();
+ if(/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/u.test(text))return 'email:'+text;
+ const phone=text.replace(/[ -]/g,'');
+ if(/^1[0-9]{10}$/u.test(phone))return 'phone:+86'+phone;
+ if(/^\+[1-9][0-9]{7,14}$/u.test(phone))return 'phone:'+phone;
+ if(/^[\p{L}\p{N}._-]{3,32}$/u.test(text)&&/\p{L}/u.test(text))return 'username:'+text;
+ fail(400,'请输入有效的用户名、邮箱或带区号的手机号。用户名须包含字母或汉字。');
+}
+
+function derivePassword(password:string,salt:Buffer){
+ return new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,32,hashOptions,(error,key)=>error?reject(error):resolve(key)));
+}
+
+async function verifyPassword(password:string,record?:string){
+ const parts=/^scrypt-v1:([a-f0-9]{32}):([a-f0-9]{64})$/.exec(record||'');
+ const salt=parts?Buffer.from(parts[1],'hex'):dummySalt;
+ const expected=parts?Buffer.from(parts[2],'hex'):dummyHash;
+ const same=timingSafeEqual(await derivePassword(password,salt),expected);
+ return !!parts&&same;
+}
 
 export function createAuth(env:SiteEnv,store:SiteData,local:boolean){
  const {db,digest,limit}=store;
- const providerReady=env.SMS_MODE==='twilio'&&!!(env.TWILIO_ACCOUNT_SID&&env.TWILIO_AUTH_TOKEN&&env.TWILIO_VERIFY_SERVICE_SID);
- const smsMode=!db?'off':providerReady?'twilio':local&&(!env.SMS_MODE||env.SMS_MODE==='local')?'local':'off';
- const regions=smsMode==='local'?['86','852','853','886']:(env.SMS_REGIONS||'').split(',').map(x=>x.replace('+','').trim()).filter(x=>['86','852','853','886'].includes(x));
- const testNumbers=smsMode==='local'?tests:[];
+ const authMode=db?'password':'off';
+ const adminId=/^[1-9][0-9]*$/.test(env.ADMIN_USER_ID||'')?Number(env.ADMIN_USER_ID):null;
  const cookieFlags='; HttpOnly; Path=/; SameSite=Lax'+(local?'':'; Secure');
 
  async function session(cookie:string){
- const token=tokenOf(cookie);
- if(!token||!db)return null;
- const row=(await db.query('SELECT u.* FROM jiajing.sessions s JOIN jiajing.users u ON u.id=s.user_id WHERE s.key=? AND s.expires>?',digest(token),Date.now())).rows[0];
- if(!row)return null;
- const liveEditor=smsMode==='twilio'&&!!env.ADMIN_PHONE&&row.phone_key===digest('live:'+env.ADMIN_PHONE);
- const testEditor=local&&smsMode==='local'&&tests.includes(env.LOCAL_EDITOR_PHONE||'')&&row.phone_key===digest('local:'+env.LOCAL_EDITOR_PHONE);
- return {id:Number(row.id),nickname:row.nickname,admin:liveEditor||testEditor}
-}
-async function logout(cookie:string){
- const token=tokenOf(cookie);
- if(token&&db)await db.query('DELETE FROM jiajing.sessions WHERE key=?',digest(token));
- return 'jgs=; Max-Age=0'+cookieFlags;
-}
-async function twilio(path:string,values:Record<string,string>){
- const url='https://verify.twilio.com/v2/Services/'+encodeURIComponent(env.TWILIO_VERIFY_SERVICE_SID! )+'/'+path;
- const r=await fetch(url,{method:'POST',headers:{Authorization:'Basic '+Buffer.from(env.TWILIO_ACCOUNT_SID+':'+env.TWILIO_AUTH_TOKEN).toString('base64')},body:new URLSearchParams(values),signal:AbortSignal.timeout(12000)}).catch(()=>fail(503,'短信服务暂时无法连接，请稍后再试。'));
- if(!r.ok)fail(path==='Verifications'?503:400,path==='Verifications'?'当前号码暂时无法发送，请核对地区或稍后再试。':'验证码已失效或输入有误。');
- return r.json()
-}
-async function auth(action:string,b:any,ip:string){
- if(smsMode==='off'||!db)fail(503,'短信服务尚未配置。');
- const phone=safeText(b.phone,8,16).replace(/[ -]/g,'');
- const region=regions.find(r=>phone.startsWith('+'+r));
- const digits=region?phone.slice(region.length+1):'';
- if(!region||!/^\d+$/.test(digits)||digits.length!==({'86':11,'852':8,'853':8,'886':9} as any)[region])fail(400,'请核对区号和手机号码。');
- if(smsMode==='local'&&!tests.includes(phone))fail(400,'本地演示仅开放页面列出的测试号码。');
- const id=digest((smsMode==='local'?'local:':'live:')+phone), now=Date.now();
- if(action==='send'){
-  await limit('sms-ip:'+ip,12,600000);await limit('sms-number:'+id,1,60000);
-  const code=String(randomInt(100000,1000000));
-  if(smsMode==='twilio')await twilio('Verifications',{To:phone,Channel:'sms'});
-  await db.query('INSERT INTO jiajing.challenges VALUES(?,?,?,0) ON CONFLICT(phone_key) DO UPDATE SET digest=excluded.digest,expires=excluded.expires,tries=0',id,digest(id+code),now+300000);
-  return {body:{sent:true,...(smsMode==='local'?{demoCode:code}:{})}};
+  const token=tokenOf(cookie);
+  if(!token||!db)return null;
+  const {rows}=await db.query(`SELECT u.id,u.nickname FROM jiajing.sessions s
+   JOIN jiajing.users u ON u.id=s.user_id JOIN jiajing.password_accounts a ON a.user_id=u.id
+   WHERE s.key=? AND s.expires>?`,digest(token),Date.now());
+  const row=rows[0];
+  return row?{id:Number(row.id),nickname:row.nickname,admin:Number(row.id)===adminId}:null;
  }
- await limit('check:'+ip,40,600000);
- const code=safeText(b.code,6,6);const nickname=String(b.nickname||'').trim()||'珈友'+randomInt(1000,9999);
- if(nickname.length>20||privateData(nickname))fail(400,'昵称请使用 20 字以内的公开称呼。');
- const c=(await db.query('UPDATE jiajing.challenges SET tries=tries+1 WHERE phone_key=? AND expires>? AND tries<5 RETURNING digest',id,now)).rows[0];
- if(!c)fail(400,'验证码已失效，请重新获取。');
- const ok=smsMode==='local'?timingSafeEqual(Buffer.from(String(c.digest)),Buffer.from(digest(id+code))):(await twilio('VerificationCheck',{To:phone,Code:code})).status==='approved';
- if(!ok)fail(400,'验证码不匹配。');
- const token=await createSession(db,id,c.digest,nickname,now);
- return {body:{ok:true},cookie:'jgs='+token+'; Max-Age=604800'+cookieFlags};
-}
 
-function createSession(db:Database,id:string,challenge:string,nickname:string,now:number){
- return db.transaction(async sql=>{
-  if(!(await sql.query('DELETE FROM jiajing.challenges WHERE phone_key=? AND digest=? AND expires>?',id,challenge,Date.now())).changes)fail(400,'验证码已使用或过期。');
-  await sql.query('INSERT INTO jiajing.users(phone_key,nickname) VALUES(?,?) ON CONFLICT(phone_key) DO NOTHING',id,nickname);
-  const user=(await sql.query('SELECT id FROM jiajing.users WHERE phone_key=?',id)).rows[0];
+ async function logout(cookie:string){
+  const token=tokenOf(cookie);
+  if(token&&db)await db.query('DELETE FROM jiajing.sessions WHERE key=?',digest(token));
+  return 'jgs=; Max-Age=0'+cookieFlags;
+ }
+
+ async function startSession(sql:SqlRunner,id:number,previousCookie:string){
   const token=randomBytes(32).toString('hex');
+  const now=Date.now(),previous=tokenOf(previousCookie);
+  if(previous)await sql.query('DELETE FROM jiajing.sessions WHERE key=?',digest(previous));
   await sql.query('DELETE FROM jiajing.sessions WHERE expires<=?',now);
-  await sql.query('INSERT INTO jiajing.sessions VALUES(?,?,?)',digest(token),user.id,now+7*86400000);
-  return token;
- });
-}
- return {smsMode,regions,testNumbers,session,logout,auth};
+  await sql.query('INSERT INTO jiajing.sessions VALUES(?,?,?)',digest(token),id,now+sessionAge);
+  return {body:{ok:true},cookie:'jgs='+token+'; Max-Age=604800'+cookieFlags};
+ }
+
+ async function auth(action:'register'|'login',body:any,ip:string,previousCookie:string){
+  if(!db)fail(503,'站点数据库暂不可用，注册和登录稍后恢复。');
+  const identity=accountIdentity(body.identifier),password=body.password;
+  if(typeof password!=='string'||!password.length||Buffer.byteLength(password,'utf8')>512)fail(400,'请检查密码长度。');
+  const key=digest('password-login:'+identity);
+
+  if(action==='login'){
+   await limit('password-login-ip:'+ip,40,600000);
+   await limit('password-login-id:'+key,10,600000);
+   const {rows}=await db.query('SELECT user_id,password_hash FROM jiajing.password_accounts WHERE login_key=?',key);
+   const account=rows[0];
+   if(!await verifyPassword(password,account?.password_hash))fail(401,'账号或密码不正确。');
+   return db.transaction(sql=>startSession(sql,Number(account.user_id),previousCookie));
+  }
+
+  if([...password].length<15||!password.trim())fail(400,'设置至少 15 个字符的密码。');
+  const nickname=String(body.nickname||'').trim()||'珈友'+randomInt(1000,9999);
+  if(nickname.length>20||privateData(nickname))fail(400,'昵称请使用 20 字以内的公开称呼。');
+  await limit('password-register-ip:'+ip,20,3600000);
+  const salt=randomBytes(16),hash=await derivePassword(password,salt);
+  const stored='scrypt-v1:'+salt.toString('hex')+':'+hash.toString('hex');
+  return db.transaction(async sql=>{
+   const {rows}=await sql.query('INSERT INTO jiajing.users(phone_key,nickname) VALUES(?,?) ON CONFLICT(phone_key) DO NOTHING RETURNING id',digest('password-user:'+identity),nickname);
+   if(!rows[0])fail(409,'这个登录账号已被使用，请登录或换一个账号。');
+   const id=Number(rows[0].id);
+   await sql.query('INSERT INTO jiajing.password_accounts(user_id,login_key,password_hash) VALUES(?,?,?)',id,key,stored);
+   return startSession(sql,id,previousCookie);
+  });
+ }
+
+ return {authMode,session,logout,auth};
 }

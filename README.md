@@ -1,6 +1,6 @@
 # 珈境指南
 
-面向武汉大学港澳台学生的本地校园办事网站。游客可以浏览和搜索，验证手机号后可提问和回答。
+面向武汉大学港澳台学生的校园办事网站。游客可以浏览和搜索。注册并登录后，可以在学生互助区提问和回答。
 
 ## 打开网站
 
@@ -17,21 +17,21 @@ node --env-file-if-exists=.env server.ts
 1. 在首页输入「學信網查不到學籍」或「沒有途徑3」，打开相关指南，查看核验途径、失败后的咨询渠道和公开出处。
 2. 在 AI 助手问「学信网认证不了怎么办」，选择最接近自己情况的选项。未配置外部模型时，页面会标明正在检索本地资料。配置模型后，服务端只发送筛选出的已审资料，并验证模型提出的文内引用。
 3. 在新生清单勾选任务，再刷新页面。完成状态保存在该浏览器。
-4. 在学生互助中写下问题，登录后回到草稿。默认本地测试使用 +86 13800000001 和 +86 13800000002，验证码显示在登录表单。另开一个独立浏览器会话，以第二个测试号作答，再回到第一个账号采纳回答。测试号只用于本机模拟，不会向真实手机发送短信。
+4. 在学生互助中写下问题，注册或登录后回到草稿。另开一个独立浏览器会话，注册另一个账号作答，再回到第一个账号采纳回答。
 5. 在办事指南中打开国情课学分替代及参考课表。用课程名、开课单位或「只看港澳台生专设课」筛选资料。学生材料所列示例与当期学院认定口径分别说明。
 
-## 配置短信与模型
+## 配置账号与模型
 
 将 .env.example 复制成 .env 后填写所需配置，重启服务。秘密只保存在服务端。SQLite 通过 DATA_DIR 指定目录，默认位于 runtime。备份请使用 SQLite 在线备份工具或停止服务后复制数据库及对应日志文件。
 
 | 功能 | 配置与验证 |
 | --- | --- |
-| 真实短信 | SMS_MODE=twilio，填写 TWILIO_ACCOUNT_SID、TWILIO_AUTH_TOKEN、TWILIO_VERIFY_SERVICE_SID。SMS_REGIONS 只填已在供应商侧开通并准备实测的区号，以逗号分隔。上线前分别用已授权的测试设备验证实际到达、一次性消费和限流。资费与地区许可见服务商控制台。 |
+| 注册与登录 | 任选用户名、邮箱或手机号作为登录名，设置至少 15 个字符的密码。邮箱和手机号仅作登录标识。昵称在学生互助区公开显示。密码使用加盐 scrypt 哈希存储。 |
 | 真实模型 | MODEL_ENDPOINT 填写兼容 chat/completions 的完整 HTTPS 地址，配套填写 MODEL_NAME 和 MODEL_API_KEY。需能输出所约定的 JSON。输入缺少条件时会追问，来源缺失、引用校验失败、超时或配额不足时显示资料检索。 |
-| 管理员 | 配置真实短信并将 ADMIN_PHONE 设为获授权编辑本人的 E.164 号码。完成真实登录后从页脚进入编辑后台。本机演练也可显式设置 LOCAL_EDITOR_PHONE 为列出的测试号码。默认没有管理账号。 |
-| 发布配置 | 在目标主机上配置持久化磁盘、备份、HTTPS 反向代理、NODE_ENV=production、HOST 与 APP_ORIGIN。Secure 会话依赖 HTTPS。跨地区访问、短信到达率、模型可用性和运营要求取决于实际部署与服务账号。本次交付使用本地预览。 |
+| 管理员 | 站点负责人先注册并登录，访问同站的 `/api/bootstrap`，查看当前登录用户的 `user.id`。将 `ADMIN_USER_ID` 设为自己账号的数字 ID 并重启或重新部署，之后从页脚进入编辑后台。 |
+| 发布配置 | 在目标主机上配置持久化磁盘、备份、HTTPS 反向代理、NODE_ENV=production、HOST 与 APP_ORIGIN。Secure 会话依赖 HTTPS。 |
 
-短信接入按验证服务的两个接口实现。[发送验证码](https://www.twilio.com/docs/verify/api/verification) · [校验验证码](https://www.twilio.com/docs/verify/api/verification-check)
+从短信版本升级时，首次使用密码版的同学需要注册密码账号。数据库保留历史账号和帖子；历史帖子继续展示原昵称。
 
 ### 用 DeepSeek 联调 AI 办事助手
 
@@ -67,7 +67,6 @@ MODEL_API_KEY=填入你自己的API密钥
    PORT=4280
    APP_ORIGIN=https://guide.example.com
    TRUST_LOOPBACK_PROXY=1
-   SMS_MODE=off
    MODEL_ENDPOINT=https://api.deepseek.com/chat/completions
    MODEL_NAME=deepseek-flash
    MODEL_API_KEY=在这里填写密钥
@@ -86,7 +85,7 @@ MODEL_API_KEY=填入你自己的API密钥
    ```
 
 4. 在项目目录运行 `npm start`，确认网站能打开，`/assistant` 显示「模型已配置」。验证完成后，用 systemd 等进程管理器以同一目录和同一用户启动 `npm start`。将 `runtime/` 保留在持久化磁盘并纳入备份，后续更新时保留该目录及 `.env`。
-5. 在助手输入「学信网为什么我没法注册」，再输入「证件类型不匹配」，检查回答能结合上文并打开引用。社区的手机号注册、发帖和回复需要另填上面的真实短信配置并用实际号码验收。
+5. 在助手输入「学信网为什么我没法注册」，再输入「证件类型不匹配」，检查回答能结合上文并打开引用。使用另一个独立浏览器会话验证注册、提问与回复。
 
 ## 部署到 EdgeOne Makers
 
@@ -122,7 +121,7 @@ MODEL_API_KEY=填入你自己的API密钥
    | `APP_ORIGIN` | 使用 Makers 默认域名时可以留空。若要限定到一个固定域名，填该站点完整 HTTPS 地址，末尾省略斜杠。 |
 
 3. 重新部署后检查 `/api/health` 显示 `"storage":"postgresql"` 和 `"modelReady":true`。再用 `/assistant` 验证能生成含来源的答案。每 IP 和全站的额度使用同一 PostgreSQL 数据库累计。
-4. 开放学生互助的注册、发帖和回复时，再按上方短信配置填写 `SMS_MODE=twilio`、三项 Twilio 凭据和 `SMS_REGIONS`。`/api/health` 应显示 `"smsMode":"twilio"`。请分别用目标地区的测试号码确认真实短信可达。
+4. PostgreSQL 连通后，`/api/health` 同时显示 `"authMode":"password"`。可从 `/login` 注册或登录，登录后在学生互助区提问和回答。
 
 如数据库初始化失败，网站继续提供只读指南和搜索，`/api/health` 返回 `storageError`。`database-url` 对应连接串格式或密码占位符，`database-auth` 对应账号、密码或数据库权限，`database-tls` 对应证书校验，`database-permission` 对应数据表创建权限。Makers 运行日志中的 `Jiajing Makers setup failed` 记录错误代码，排查时只需分享该代码。
 

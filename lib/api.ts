@@ -88,11 +88,11 @@ function acceptsSubmission(request:Request,url:URL,options:ApiOptions){
 export async function createApi(env:SiteEnv,database:Database|null,options:ApiOptions){
  const store=await createData(database);
  const {entries,communityRows,limit}=store;
- const {auth,session,logout,smsMode,regions,testNumbers}=createAuth(env,store,!!options.local);
+ const {auth,session,logout,authMode}=createAuth(env,store,!!options.local);
  const {answer,modelReady}=createAssistant(env,store);
  const name=siteName(env),subtitle=env.SITE_SUBTITLE||'武汉大学港澳台学生事务指南';
  const checklist=checklistData();
- const status={ok:!options.storageError,storage:options.storage,modelReady,smsMode,...(options.storageError?{storageError:options.storageError}:{})};
+ const status={ok:!options.storageError,storage:options.storage,modelReady,authMode,...(options.storageError?{storageError:options.storageError}:{})};
 
  return async function handle(request:Request,ip:string){
   try{
@@ -100,7 +100,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    const cookie=request.headers.get('cookie')||'';
    if(request.method==='GET'){
     if(path==='/api/health')return json(status,status.ok?200:503);
-    if(path==='/api/bootstrap')return json({name,subtitle,user:await session(cookie),smsMode,regions,testNumbers,modelReady,entries:await entries(),checklist});
+    if(path==='/api/bootstrap')return json({name,subtitle,user:await session(cookie),authMode,modelReady,entries:await entries(),checklist});
     if(path==='/api/search'){
      const q=String(url.searchParams.get('q')||'').slice(0,200);
      const guides=(await entries()).filter(e=>e.slug!=='help-handbook');
@@ -121,10 +121,11 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    const b=await readBody(request,options.makers);
    if(path==='/api/ask')return json(await answer(b,ip,request.signal instanceof AbortSignal?request.signal:new AbortController().signal));
    if(path==='/api/logout')return json({ok:true},200,await logout(cookie));
-   if(path==='/api/auth/send'||path==='/api/auth/check'){
-    const result=await auth(path.endsWith('send')?'send':'check',b,ip);
+   if(path==='/api/auth/register'||path==='/api/auth/login'){
+    const result=await auth(path.endsWith('/register')?'register':'login',b,ip,cookie);
     return json(result.body,200,result.cookie);
    }
+   if(path.startsWith('/api/auth/'))fail(404,'接口不存在。');
    if(!database)fail(503,'此部署正在提供指南浏览与搜索，数据库功能尚未启用。');
    if(path==='/api/feedback'){
     await limit('feedback:'+ip,15,3600000);
@@ -132,7 +133,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
     return json({ok:true});
    }
    const user=await session(cookie);
-   if(!user)fail(401,'请先使用手机号登录。');
+   if(!user)fail(401,'请先登录。');
    if(path==='/api/admin'){
     if(!user.admin)fail(403,'需要编辑权限。');
     if(b.action==='entry')await editEntry(database,b);
@@ -141,7 +142,6 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
     else fail(400,'操作无效。');
     return json({ok:true});
    }
-   if(smsMode==='off')fail(503,'短信认证服务未配置。');
    if(path==='/api/posts')return json(await createPost(database,user.id,limit,b));
    if(path==='/api/post-action'){
     await updatePost(database,user.id,b);

@@ -15,16 +15,17 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
  const origin='http://127.0.0.1:'+port;
  const root=fileURLToPath(new URL('../',import.meta.url));
  let child:any=null;let mock:any=null;let mockReply='';let modelCalls=0;let modelInput:any;
- const cfg={...process.env,HOST:'127.0.0.1',APP_ORIGIN:'',NODE_ENV:'test',PORT:String(port),DATA_DIR:folder,SMS_MODE:'local',LOCAL_EDITOR_PHONE:'+8613800000001',MODEL_ENDPOINT:'',MODEL_API_KEY:'',MODEL_NAME:'',MODEL_LIMIT_IP_DAILY:'',MODEL_LIMIT_SITE_DAILY:'22',TRUST_LOOPBACK_PROXY:'0'};
+ const cfg={...process.env,HOST:'127.0.0.1',APP_ORIGIN:'',NODE_ENV:'test',PORT:String(port),DATA_DIR:folder,ADMIN_USER_ID:'1',MODEL_ENDPOINT:'',MODEL_API_KEY:'',MODEL_NAME:'',MODEL_LIMIT_IP_DAILY:'',MODEL_LIMIT_SITE_DAILY:'22',TRUST_LOOPBACK_PROXY:'0'};
  async function stop(){if(child&&child.exitCode===null){const closed=once(child,'exit');child.kill();await closed}child=null}
  t.after(async()=>{await stop();if(mock)await new Promise<void>(r=>mock.close(()=>r()));rmSync(folder,{recursive:true,force:true})});
  async function start(){child=spawn(process.execPath,['server.ts'],{cwd:root,env:cfg,stdio:['ignore','pipe','pipe']});let errors='';child.stderr.on('data',(b:any)=>errors+=b);
  for(let i=0;i<120;i++){if(child.exitCode!==null)throw Error(errors);if(await fetch(origin+'/api/bootstrap').then(r=>r.ok).catch(()=>false))return;await new Promise(r=>setTimeout(r,75))}throw Error(errors||'startup timeout')}
  async function req(path:string,b?:any,cookie='',extra:Record<string,string>={}){const r=await fetch(origin+'/api/'+path,{method:b?'POST':'GET',headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie,...extra},body:b?JSON.stringify(b):undefined});return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]||''}}
- async function login(phone:string){const send=await req('auth/send',{phone});assert.equal(send.status,200);assert.equal((await req('auth/send',{phone})).status,429);const b={phone,code:send.data.demoCode,nickname:'测试同学'};const ok=await req('auth/check',b);assert.equal(ok.status,200);assert.equal((await req('auth/check',b)).status,400);return ok.cookie}
+ const password='fixture password only for tests';
+ async function register(identifier:string){const result=await req('auth/register',{identifier,password,nickname:'测试同学'});assert.equal(result.status,200);assert.ok(result.cookie);return result.cookie}
  await start();
  const boot=(await req('bootstrap')).data;
- assert.ok(boot.entries.length>=34);assert.equal(boot.checklist.length,4);
+ assert.ok(boot.entries.length>=34);assert.equal(boot.checklist.length,4);assert.equal(boot.authMode,'password');
  const chsi=boot.entries.filter((e:any)=>e.slug==='chsi'||e.slug.startsWith('chsi-'));
  assert.equal(chsi.length,1);assert.equal(chsi[0].title,'学信网认证');
  assert.equal(chsi[0].sections.flatMap((s:any)=>s.blocks).filter((b:any)=>b.type==='image').length,10);
@@ -57,7 +58,19 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
  assert.deepEqual((await req('ask',{question:'xyzqv'})).data.links,[]);
  const newPost={title:'校园测试问题',body:'我在测试办理流程',category:'校园服务',nonce:crypto.randomUUID()};
  assert.equal((await req('posts',newPost)).status,401);
- const a=await login('+8613800000001'),b=await login('+8613800000002');assert.ok(a&&b&&a!==b);
+ assert.equal((await req('auth/send',{phone:'+8613800000001'})).status,404);
+ assert.equal((await req('auth/register',{identifier:'guide-first',password:'short'})).status,400);
+ const first=await register('Guide-First'),second=await register('student@example.test');
+ const phone=await register('+8613800000002');
+ assert.ok((await req('auth/login',{identifier:'13800000002',password},phone)).cookie);
+ assert.equal((await req('auth/register',{identifier:'Ｇｕｉｄｅ-Ｆｉｒｓｔ',password})).status,409);
+ const incorrect=await req('auth/login',{identifier:'guide-first',password:'a wrong password'});
+ const unknown=await req('auth/login',{identifier:'guide-other',password:'a wrong password'});
+ assert.deepEqual(incorrect,unknown);assert.equal(incorrect.status,401);
+ const a=(await req('auth/login',{identifier:'guide-first',password},first)).cookie;
+ const b=(await req('auth/login',{identifier:'STUDENT@example.test',password},second)).cookie;
+ assert.ok(a&&b&&a!==b&&a!==first&&b!==second);
+ assert.equal((await req('bootstrap',undefined,first)).data.user,null);
  const q=await req('posts',newPost,a);assert.equal(q.status,200);assert.equal((await req('posts',newPost,a)).data.id,q.data.id);
  const reply=await req('posts',{parent:q.data.id,body:'这里是测试回答',nonce:crypto.randomUUID()},b);assert.equal(reply.status,200);
  assert.equal((await req('post-action',{action:'edit',id:q.data.id,title:'新的测试问题',body:'越权编辑'},b)).status,403);

@@ -15,7 +15,7 @@ const portProbe=net.createServer();portProbe.listen(0,'127.0.0.1');await once(po
 const port=portProbe.address().port;await new Promise(r=>portProbe.close(r));
 const origin='http://127.0.0.1:'+port;
 const dir=mkdtempSync(join(tmpdir(),'jiajing-browser-'));
-const server=spawn(process.execPath,['server.ts'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),HOST:'127.0.0.1',APP_ORIGIN:'',SMS_MODE:'local',NODE_ENV:'test',DATA_DIR:dir,MODEL_API_KEY:''},stdio:['ignore','pipe','inherit']});
+const server=spawn(process.execPath,['server.ts'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),HOST:'127.0.0.1',APP_ORIGIN:'',NODE_ENV:'test',DATA_DIR:dir,MODEL_API_KEY:''},stdio:['ignore','pipe','inherit']});
 await once(server.stdout,'data');
 const browser=await lib.chromium.launch({executablePath:binary,headless:true,args:['--no-proxy-server']});
 const out=fileURLToPath(new URL('../docs/preview/',import.meta.url));mkdirSync(out,{recursive:true});
@@ -104,9 +104,17 @@ try{
  await ask('证件类型不匹配');assert.ok(await bubble.getByRole('link',{name:'学信网认证',exact:true}).isVisible());assert.match(await bubble.innerText(),/站内资料检索/);
  await ask('你是认真的吗');assert.match(await bubble.innerText(),/可以接着核对/);
  await p.screenshot({path:join(out,'assistant.png')});
- async function login(page,n,name){const f=page.locator('#login-form');await f.waitFor();await f.locator('[name=number]').fill(n);await f.locator('[data-act=send]').click();await page.waitForFunction(()=>/测试验证码/.test(document.querySelector('#code-status')?.textContent||''));const code=(await page.locator('#code-status').innerText()).match(/\d{6}/)[0];await f.locator('[name=code]').fill(code);await f.locator('[name=nickname]').fill(name);await f.locator('button:not([type])').click();await page.waitForURL(url=>!url.pathname.startsWith('/login'))}
- await goto(p,'/community/new');await p.locator('[name=title]').fill('学籍记录在哪里核对？');await p.locator('[name=body]').fill('我已登录学信档案，想确认下一步。');await p.locator('#post-form button').click();await p.locator('#login-form').waitFor();await p.screenshot({path:join(out,'login.png')});await login(p,'13800000001','界面测试甲');await p.locator('#post-form').waitFor();assert.equal(await p.locator('[name=title]').inputValue(),'学籍记录在哪里核对？');await p.locator('#post-form button').click();await p.waitForURL(/community\/\d+/);const route=new URL(p.url()).pathname;
- const b=await make(390,844);await goto(b,route);await b.locator('#post-form textarea').fill('进入高等教育信息后可以选择学籍。');await b.locator('#post-form button').click();await login(b,'13800000002','界面测试乙');await b.locator('#post-form button').click();await b.waitForURL(/#answer-/);
+ async function register(page,identifier,nickname){
+  await page.getByRole('link',{name:'还没有账号？注册'}).click();
+  const form=page.locator('#login-form');
+  await form.locator('[name=identifier]').fill(identifier);
+  await form.locator('[name=password]').fill('a fixture password for the browser test');
+  await form.locator('[name=nickname]').fill(nickname);
+  await form.getByRole('button',{name:'注册并登录'}).click();
+  await page.waitForURL(url=>!url.pathname.startsWith('/login'));
+ }
+ await goto(p,'/community/new');await p.locator('[name=title]').fill('学籍记录在哪里核对？');await p.locator('[name=body]').fill('我已登录学信档案，想确认下一步。');await p.locator('#post-form button').click();await p.locator('#login-form').waitFor();await p.screenshot({path:join(out,'login.png')});await register(p,'demo-reader','界面测试甲');await p.locator('#post-form').waitFor();assert.equal(await p.locator('[name=title]').inputValue(),'学籍记录在哪里核对？');await p.locator('#post-form button').click();await p.waitForURL(/community\/\d+/);const route=new URL(p.url()).pathname;
+ const b=await make(390,844);await goto(b,route);await b.locator('#post-form textarea').fill('进入高等教育信息后可以选择学籍。');await b.locator('#post-form button').click();await register(b,'student@example.test','界面测试乙');await b.locator('#post-form button').click();await b.waitForURL(/#answer-/);
  await p.reload();await p.locator('[data-act=accept]').click();await p.getByText('已采纳',{exact:true}).waitFor();await p.screenshot({path:join(out,'community.png')});assert.deepEqual(errors,[]);
  console.log('PASS: 5 viewports, search, guide zoom, checklist persistence, AI clarification, two independent browser contexts, login draft recovery, reply, adoption. Screenshots: '+out);
 }finally{await browser.close();const ended=once(server,'exit');server.kill();await ended;rmSync(dir,{recursive:true,force:true})}

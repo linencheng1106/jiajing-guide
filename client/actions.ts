@@ -103,7 +103,7 @@ document.addEventListener('submit',async ev=>{
  const parent=f.dataset.parent||null;const nonce=f.dataset.nonce||crypto.randomUUID();f.dataset.nonce=nonce;
  const v=await api('posts',{...b,nonce,parent});sessionStorage.removeItem('draft:'+(parent||'new'));location.href='/community/'+(parent||v.id)+(parent?'#answer-'+v.id:'')
  }else if(f.id==='login-form'){
- await api('auth/check',{phone:b.region+b.number.trim(),code:b.code,nickname:b.nickname});let next=params().get('next')||'/me';
+ await api(f.dataset.mode==='register'?'auth/register':'auth/login',{identifier:b.identifier,password:b.password,nickname:b.nickname});let next=params().get('next')||'/me';
  const dest=new URL(next,location.origin);location.href=dest.origin===location.origin&&!dest.pathname.startsWith('/login')?dest.href:'/me'
  }else if(f.id==='ask-form'){await ask(b.question)}
  else if(f.id==='feedback-form'){await api('feedback',b);f.innerHTML='<p role="status">已收到反馈，编辑可在后台查看。</p><a class="inlink" href="/">返回首页</a>'}
@@ -137,10 +137,6 @@ document.addEventListener('click',async ev=>{
  }
  if(act==='image-size'){const viewer=$('#dialog-body .imageViewer');const enlarged=viewer.classList.toggle('nativeSize');el.textContent=enlarged?'适应屏幕':'原始尺寸';el.setAttribute('aria-pressed',String(enlarged))}
  if(act==='logout'){await api('logout',{});location.href='/'}
- if(act==='send'){
- const f=$('#login-form') as HTMLFormElement,b=dataForm(f);const button=el as HTMLButtonElement;button.disabled=true;
- try{const r=await api('auth/send',{phone:b.region+b.number.trim()});$('#code-status').textContent=r.demoCode?'测试验证码　'+r.demoCode:'验证码已发送';setTimeout(()=>button.disabled=false,60000)}catch(e){button.disabled=false;throw e}
- }
  if(act==='ask')await ask(el.dataset.q!);if(act==='cancel')askCtrl?.abort();if(act==='clear-chat'){chat=[];history.replaceState(null,'','/assistant');show(assistant())}
  if(act==='edit'){const p=posts.find(x=>x.id===id);openModal(`<h2>编辑内容</h2><form id="edit-form" data-id="${id}">${!p.parent?`<label class="field">标题<input name="title" maxlength="100" required value="${h(p.title)}"></label>`:''}<label class="field">正文<textarea name="body" required maxlength="4000">${h(p.body)}</textarea></label><button class="button">保存修改</button></form>`)}
  if(act==='withdraw')openModal(`<h2>撤下这条内容？</h2><p>撤下后，其他同学将无法浏览这条内容。</p><button class="button" data-act="confirm-withdraw" data-id="${id}">确认撤下</button>`);
