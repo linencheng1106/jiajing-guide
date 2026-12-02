@@ -52,11 +52,14 @@ function assistantMessage(m:any){
  }).join('');
  const related=(m.links||[]).map((x:any)=>`<a class="answerref" href="${h(link(x))}">${h(x.title)}</a>`).join('');
  return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>
+  ${m.task?assistantStepCard(m.task):''}
   ${sources||related?`<div class="chat-references"><strong>相关指南</strong>${sources}${related}</div>`:''}
   ${m.choices?.length?`<div class="chips chat-followups">${m.choices.map((x:string)=>`<button type="button" class="filter" data-act="ask" data-q="${h(x)}">${h(x)}</button>`).join('')}</div>`:''}</div>`;
 }
 function assistant(){
  const initial=(params().get('q')||'').slice(0,450),last=chat.filter(m=>m.role==='user').at(-1)?.text||initial;
+ const activity=assistantActivity();
+ const activityLabels={idle:'等你提问',reading:'正在翻阅指南',clarify:'等你补充信息',found:'找到了对应指引',limited:'需要进一步核对'};
  const starters=[
   ['file','学信网认证卡住了','珈珈，港澳台学生在学信网认证失败，应该先核对什么？'],
   ['card','页面说证件不支持','珈珈，学信网提示证件类型不支持，我可以怎么核对？'],
@@ -68,7 +71,8 @@ function assistant(){
    <div><span class="assistant-kicker">${icon('spark')} 珈境指南</span>
     <h1 id="jiajia-welcome-title">珈珈<span class="assistant-title-role"> · AI 助手</span></h1>
     <p>你好，我是珈珈。学信网、奖学金、校园卡……告诉我你卡在哪一步，我陪你翻翻指南。</p>
-    <span class="assistant-mode">${state.modelReady?'结合站内指南回答':'当前使用站内资料检索'}</span>
+    <div class="assistant-status"><span class="assistant-mode">${state.modelReady?'结合站内指南回答':'当前使用站内资料检索'}</span>
+     <span class="assistant-activity" data-activity="${activity}" role="status">${activityLabels[activity]}</span></div>
    </div><div class="assistant-character" id="jiajia-inline-slot"></div>
   </section>
   <section class="assistant-chat" aria-label="和珈珈对话">
@@ -84,6 +88,7 @@ function assistant(){
      <button type="submit" class="button" ${busy?'disabled':''}>${busy?'珈珈在翻指南…':'发给珈珈'}</button></div>
    </form>
    <div class="assistant-more"><a href="/search">站内搜索</a><a href="${last?'/community/new?topic='+enc(last.slice(0,100)):'/community'}">${last?'编辑后向同学提问':'去学生互助'}</a></div>
+   <details id="assistant-ledger" class="assistant-ledger" ${assistantProgress().length&&!chat.length?'open':''}>${assistantLedgerContents()}</details>
   </section></div>`);
 }
 function feedback(){return wrap(head('指南投稿、纠错与举报','编辑会核对来源后处理。适合分享公开办理入口、补充步骤或说明已经变化的内容。')+`<form id="feedback-form" class="box narrow"><label class="field">相关条目或事项<input name="target" value="${h(params().get('target')||'指南投稿')}" required maxlength="120"></label><label class="field">具体说明与公开来源<textarea name="note" required minlength="2" maxlength="1000"></textarea></label><button class="button">提交给编辑</button></form>`)}

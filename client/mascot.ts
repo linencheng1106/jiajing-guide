@@ -1,6 +1,6 @@
-const jiajiaFrames = ['neutral', 'blink', 'read', 'shy', 'yawn', 'wave', 'annoyed'];
+const jiajiaFrames = ['neutral', 'blink', 'read', 'shy', 'yawn', 'wave', 'annoyed', 'scroll'];
 const jiajiaIdle = ['blink', 'read', 'bounce', 'tilt', 'yawn', 'wave'] as const;
-type JiajiaAction = typeof jiajiaIdle[number] | 'shy' | 'annoyed';
+type JiajiaAction = typeof jiajiaIdle[number] | 'shy' | 'annoyed' | 'scroll';
 type JiajiaMove = {duration: number, pose: [number, string][], frame?: [number, number][]};
 
 const jiajiaNeutral = 'translateY(0) rotate(0) scale(1)';
@@ -42,6 +42,11 @@ const jiajiaMoves: Record<JiajiaAction, JiajiaMove> = {
     duration: 2480,
     frame: [[0, 0], [.13, 1], [.81, 1], [.98, 0], [1, 0]],
     pose: [[0, jiajiaNeutral], [.14, 'translateX(-3px) rotate(-3deg) scale(.99)'], [.81, 'translateX(-3px) rotate(-3deg) scale(.99)'], [1, jiajiaNeutral]],
+  },
+  scroll: {
+    duration: 2780,
+    frame: [[0, 0], [.19, 1], [.76, 1], [.94, 0], [1, 0]],
+    pose: [[0, jiajiaNeutral], [.21, 'translateY(-3px) rotate(-1deg) scale(1.03)'], [.76, jiajiaNeutral], [1, jiajiaNeutral]],
   },
 };
 
@@ -88,6 +93,7 @@ function mountJiajia() {
  let active = '';
  let lastClick = -Infinity;
  let streak = 0;
+ let assistantSignal = 'idle';
  const onAssistant = path() === '/assistant';
  function validPosition(value: any): Position | null {
   return Number.isFinite(value?.x) && Number.isFinite(value?.y) ? { x: clamp(value.x), y: clamp(value.y) } : null;
@@ -187,7 +193,7 @@ function mountJiajia() {
  }
  function schedule() {
   clearTimeout(timer);
-  if (pet.hidden || !settings.idle || reduced.matches || !panel.hidden || document.hidden || drag || active) return;
+  if (pet.hidden || !settings.idle || reduced.matches || !panel.hidden || document.hidden || drag || active || assistantSignal==='reading') return;
   timer = window.setTimeout(() => {
    const focused = document.activeElement;
    if (focused?.matches('input, textarea, select, [contenteditable="true"]') || document.querySelector('dialog[open]')) {
@@ -345,6 +351,13 @@ function mountJiajia() {
    setPanel(false);
    drawSettings();
    schedule();
+  });
+  main.addEventListener('jiajia:assistant-state', event => {
+   assistantSignal=(event as CustomEvent<string>).detail;
+   const responseMove:Partial<Record<string,JiajiaAction>>={reading:'read',clarify:'tilt',found:'scroll',limited:'blink'};
+   const next=responseMove[assistantSignal];
+   if(!pet.hidden&&panel.hidden&&!drag&&next)play(next);
+   else if(assistantSignal==='idle'){stop();schedule()}
   });
  }
  drawSettings();

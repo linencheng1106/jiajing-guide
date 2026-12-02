@@ -49,7 +49,8 @@ function inlineText(text:string){
 function renderBlock(b:any){
  const id=typeof b.anchor==='string'&&/^[a-zA-Z0-9_-]+$/.test(b.anchor)?` id="${b.anchor}"`:'';
  if(b.type==='image'&&/^\/assets\/manuals\/[a-zA-Z0-9_-]+\.webp$/.test(b.src)){
-    return `<figure class="sourceFigure"${id}><button type="button" data-act="zoom" data-src="${h(b.src)}" aria-label="放大图片：${h(b.alt||b.caption)}"><img src="${h(b.src)}" alt="${h(b.alt||b.caption)}" width="${Number(b.width)||640}" height="${Number(b.height)||480}" loading="lazy" decoding="async"></button>${b.caption?`<figcaption>${h(b.caption)}</figcaption>`:''}</figure>`;
+    const figureId=id||` id="figure-${b.src.split('/').at(-1).replace(/\.webp$/,'')}"`;
+    return `<figure class="sourceFigure"${figureId}><button type="button" data-act="zoom" data-src="${h(b.src)}" aria-label="放大图片：${h(b.alt||b.caption)}"><img src="${h(b.src)}" alt="${h(b.alt||b.caption)}" width="${Number(b.width)||640}" height="${Number(b.height)||480}" loading="lazy" decoding="async"></button>${b.caption?`<figcaption>${h(b.caption)}</figcaption>`:''}</figure>`;
  }
  if(b.type==='link'&&/^\/(?!\/)|^https?:\/\//.test(b.href||''))return `<p${id}><a class="inlink" href="${h(b.href)}">${h(b.label||b.href)}</a></p>`;
  if(b.type==='table'){
