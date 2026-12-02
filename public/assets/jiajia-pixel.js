@@ -1,5 +1,6 @@
 import {createRun,notes,scenes,simulate,startScene,stepTime,worldFrame} from './jiajia-pixel-world.js';
 import {drawWorld} from './jiajia-pixel-art.js';
+import {clearTunes} from './jiajia-pixel-levels.js';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -36,6 +37,23 @@ const notesButton=root.querySelector('[data-pixel-action="notes"]');
 const motion=root.querySelector('[data-pixel-option="motion"]');
 let run=null, mode='intro', sound=false, audio=null, previous=null, accumulator=0;
 let savedPrize=false, pendingJump=false;
+const progressKey='jiajia.pixel.campaign-15';
+let savedRun=readProgress();
+function readProgress(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(progressKey)||'null');
+  if(!saved||saved.finished||!Number.isInteger(saved.index)||saved.index<1||saved.index>=scenes.length)return null;
+  if(!Number.isFinite(saved.elapsed)||saved.elapsed<0||!Number.isInteger(saved.deaths)||saved.deaths<0)return null;
+  return saved;
+ }catch{return null}
+}
+function storeProgress(){
+ try{
+  localStorage.setItem(progressKey,JSON.stringify({
+   index:run.index,elapsed:run.elapsed,deaths:run.deaths,found:[...run.found],finished:run.phase==='won',
+  }));
+ }catch{/* Campaign remains playable without storage. */}
+}
 const held=new Map();
 const keys=new Map([
  ['ArrowLeft','left'],['KeyA','left'],['ArrowRight','right'],['KeyD','right'],
@@ -66,35 +84,32 @@ function setOverlay(next,focus=true){
  for(const control of controls)control.disabled=next!=='play';
  if(next!=='play')clearInput();
  if(next==='intro'){
-  overlay.innerHTML=`<div class="pixel-dialog"><h2>卷轴里有个传送阵</h2><p>我写的是新生指南，谁在最后一页加了传送阵？</p>${button('start','开始游戏',true)}</div>`;
+  overlay.innerHTML=`<div class="pixel-dialog"><h2>卷轴里有个传送阵</h2><p>我写的是新生指南，谁在最后一页加了传送阵？</p>
+  <div class="pixel-actions">${savedRun?button('continue','继续第 '+(savedRun.index+1)+' 关',true):''}${button('start',savedRun?'从第 1 关开始':'开始游戏',!savedRun)}</div></div>`;
  }else if(next==='pause'){
-  overlay.innerHTML=`<div class="pixel-dialog"><h2>游戏暂停</h2><div class="pixel-actions">${button('resume','继续',true)}${button('retry','重试本段')}${button('notes','看卷轴')}</div></div>`;
+  overlay.innerHTML=`<div class="pixel-dialog"><h2>游戏暂停</h2><div class="pixel-actions">${button('resume','继续',true)}${button('retry','重试本关')}${button('notes','看卷轴')}</div></div>`;
  }else if(next==='notes'){
-  const rows=Array.from(run.found,([id,{failures}])=>`<li><strong>${notes[id][0]}</strong>${failures>=2?`<span>${notes[id][1]}</span>`:''}</li>`);
+  const rows=Array.from(run.found,([id,entry])=>{
+   if(id==='return-route')entry.views=(entry.views||0)+1;
+   const reveal=entry.failures>=2||entry.views>=2;
+   return `<li><strong>${notes[id][0]}</strong>${reveal?`<span>${notes[id][1]}</span>`:''}</li>`;
+  });
   overlay.innerHTML=`<div class="pixel-dialog"><h2>珈珈的卷轴</h2>${rows.length?`<ul>${rows.join('')}</ul>`:'<p>还没有发现机关。</p>'}${button('resume','继续游戏',true)}</div>`;
  }else if(next==='won'){
-  overlay.innerHTML=`<div class="pixel-dialog"><h2>珈珈回来了！</h2><p>已修订第零条。看到「沿着指示走」，先看看是谁写的。</p>
-   <p>倒下 ${run.deaths} 次 · 用时 ${secondsLabel(run.elapsed)} · 发现 ${run.found.size} 个机关</p>
+  overlay.innerHTML=`<div class="pixel-dialog"><h2>珈珈回来了！</h2><p>卷轴修订完成。遇到过不去的路，也可以先回头看看。</p>
+   <p>通关 ${scenes.length} / ${scenes.length} · 倒下 ${run.deaths} 次 · 用时 ${secondsLabel(run.elapsed)} · 发现 ${run.found.size} 个机关</p>
    <p>${savedPrize?'首通贴纸「像素珈珈」已加入贴纸册。':'已通关。当前浏览器无法保存贴纸。'}</p>
    <div class="pixel-actions">${button('start','再玩一局',true)}<a href="/assistant?scroll=games">回珈珈的卷轴</a><a href="/assistant?scroll=stickers">去贴纸册</a></div></div>`;
  }
  if(focus)(next==='play'?stage:overlay.querySelector('button'))?.focus({preventScroll:true});
 }
-const clearTunes=[
- {notes:[523,659,784],beat:.095},
- {notes:[392,523,494,659],beat:.105},
- {notes:[587,740,880,1175],beat:.085},
- {notes:[330,440,523,494,659],beat:.1},
- {notes:[392,523,659,784,1047,1319],beat:.11},
-];
 function soundFor(event,clearedStage){
  if(!sound||!audio||audio.state!=='running')return;
  const victory=event==='stage'||event==='win';
- const tune=victory?clearTunes[clearedStage]:null;
- const pitches=tune?.notes||{jump:[380],bump:[155],hurt:[175,117]}[event];
+ const [pitches,beat]=victory?clearTunes[clearedStage]:[{jump:[380],bump:[155],hurt:[175,117]}[event],.08];
  if(!pitches)return;
  for(const [i,hz] of pitches.entries()){
-  const oscillator=audio.createOscillator(),gain=audio.createGain(),time=audio.currentTime+i*(tune?.beat||.08);
+  const oscillator=audio.createOscillator(),gain=audio.createGain(),time=audio.currentTime+i*beat;
   const length=victory&&i===pitches.length-1?.24:.13;
   oscillator.type='triangle';oscillator.frequency.value=hz;
   gain.gain.setValueAtTime(.001,time);gain.gain.exponentialRampToValueAtTime(.12,time+.012);
@@ -127,6 +142,7 @@ function frame(now){
    pendingJump=false;
    if(run.event){
     soundFor(run.event,run.event==='stage'?run.index-1:run.index);
+    if(run.event==='stage'||run.event==='win')storeProgress();
     run.event='';
    }
    if(run.phase==='won'){
@@ -138,8 +154,18 @@ function frame(now){
  }else accumulator=0;
  requestAnimationFrame(frame);
 }
-function start(){
- run=createRun();accumulator=0;setOverlay('play');paint();
+function start(saved=null){
+ run=createRun(saved?.index||0);
+ if(saved){
+  run.elapsed=saved.elapsed;
+  run.deaths=saved.deaths;
+  if(Array.isArray(saved.found))for(const row of saved.found){
+   if(!Array.isArray(row)||!Object.hasOwn(notes,row[0])||!Number.isInteger(row[1]?.failures)||row[1].failures<0)continue;
+   const views=Number.isInteger(row[1].views)?Math.max(0,Math.min(2,row[1].views)):0;
+   run.found.set(row[0],{failures:row[1].failures,views});
+  }
+ }else storeProgress();
+ accumulator=0;setOverlay('play');paint();
 }
 function retry(){
  startScene(run);accumulator=0;setOverlay('play');paint();
@@ -147,6 +173,7 @@ function retry(){
 root.addEventListener('click',event=>{
  const action=event.target.closest('[data-pixel-action]')?.dataset.pixelAction;
  if(action==='start')start();
+ else if(action==='continue'&&savedRun)start(savedRun);
  else if(action==='retry'&&run)retry();
  else if(action==='pause'&&run)setOverlay(mode==='play'?'pause':'play');
  else if(action==='resume'&&run)setOverlay('play');

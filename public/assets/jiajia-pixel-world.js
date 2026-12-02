@@ -1,3 +1,5 @@
+import {extraNotes,extraScenes} from './jiajia-pixel-levels.js';
+
 const area=(x,y,w,h)=>({x,y,w,h});
 const floor=(x,y,w,kind='stone')=>({...area(x,y,w,180-y),kind});
 const ledge=(x,y,w,kind='green')=>({...area(x,y,w,10),kind});
@@ -62,7 +64,7 @@ const scenesAtOriginalSize=[
   intro:'两个出口看起来一模一样。珈珈决定先看看哪边好走。',
  },
 ];
-export const scenes=scenesAtOriginalSize.map(scene=>({
+export const scenes=[...scenesAtOriginalSize.map(scene=>({
  ...scene,
  start:[scene.start[0]-24,scene.start[1]],
  exit:{...scene.exit,x:scene.exit.x+32},
@@ -71,9 +73,10 @@ export const scenes=scenesAtOriginalSize.map(scene=>({
   const right=box.x+box.w===320?roomRight:box.x+box.w;
   return {...box,x,w:right-x};
  }),
-}));
+})),...extraScenes];
 
 export const notes={
+ ...extraNotes,
  brick:['这砖刚刚还没来上班吧？','走到悬崖边的高石头右边，在边缘前原地顶砖。回到高石头上，再跳上显形的砖。'],
  banner:['欢迎横幅刚才是不是砸下来了？','看到横幅就提前起跳，或触发落物后马上向左退。'],
  'sakura-brick':['跳向右边时，珈珈的头撞出一块砖。','顶出砖后先落回地刺板。靠左起跳，双脚高过砖面再向右踩上去。'],
@@ -93,14 +96,19 @@ const feetOn=(p,b)=>p.x<b.x+b.w&&p.x+p.w>b.x&&Math.abs(p.y+p.h-b.y)<.03;
 const clamp=(n,low,high)=>Math.min(high,Math.max(low,n));
 export const stepTime=1/120;
 
-export function createRun(){
- const run={index:0,elapsed:0,deaths:0,found:new Map(),phase:'playing'};
+export function createRun(index=0){
+ const run={index,elapsed:0,deaths:0,found:new Map(),phase:'playing'};
  startScene(run);
  return run;
 }
-export function startScene(run){
+export function startScene(run,keepCheckpoint=false){
  const scene=scenes[run.index];
- run.player={x:scene.start[0],y:scene.start[1]-17,w:12,h:17,vy:0,facing:1,grounded:true,coyote:0,buffer:0};
+ if(!keepCheckpoint)run.checkpoint=null;
+ const [x,y]=run.checkpoint?.start||scene.start;
+ run.player={x,y:y-17,w:12,h:17,vy:0,facing:1,grounded:true,coyote:0,buffer:0};
+ run.flags=new Set(run.checkpoint?.flags);
+ run.started={};
+ run.pressed=new Set();
  run.traps=scene.traps.map(trap=>({...trap,remaining:null,y:trap.box.y}));
  run.revealed=new Set();
  run.sceneTime=0;
@@ -133,26 +141,107 @@ function activate(run,trap){
  find(run,trap.id);
 }
 const breaksUnderfoot=trap=>trap.type==='collapse'||trap.type==='vanish';
+const active=(device,run)=>!device.requires||run.flags.has(device.requires);
+export function deviceView(device,run){
+ const time=run.sceneTime;
+ const enabled=active(device,run);
+ const since=time-(run.started[device.id]??Infinity);
+ switch(device.type){
+ case 'cycle':{
+  const phase=(time+device.offset)%device.period;
+  return {...device,open:phase<device.openFor,lamps:Math.ceil((device.period-phase)/(device.period-device.openFor)*3)};
+ }
+ case 'gate':return {...device,open:device.invert?!enabled:enabled};
+ case 'hatch':return {...device,open:enabled};
+ case 'dash':return {...device,visible:since>=0&&device.box.x+since*device.speed<device.end,
+  box:{...device.box,x:device.box.x+Math.max(0,since)*device.speed}};
+ case 'pendulum':{
+  const angle=Math.sin((time/device.period+device.offset)*Math.PI*2)*1.09;
+  const [x,y]=device.anchor;
+  const size=device.size;
+  return {...device,box:area(x+Math.sin(angle)*device.length-size/2,y+Math.cos(angle)*device.length-size/2,size,size)};
+ }
+ case 'lift':{
+  const cycle=(time/device.period)%1;
+  const path=cycle<.15?0:cycle<.43?(cycle-.15)/.28:cycle<.64?1:Math.max(0,1-(cycle-.64)/.28);
+  return {...device,visible:enabled,box:{...device.box,id:device.id,y:device.bottom+(device.top-device.bottom)*path}};
+ }
+ case 'sweep':{
+  const spikes=[];
+  if(since>=0)for(let x=0,i=0;x<device.box.w;x+=12,i++){
+   const age=since-device.delay-i*device.step;
+   if(age>=-.10&&age<device.activeFor)spikes.push({...device.box,x:device.box.x+x,w:Math.min(12,device.box.w-x),warning:age<0});
+  }
+  return {...device,spikes};
+ }
+ default:return device;
+ }
+}
 function solidsFor(run,scene){
  return [...scene.platforms,...scene.hidden.filter(b=>run.revealed.has(b.id)),
-  ...run.traps.filter(t=>breaksUnderfoot(t)&&(t.remaining===null||t.remaining>0)).map(t=>t.box)];
+  ...run.traps.filter(t=>breaksUnderfoot(t)&&(t.remaining===null||t.remaining>0)).map(t=>t.box),
+  ...(scene.devices||[]).map(d=>deviceView(d,run)).filter(d=>d.type==='lift'&&d.visible||d.type==='gate'&&!d.open).map(d=>d.box)];
+}
+function checkpoint(run,start,id){
+ if(run.checkpoint?.id===id)return;
+ run.checkpoint={id,start,flags:[...run.flags]};
+ run.message='到达检查点。倒下后可以从这里回来。';
+}
+function applyDevices(run,scene,p){
+ for(const device of scene.devices||[]){
+  if(device.trigger&&run.started[device.id]===undefined&&overlaps(p,device.trigger)){
+   run.started[device.id]=run.sceneTime;
+   find(run,device.id);
+  }
+  const view=deviceView(device,run);
+  if(view.type==='survey'&&p.grounded&&!run.flags.has(view.flag)&&overlaps(p,view.box)){
+   run.flags.add(view.flag);
+   find(run,view.id);
+  }else if(view.type==='hatch'&&view.open&&!run.flags.has(view.flag)&&overlaps(p,view.box)){
+   run.flags.add(view.flag);
+   const [x,y]=view.destination;
+   Object.assign(p,{x,y:y-p.h,vy:0,grounded:true,coyote:0,buffer:0});
+   if(view.checkpoint)checkpoint(run,view.destination,view.id);
+   return;
+  }else if(view.type==='stamp'){
+   if(feetOn(p,{...view.box,y:view.box.y+view.box.h})){
+    if(!run.pressed.has(view.id)){
+     if(view.value)run.flags.add(view.flag);else run.flags.delete(view.flag);
+     run.pressed.add(view.id);
+     find(run,view.id);
+    }
+   }else run.pressed.delete(view.id);
+  }else if(view.type==='cycle'&&!view.open&&overlaps(p,view.box)||
+           view.type==='dash'&&view.visible&&overlaps(p,view.box)||
+           (view.type==='pendulum'||view.type==='static')&&overlaps(p,view.box)||
+           view.type==='sweep'&&view.spikes.some(box=>!box.warning&&overlaps(p,box))){
+   die(run,view.id);return;
+  }
+ }
+ for(const point of scene.checkpoints||[])if(p.grounded&&overlaps(p,point.box))checkpoint(run,point.start,point.id);
+ if(scene.cue&&!run.found.has(scene.cue)&&p.x>66)find(run,scene.cue);
 }
 export function simulate(run,input,dt=stepTime){
  if(run.phase==='dead'){
   run.deathTime-=dt;
-  if(run.deathTime<=0)startScene(run);
+  if(run.deathTime<=0)startScene(run,true);
   return;
  }
  if(run.phase!=='playing')return;
  run.elapsed+=dt;
- run.sceneTime+=dt;
  run.event='';
  const scene=scenes[run.index],p=run.player;
+ const lifts=(scene.devices||[]).filter(d=>d.type==='lift'&&active(d,run));
+ const lift=lifts.find(d=>p.grounded&&feetOn(p,deviceView(d,run).box));
+ const previousHeight=lift?deviceView(lift,run).box.y:0;
+ run.sceneTime+=dt;
+ if(lift)p.y+=deviceView(lift,run).box.y-previousHeight;
  const solids=solidsFor(run,scene);
- const dx=input.direction*86*dt;
+ const belt=p.grounded&&solids.find(b=>b.belt&&feetOn(p,b))?.belt||0;
+ const dx=(input.direction*86+belt)*dt;
  run.direction=input.direction;
  if(dx)p.facing=Math.sign(dx);
- p.x=clamp(p.x+dx,worldFrame.x,roomRight-p.w);
+ p.x=clamp(p.x+dx,worldFrame.x,(scene.right||roomRight)-p.w);
  for(const box of solids)if(overlaps(p,box))p.x=dx>0?box.x-p.w:dx<0?box.x+box.w:p.x;
  if(input.jump)p.buffer=.10;
  else p.buffer=Math.max(0,p.buffer-dt);
@@ -169,7 +258,9 @@ export function simulate(run,input,dt=stepTime){
   const hit=ceilings.filter(b=>p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.01&&p.y<=b.y+b.h)
    .sort((a,b)=>b.y+b.h-a.y-a.h)[0];
   if(hit){
-   if(hit.id&&!run.revealed.has(hit.id)){run.revealed.add(hit.id);run.lastThreat=hit.id;find(run,hit.id)}
+   if(scene.hidden.some(brick=>brick.id===hit.id)&&!run.revealed.has(hit.id)){
+    run.revealed.add(hit.id);run.lastThreat=hit.id;find(run,hit.id);
+   }
    p.y=hit.y+hit.h;p.vy=0;run.event='bump';
   }
  }else{
@@ -196,11 +287,14 @@ export function simulate(run,input,dt=stepTime){
   if(threat&&breaksUnderfoot(threat)&&!feetOn(p,threat.box)&&p.y+p.h<=160&&p.x>=threat.box.x+threat.box.w)run.lastThreat='';
   if(run.lastThreat==='brick'&&p.x>=scene.platforms[1].x)run.lastThreat='';
  }
- if(p.y>180){
+ applyDevices(run,scene,p);
+ if(run.phase==='dead')return;
+ const bottom=scene.upperVoid&&!run.flags.has('entered')?scene.upperVoid:scene.bottom||180;
+ if(p.y>bottom){
   const missedBrick=scene.theme==='gate'&&run.revealed.has('brick')&&p.x>112&&p.x<scene.platforms[1].x;
   die(run,run.lastThreat||(missedBrick?'brick':''));return;
  }
- if(overlaps(p,scene.exit)){
+ if(overlaps(p,scene.exit)&&(!scene.exitFlag||run.flags.has(scene.exitFlag))){
   if(run.index===scenes.length-1){run.phase='won';run.event='win';return}
   run.index++;
   startScene(run);

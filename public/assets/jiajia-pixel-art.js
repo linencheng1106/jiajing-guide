@@ -1,4 +1,4 @@
-import {worldFrame} from './jiajia-pixel-world.js';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -6,6 +6,11 @@ const palettes={
  sakura:['#453947','#504250'],
  archive:['#303a4a','#3a4657'],
  tower:['#292d46','#323851'],
+ study:['#313a50','#3b4659'],notice:['#33443a','#40574a'],
+ terrace:['#493747','#584354'],service:['#293e47','#344c55'],
+ belt:['#293d45','#34505a'],rain:['#354055','#424d63'],
+ stamps:['#44384a','#564761'],clock:['#32334c','#40415e'],
+ sweep:['#354339','#435145'],final:['#2d384a','#3c4b60'],
 };
 const tilePalette={
  stone:['#b7d5a0','#273c37','#557161','#d0e5b4'],
@@ -19,16 +24,16 @@ function painter(ctx){
   ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);
  };
 }
-function backdrop(rect,theme){
+function backdrop(rect,theme,view){
  const [sky,lower]=palettes[theme];
- rect(sky,worldFrame.x,worldFrame.y,worldFrame.width,worldFrame.height);
- rect(lower,worldFrame.x,148,worldFrame.width,32);
+ rect(sky,view.x,view.y,worldFrame.width,worldFrame.height);
+ rect(lower,view.x,148,worldFrame.width,Math.max(0,view.y+worldFrame.height-148));
 }
 function contiguousTerrain(boxes){
  const merged=[];
  for(const box of [...boxes].sort((a,b)=>a.y-b.y||a.x-b.x)){
   const previous=merged.at(-1);
-  if(previous&&previous.x+previous.w===box.x&&previous.y===box.y&&previous.h===box.h&&previous.kind===box.kind){
+  if(previous&&previous.x+previous.w===box.x&&previous.y===box.y&&previous.h===box.h&&previous.kind===box.kind&&previous.belt===box.belt){
    previous.w+=box.w;
   }else merged.push({...box});
  }
@@ -63,12 +68,51 @@ function portal(rect,box){
  rect('#76bab0',x+5,y+10,w-10,h-12);
  rect('#fff0b1',x+w-7,y+15,2,2);
 }
-function sign(rect,{x,y,color,up}){
+function sign(rect,{x,y,color,up,symbol}){
  const ink={gold:'#e0bc76',red:'#e89a85',blue:'#a3ddd0'}[color];
  rect('#3b4549',x+5,y-10,2,11);rect('#263943',x,y-17,13,10);
  rect(ink,x+1,y-16,11,8);
- if(up){rect('#263943',x+5,y-14,3,6);rect('#263943',x+4,y-13,5,2)}
+ if(symbol==='wrench'){rect('#263943',x+3,y-14,6,3);rect('#263943',x+6,y-14,2,5);rect(ink,x+4,y-14,2,1)}
+ else if(up){rect('#263943',x+5,y-14,3,6);rect('#263943',x+4,y-13,5,2)}
  else{rect('#263943',x+3,y-13,6,2);rect('#263943',x+8,y-14,2,4)}
+}
+function spikes(rect,box){
+ const {x,y,w,h}=box;
+ for(let i=0;i<w;i+=5){
+  rect('#ae4e62',x+i,y+3,Math.min(4,w-i),h-3);
+  if(w-i>1)rect('#ffb299',x+i+1,y,Math.min(2,w-i-1),h-1);
+ }
+}
+function drawDevice(ctx,rect,device){
+ const {type,box}=device;
+ if(type==='sweep'){for(const spike of device.spikes)if(spike.warning)rect('#efb480',spike.x,spike.y+spike.h-2,spike.w,2);else spikes(rect,spike);return}
+ const {x,y,w,h}=box;
+ if(type==='cycle'||type==='gate'){
+  rect('#83969b',x,y,w,4);
+  if(!device.open){
+   for(let i=2;i<w;i+=4)rect(type==='cycle'?'#e09c84':'#8fc3b7',x+i,y+4,2,h-4);
+  }
+  if(type==='cycle'){
+   for(let i=0;i<3;i++)rect(device.open?'#a8e6a0':i<device.lamps?'#f1b98f':'#514b5b',x+i*5,y-7,3,4);
+  }else rect(device.invert?'#ebb676':'#9bdbd9',x-2,y-5,w+4,3);
+ }else if(type==='hatch'){
+  portal(rect,box);
+  if(!device.open)rect('#3a4f54',x+5,y+10,w-10,h-12);
+  sign(rect,{x:x+2,y:y-1,color:'blue',symbol:'wrench'});
+ }else if(type==='lift'&&device.visible){
+  rect('#516c77',x+w/2,device.top,2,device.bottom-device.top+4);
+  tiles(rect,box);
+ }else if(type==='stamp'){
+  const color=device.value?'#8fd8cf':'#f1bd83';
+  rect(color,x,y,w,h);rect(color,x+w/2-2,y-3,4,3);
+ }else if(type==='dash'&&device.visible){
+  rect('#f1bf91',x,y,w,h);rect('#964d62',x+3,y+4,w-6,3);rect('#964d62',x+3,y+9,w-8,2);
+ }else if(type==='pendulum'){
+  ctx.beginPath();
+  ctx.moveTo(...device.anchor);ctx.lineTo(x+w/2,y+h/2);
+  ctx.strokeStyle='#a9aaa9';ctx.lineWidth=2;ctx.stroke();
+  rect('#d89977',x,y,w,h);rect('#f4c190',x+2,y+2,w-4,3);rect('#a05d69',x+3,y+h-3,w-6,2);
+ }else if(type==='static')spikes(rect,box);
 }
 const hair='#29263c',hairLight='#4f4969',face='#f3c29d',cream='#f2e4bf',green='#4c8069',gold='#efbd67',rose='#d48683';
 function jiajia(rect,p,pose,time){
@@ -95,14 +139,38 @@ function jiajia(rect,p,pose,time){
 }
 export function drawWorld(ctx,scene,run,reduced){
  const rect=painter(ctx),time=run?.sceneTime||0;
+ const p=run?.player;
+ const right=scene.right?scene.right-worldFrame.width:worldFrame.x;
+ const playerX=p?.x||0;
+ let cameraX=playerX-worldFrame.width/2+6;
+ if(scene.lookAcross&&!run?.flags.has('entered')){
+  const {from,to}=scene.lookAcross;
+  cameraX=worldFrame.x+(right-worldFrame.x)*(playerX-from)/(to-from);
+ }
+ const x=Math.round(Math.max(worldFrame.x,Math.min(right,cameraX)));
+ const y=Math.round(Math.max(worldFrame.y,Math.min((scene.bottom||180)-worldFrame.height,(p?.y||0)-122)));
  ctx.save();
- ctx.translate(-worldFrame.x,-worldFrame.y);
+ ctx.translate(-x,-y);
  ctx.imageSmoothingEnabled=false;
- backdrop(rect,scene.theme);
+ backdrop(rect,scene.theme,{x,y});
  const traps=run?.traps||scene.traps;
  const falseFloors=traps.filter(trap=>trap.type==='vanish'&&trap.remaining==null).map(trap=>trap.box);
  for(const box of contiguousTerrain([...scene.platforms,...falseFloors]))tiles(rect,box);
- for(const item of scene.signs)sign(rect,item);
+ for(const box of scene.platforms)if(box.belt){
+  const phase=reduced?0:((Math.floor(time*box.belt)%9)+9)%9;
+  for(let i=phase+4;i<box.w-4;i+=9)rect('#c9db9c',box.x+i,box.y+5,3,2);
+ }
+ for(const item of scene.signs){
+  if(!item.when)sign(rect,item);
+  else if(run?.flags.has(item.when))sign(rect,{...item,color:'blue',symbol:'wrench'});
+  else sign(rect,item);
+ }
+ for(const point of scene.checkpoints||[]){
+  const [x,y]=point.start;
+  rect(run?.checkpoint?.id===point.id?'#eee3a2':'#80bda9',x,y-17,3,17);
+  rect('#bedfc1',x+3,y-17,7,5);
+ }
+ if(run)for(const device of scene.devices||[])drawDevice(ctx,rect,deviceView(device,run));
  for(const trap of traps){
   const started=trap.remaining!=null;
   if(trap.type==='collapse'){
@@ -123,12 +191,13 @@ export function drawWorld(ctx,scene,run,reduced){
   }
  }
  for(const box of scene.hidden)if(run?.revealed.has(box.id))tiles(rect,box);
- if(scene.falseDoor&&traps.some(t=>t.id==='false-door'&&t.remaining==null))portal(rect,scene.falseDoor);
+ if(scene.falseDoor&&traps.some(t=>t.id===(scene.falseDoorTrap||'false-door')&&t.remaining==null))portal(rect,scene.falseDoor);
+ if(scene.decoy)portal(rect,scene.decoy);
  portal(rect,scene.exit);
  if(run){
   const p=run.player;
   const pose=run.phase==='dead'?'hurt':run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):run.direction?'run':'idle';
-  if(p.y<173)jiajia(rect,p,pose,reduced?0:time);
+  if(p.y<y+worldFrame.height-7)jiajia(rect,p,pose,reduced?0:time);
  }else jiajia(rect,{x:scene.start[0],y:143,w:12,h:17,facing:1},'idle',0);
  ctx.restore();
 }
