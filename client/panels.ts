@@ -54,6 +54,7 @@ function assistantMessage(m:any){
  return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>
   ${m.task?assistantStepCard(m.task):''}
   ${sources||related?`<div class="chat-references"><strong>相关指南</strong>${sources}${related}</div>`:''}
+  ${m.retry?`<div class="actions"><button type="button" class="smallbtn" data-act="draft-ask" data-q="${h(m.retry)}">保留问题，再试一次</button><a class="smallbtn" href="/search?q=${enc(m.retry)}">搜索图文指南</a></div>`:''}
   ${m.choices?.length?`<div class="chips chat-followups">${m.choices.map((x:string)=>`<button type="button" class="filter" data-act="ask" data-q="${h(x)}">${h(x)}</button>`).join('')}</div>`:''}</div>`;
 }
 function assistant(){

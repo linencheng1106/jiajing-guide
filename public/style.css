@@ -28,3 +28,8 @@
 .careInvitation::after{content:'✿';font-size:96px;color:#dca7a044;position:absolute;right:18px;bottom:-40px;pointer-events:none;transform:rotate(20deg)}
 @media(max-width:500px){.careCompanion{display:block}.careCompanion img{float:right;width:70px;height:120px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.qcard,.topic{transition:none}}
+.careInvitation{background:#f5ead4 url('/assets/jiajia-stationery.webp') right center/cover no-repeat;min-height:180px}
+.careInvitation>div{max-width:70%}.careInvitation p{max-width:30em}
+@media(max-width:500px){.careInvitation>div{max-width:none}.careInvitation{background-image:linear-gradient(#fff7e6db,#fff7e6db),url('/assets/jiajia-stationery.webp')}}
+.careCompanion .actions button{min-height:44px}
+.jiajia-panel a{display:block;text-align:left}

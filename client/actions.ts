@@ -106,7 +106,7 @@ async function ask(q:string){
   if(typeof result.journey==='string')activeAssistantJourney=result.journey;
   chat.push({role:'assistant',...result});
  }
- catch(e:any){chat.push({role:'assistant',mode:e.name==='AbortError'?'message':'search',message:e.name==='AbortError'?'已停止本次询问。':e instanceof TypeError?'暂时连不上助手。可以稍后再问，或使用站内搜索。':e.message})}
+ catch(e:any){chat.push({role:'assistant',mode:e.name==='AbortError'?'message':'search',message:e.name==='AbortError'?'已停止本次询问。':e instanceof TypeError?'暂时连不上助手。可以保留问题，或直接查看图文指南。':e.message,retry:e.name!=='AbortError'?q:undefined})}
  finally{
   const followAnswer=document.activeElement===pending||document.activeElement===document.body||document.activeElement?.matches('[data-act="cancel"]');
   busy=false;askCtrl=null;show(assistant());

@@ -60,3 +60,25 @@ document.addEventListener('click',event=>{
  }
  if(action==='focus-stop'){careFocusUntil=0;clearInterval(careFocusTimer);careFocusTick()}
 });
+function careHandoff(){
+ return '<section><h2>把卡住的地方说清楚</h2><p>先准备公开可描述的信息，再联系对应单位。请隐去姓名、号码和账号。</p><form id="care-handoff-form">'+
+ [['platform','在哪个平台或页面','例如：学信档案网页版'],['problem','页面提示和卡住的步骤','例如：身份核验提示证件类型不支持'],['tried','已经尝试了什么','例如：查看过网页版可用的核验方式']].map(([name,label,placeholder])=>
+ '<label class="field">'+label+'<textarea name="'+name+'" maxlength="160" rows="2" required placeholder="'+placeholder+'"></textarea></label>').join('')+
+ '<button class="button" type="submit">生成求助卡</button></form><div id="care-handoff-output" role="status"></div></section>';
+}
+document.addEventListener('click',event=>{
+ const control=(event.target as HTMLElement).closest<HTMLElement>('[data-care="handoff"]');
+ if(control)openModal(careHandoff(),'求助卡',control);
+});
+document.addEventListener('submit',event=>{
+ const form=event.target as HTMLFormElement;
+ if(form.id!=='care-handoff-form')return;
+ event.preventDefault();
+ const values=Object.fromEntries(new FormData(form));
+ const text='老师/客服您好，我在 '+values.platform+' 办理时遇到问题。\n页面提示及所处步骤：'+values.problem+
+ '\n已经尝试：'+values.tried+'\n请问下一步应该如何处理，或应联系哪一个受理单位？谢谢。';
+ if(sensitive(text)){notice('请隐去个人号码和凭据，再生成求助卡。');return}
+ const output=document.getElementById('care-handoff-output')!;
+ output.innerHTML='<label class="field">求助卡（可选中复制）<textarea rows="7" readonly>'+h(text)+'</textarea></label><p>仅在本页面生成。确认内容后，通过对应单位公布的渠道发送。</p><a class="smallbtn" href="/help">找对应部门</a>';
+ jiajiaPlayMotion('salute');
+});
