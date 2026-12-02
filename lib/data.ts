@@ -1,31 +1,39 @@
-import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createHmac,randomBytes } from 'node:crypto';
+import type {Database,SqlRow} from './db.ts';
 import {aliases,readSeed} from './manuals.ts';
 import {organizationEntries} from './organizations.ts';
-export const root=new URL('../',import.meta.url);
-const folder=resolve(process.env.DATA_DIR || fileURLToPath(new URL('../runtime/',import.meta.url)));
-mkdirSync(folder,{recursive:true});
-export const db=new DatabaseSync(resolve(folder,'guide.sqlite'));
-db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-db.exec(readFileSync(new URL('migrations/001.sql',root),'utf8'));
-db.prepare("INSERT OR IGNORE INTO secrets VALUES('salt',?)").run(randomBytes(40).toString('hex'));
-const salt=db.prepare("SELECT value FROM secrets WHERE key='salt'").get()!.value as string;
-export function digest(v:string){return createHmac('sha256',salt).update(v).digest('hex')}
 export type Entry={slug:string,kind:string,title:string,category:string,summary:string,audience:string,keywords:string[],status:string,verified:string|null,sources:{title:string,url:string}[],sections:{title:string,text:string}[],ai:boolean,[key:string]:any};
-export function seed(){
- const put=db.prepare('INSERT INTO entries(slug,data) VALUES(?,?) ON CONFLICT(slug) DO UPDATE SET data=excluded.data WHERE entries.edited=0');
- db.exec('BEGIN');
- try{
-  for(const entry of readSeed(root))put.run(entry.slug,JSON.stringify(entry));
-  db.exec('COMMIT')
- }catch(e){db.exec('ROLLBACK');throw e}
+export async function createData(db:Database|null){
+ const catalog=readSeed().map(e=>({slug:e.slug,data:JSON.stringify(e),published:1,edited:0}));
+ const salt=db?await db.transaction(async sql=>{
+  await sql.query("INSERT INTO jiajing.secrets VALUES('salt',?) ON CONFLICT(key) DO NOTHING",randomBytes(40).toString('hex'));
+  const salt=(await sql.query("SELECT value FROM jiajing.secrets WHERE key='salt'")).rows[0].value as string;
+  const params=catalog.flatMap(e=>[e.slug,e.data]);
+  await sql.query(`INSERT INTO jiajing.entries(slug,data) VALUES ${catalog.map(()=>'(?,?)').join(',')} ON CONFLICT(slug) DO UPDATE SET data=excluded.data WHERE entries.edited=0 AND entries.data<>excluded.data`,...params);
+  return salt;
+ }):'';
+ const digest=(value:string)=>createHmac('sha256',salt).update(value).digest('hex');
+ return {
+  db,digest,
+  async entries(all=false){return catalogEntries(db?(await db.query('SELECT slug,data,published,edited FROM jiajing.entries ORDER BY slug')).rows:catalog,all)},
+  async limit(key:string,max:number,ms:number){
+   if(!db)fail(503,'数据库尚未配置。');
+   const now=Date.now();
+   const {rows}=await db.query(`INSERT INTO jiajing.rates VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET
+    n=CASE WHEN rates.until<=? THEN 1 ELSE rates.n+1 END,until=CASE WHEN rates.until<=? THEN excluded.until ELSE rates.until END RETURNING n`,digest(key),now+ms,now,now);
+   if(Number(rows[0]?.n)>max)fail(429,'操作较频繁，请稍后再试。');
+  },
+  async communityRows(){return db?(await db.query(`SELECT p.id,p.parent,p.author,p.title,p.body,p.category,p.created,p.accepted,u.nickname,q.title AS topic_title,
+   CAST((SELECT COUNT(*) FROM jiajing.posts a WHERE a.parent=p.id AND a.hidden=0 AND a.withdrawn=0) AS INTEGER) replies
+   FROM jiajing.posts p JOIN jiajing.users u ON u.id=p.author LEFT JOIN jiajing.posts q ON q.id=p.parent
+   WHERE p.hidden=0 AND p.withdrawn=0 AND (p.parent IS NULL OR (q.hidden=0 AND q.withdrawn=0)) ORDER BY p.id DESC`)).rows:[]}
+ };
 }
-export function entries(all=false):Entry[]{
+export type SiteData=Awaited<ReturnType<typeof createData>>;
+
+function catalogEntries(input:SqlRow[],all:boolean):Entry[]{
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
- const rows=db.prepare('SELECT slug,data,published,edited FROM entries').all().filter(row=>!aliases[String(row.slug)]);
+ const rows=input.filter(row=>!aliases[String(row.slug)]);
  const result:Entry[]=rows.filter(row=>all||row.published).map(row=>{
   const e=JSON.parse(String(row.data));
   if(!all&&e.kind==='event'&&e.status==='可报名'&&(!e.verified||!e.signupUrl||!e.deadline||e.deadline<today)){
@@ -82,15 +90,7 @@ export function searchEntries(query:string,items:Entry[]){
   }];
  });
 }
-export function limit(key:string,max:number,ms:number){
- const now=Date.now();db.prepare('DELETE FROM rates WHERE until<=?').run(now);
- const row=db.prepare('INSERT INTO rates VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n').get(digest(key),now+ms);
- if(Number(row?.n)>max)fail(429,'操作较频繁，请稍后再试。')
-}
 export function fail(status:number,msg:string):never{throw Object.assign(new Error(msg),{status})}
 export function safeText(s:unknown,min:number,max:number){if(typeof s!=='string'||s.trim().length<min||s.trim().length>max)fail(400,'请检查输入内容和长度。');return s.trim()}
 export function privateData(s:string){return /(?:\d[ -]?){7,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:验证码|密码|證件號|证件号|学号|手機號)\s*[:：=]?\s*[A-Za-z0-9]{3,}/i.test(s)}
-export const communityRows=()=>db.prepare(`SELECT p.id,p.parent,p.author,p.title,p.body,p.category,p.created,p.accepted,u.nickname,
- (SELECT COUNT(*) FROM posts a WHERE a.parent=p.id AND a.hidden=0 AND a.withdrawn=0) replies
- FROM posts p JOIN users u ON u.id=p.author WHERE p.hidden=0 AND p.withdrawn=0 AND (p.parent IS NULL OR EXISTS (SELECT 1 FROM posts q WHERE q.id=p.parent AND q.hidden=0 AND q.withdrawn=0)) ORDER BY p.id DESC`).all();
 

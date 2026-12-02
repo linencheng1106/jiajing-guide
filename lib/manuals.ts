@@ -1,4 +1,9 @@
-import {readFileSync} from 'node:fs';
+import content from '../data/content.json' with {type:'json'};
+import events from '../data/events.json' with {type:'json'};
+import chsi from '../data/manual-chsi.json' with {type:'json'};
+import services from '../data/manual-services.json' with {type:'json'};
+import resources from '../data/manual-resources.json' with {type:'json'};
+import checklist from '../data/checklist.json' with {type:'json'};
 import type {Entry} from './data.ts';
 
 export const aliases: Record<string,string> = {
@@ -16,10 +21,9 @@ export const categoryFor: Record<string,string> = {
   'haidilao':'消费优惠','student-ticket':'消费优惠','wechat-student':'消费优惠'
 };
 
-export function readSeed(root:URL):Entry[]{
-  const read=(name:string):Entry[]=>JSON.parse(readFileSync(new URL('data/'+name+'.json',root),'utf8'));
-  const source=read('content');
-  const manuals=[...read('manual-chsi'),...read('manual-services'),...read('manual-resources')];
+export function readSeed():Entry[]{
+  const source:Entry[]=structuredClone(content);
+  const manuals:Entry[]=structuredClone([...chsi,...services,...resources]);
   const library=new Map(source.filter(e=>!aliases[e.slug]).map(e=>[e.slug,e]));
   const newcomer=manuals.find(e=>e.slug==='newcomer-handbook');
   for(const manual of manuals){
@@ -43,11 +47,11 @@ export function readSeed(root:URL):Entry[]{
     library.set(manual.slug,manual);
   }
   for(const e of library.values())if(categoryFor[e.slug])e.category=categoryFor[e.slug];
-  return [...library.values(),...read('events')];
+  return [...library.values(),...structuredClone(events)];
 }
 
-export function checklistData(root:URL){
-  const stages=JSON.parse(readFileSync(new URL('data/checklist.json',root),'utf8'));
+export function checklistData(){
+  const stages=structuredClone(checklist);
   for(const stage of stages)for(const item of stage.items)item.slug=aliases[item.slug]||item.slug;
   return stages;
 }

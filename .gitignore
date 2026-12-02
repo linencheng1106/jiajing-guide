@@ -5,4 +5,7 @@ runtime/
 *.sqlite*
 node_modules/
 docs/preview/
+dist/
+.edgeone/
+.edgeone-cache/
 

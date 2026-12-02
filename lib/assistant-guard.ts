@@ -1,4 +1,5 @@
-import {db,digest,norm} from './data.ts';
+import {norm,type SiteData} from './data.ts';
+import type {SiteEnv,Database} from './db.ts';
 
 const campusTopic=/学信网|学信档案|学籍|学历认证|在线验证报告|途径[一二三四1234]|珞珈|教务|本科生院|研究生院|辅导员|奖助|奖学金|助学金|医保|校医院|校园|学生认证|在读证明|学生证|学生票|学生优惠|海底捞|支付宝|大众点评|美团|电单车|电动车|新生|军训|宿舍|选课|退课|转专业|学分|国情课|ipca|学生会|学生组织|体测|图书馆|综合事务服务中心|开学|报到|学费|成绩单|第二课堂|社团招新|勤工助学|实习报名/iu;
 const campusAudience=/武大|武汉大学|港澳台|港澳生|台湾生|香港学生|澳门学生|台湾学生|华侨学生|台胞证|回乡证|港澳居民/u;
@@ -37,34 +38,40 @@ function quota(value:string|undefined,fallback:number){
  const n=Number(value);
  return value&&Number.isSafeInteger(n)&&n>=0?n:fallback;
 }
-const perDay=quota(process.env.MODEL_LIMIT_IP_DAILY,20);
-const sitePerDay=quota(process.env.MODEL_LIMIT_SITE_DAILY,80);
-
-// Apply the two daily counters in one transaction.
-export function reserveGeneration(ip:string,now=Date.now()){
- const day=24*60*60*1000;
- const midnight=(Math.floor((now+8*60*60*1000)/day)+1)*day-8*60*60*1000;
- const bucket=[
-  {key:digest('model:daily:'+ip),max:perDay,until:midnight},
-  {key:digest('model:site'),max:sitePerDay,until:midnight}
- ];
- const read=db.prepare('SELECT n FROM rates WHERE key=? AND until>?');
- const increase=db.prepare('INSERT INTO rates(key,n,until) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET n=CASE WHEN until<=? THEN 1 ELSE n+1 END,until=CASE WHEN until<=? THEN excluded.until ELSE until END');
- db.exec('BEGIN IMMEDIATE');
- try{
-  const exhausted=bucket.findIndex(({key,max})=>Number(read.get(key,now)?.n||0)>=max);
-  if(exhausted<0)for(const {key,until} of bucket)increase.run(key,until,now,now);
-  db.exec('COMMIT');
-  return exhausted<0?'ok':exhausted===1?'site':'day';
- }catch(error){db.exec('ROLLBACK');throw error}
-}
-
-export function cachedAnswer(key:string){
- const row=db.prepare('SELECT response FROM assistant_cache WHERE key=? AND expires>?').get(key,Date.now());
- return row?JSON.parse(String(row.response)):null;
-}
-export function cacheAnswer(key:string,answer:unknown){
- const now=Date.now();
- db.prepare('DELETE FROM assistant_cache WHERE expires<=?').run(now);
- db.prepare('INSERT OR REPLACE INTO assistant_cache (key,response,expires) VALUES (?,?,?)').run(key,JSON.stringify(answer),now+24*60*60*1000);
+export function createAssistantGuard(env:SiteEnv,db:Database,digest:SiteData['digest']){
+ const perDay=quota(env.MODEL_LIMIT_IP_DAILY,20);
+ const sitePerDay=quota(env.MODEL_LIMIT_SITE_DAILY,80);
+ const userExhausted=Symbol(),siteExhausted=Symbol();
+ return {
+  async reserveGeneration(ip:string,now=Date.now()){
+   if(sitePerDay===0)return 'site';
+   if(perDay===0)return 'day';
+   const day=24*60*60*1000;
+   const midnight=(Math.floor((now+8*60*60*1000)/day)+1)*day-8*60*60*1000;
+   const bump=`INSERT INTO jiajing.rates(key,n,until) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET
+    n=CASE WHEN rates.until<=? THEN 1 ELSE rates.n+1 END,until=excluded.until
+    WHERE rates.until<=? OR rates.n<? RETURNING n`;
+   // Row updates lock the counters across cloud instances; a rejection rolls back both.
+   try{
+    await db.transaction(async sql=>{
+     if(!(await sql.query(bump,digest('model:daily:'+ip),midnight,now,now,perDay)).changes)throw userExhausted;
+     if(!(await sql.query(bump,digest('model:site'),midnight,now,now,sitePerDay)).changes)throw siteExhausted;
+    });
+    return 'ok';
+   }catch(error){
+    if(error===userExhausted)return 'day';
+    if(error===siteExhausted)return 'site';
+    throw error;
+   }
+  },
+  async cachedAnswer(key:string){
+   const row=(await db.query('SELECT response FROM jiajing.assistant_cache WHERE key=? AND expires>?',key,Date.now())).rows[0];
+   return row?JSON.parse(String(row.response)):null;
+  },
+  async cacheAnswer(key:string,answer:unknown){
+   const now=Date.now();
+   await db.query('DELETE FROM jiajing.assistant_cache WHERE expires<=?',now);
+   await db.query('INSERT INTO jiajing.assistant_cache (key,response,expires) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET response=excluded.response,expires=excluded.expires',key,JSON.stringify(answer),now+24*60*60*1000);
+  }
+ };
 }

@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {onRequest} from '../cloud-functions/api/[[default]].ts';
+import {openPostgres} from '../lib/db-postgres.ts';
+import {createApi} from '../lib/api.ts';
+import {createAssistantGuard} from '../lib/assistant-guard.ts';
+
+const origin='https://guide.example.com';
+const env={APP_ORIGIN:'',MAKERS_DATABASE_URL:'',MODEL_NAME:'fixture',MODEL_ENDPOINT:'https://unused.example.com',MODEL_API_KEY:'fixture'};
+const request=(path:string,body?:unknown,site=origin)=>new Request(origin+'/api/'+path,body?{
+ method:'POST',headers:{Origin:site,'Content-Type':'application/json'},body:JSON.stringify(body)
+}:{});
+
+test('Makers serves guides and search with private services disabled',async()=>{
+ const send=(path:string,body?:unknown,site?:string)=>onRequest({request:request(path,body,site),env,clientIp:'192.0.2.1'});
+ assert.deepEqual(await (await send('health')).json(),{ok:true,storage:'read-only',modelReady:false,smsMode:'off'});
+ const bootstrap=await (await send('bootstrap')).json();
+ const chsi=bootstrap.entries.find((e:any)=>e.slug==='chsi');
+ assert.equal(chsi.sections.flatMap((s:any)=>s.blocks).filter((b:any)=>b.type==='image').length,10);
+ const search=await (await send('search?q='+encodeURIComponent('没有途径3'))).json();
+ assert.equal(search[0].searchSection.id,'step-4');
+ const followUp=await (await send('ask',{question:'证件类型不匹配',previous:'学信网为什么我没法注册'})).json();
+ assert.equal(followUp.mode,'search');
+ assert.equal(followUp.links[0].slug,'chsi');
+ assert.equal((await send('ask',{question:'学信网'},'https://example.net')).status,403);
+ assert.equal((await send('feedback',{target:'测试',note:'测试'})).status,503);
+ assert.deepEqual(await (await send('community')).json(),[]);
+});
+
+const databaseUrl=process.env.MAKERS_TEST_DATABASE_URL;
+test('PostgreSQL shares quotas across instances and persists feedback',{skip:!databaseUrl},async t=>{
+ const ca=process.env.MAKERS_TEST_DATABASE_CA;
+ const first=await openPostgres(databaseUrl!,ca);
+ t.after(()=>first.close());
+ const second=await openPostgres(databaseUrl!,ca);
+ t.after(()=>second.close());
+ const [app,other]=await Promise.all([first,second].map(db=>createApi({},db,{storage:'postgresql'})));
+ assert.equal((await (await app(request('health'),'test-ip')).json()).storage,'postgresql');
+ assert.ok((await (await other(request('bootstrap'),'test-ip')).json()).entries.some((d:any)=>d.slug==='chsi'));
+ const marker='makers-test-'+crypto.randomUUID();
+ const feedback=await app(request('feedback',{target:marker,note:'验证跨实例数据持久化'}),marker);
+ assert.equal(feedback.status,200);
+ assert.equal((await second.query('SELECT note FROM jiajing.feedback WHERE target=?',marker)).rows[0]?.note,'验证跨实例数据持久化');
+ const config={MODEL_LIMIT_IP_DAILY:'2',MODEL_LIMIT_SITE_DAILY:'3'};
+ const guards=[first,second].map(db=>createAssistantGuard(config,db,value=>marker+':'+value));
+ const sameVisitor=await Promise.all(Array.from({length:6},(_,i)=>guards[i%2].reserveGeneration('a')));
+ assert.equal(sameVisitor.filter(value=>value==='ok').length,2);
+ assert.equal(await guards[0].reserveGeneration('b'),'ok');
+ assert.equal(await guards[1].reserveGeneration('b'),'site');
+ assert.equal((await first.query('SELECT n FROM jiajing.rates WHERE key=?',marker+':model:daily:b')).rows[0]?.n,1);
+});

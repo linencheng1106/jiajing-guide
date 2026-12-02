@@ -1,0 +1,26 @@
+{
+  "nodeVersion": "24.11.0",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/guides/chsi-start", "destination": "/guides/chsi", "statusCode": 302 },
+    { "source": "/guides/chsi-record", "destination": "/guides/chsi", "statusCode": 302 },
+    { "source": "/guides/chsi-report", "destination": "/guides/chsi", "statusCode": 302 },
+    { "source": "/guides/chsi-verify", "destination": "/guides/chsi", "statusCode": 302 },
+    { "source": "/guides/chsi-account", "destination": "/guides/chsi", "statusCode": 302 },
+    { "source": "/guides/alipay-new", "destination": "/guides/alipay-student", "statusCode": 302 },
+    { "source": "/guides/student-dining", "destination": "/guides/student-ticket", "statusCode": 302 },
+    { "source": "/guides/course-select", "destination": "/guides/course-credit", "statusCode": 302 },
+    { "source": "/guides/transfer-major", "destination": "/guides/course-credit", "statusCode": 302 }
+  ],
+  "rewrites": [{ "source": "/*", "destination": "/index.html" }],
+  "headers": [{
+    "source": "/*",
+    "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" }
+    ]
+  }]
+}

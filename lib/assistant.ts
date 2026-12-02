@@ -1,9 +1,11 @@
-import {entries,rank,norm,safeText,privateData,fail,digest} from './data.ts';
-import {guideQuestion,conversationalReply,reserveGeneration,cachedAnswer,cacheAnswer} from './assistant-guard.ts';
-const env=process.env;
-export const modelReady=!!(env.MODEL_ENDPOINT&&env.MODEL_API_KEY&&env.MODEL_NAME);
-const pending=new Set<string>();
-export async function answer(b:any,ip:string,signal:AbortSignal){
+import {rank,norm,safeText,privateData,fail,type SiteData} from './data.ts';
+import {guideQuestion,conversationalReply,createAssistantGuard} from './assistant-guard.ts';
+import type {SiteEnv} from './db.ts';
+
+export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
+ const guard=db&&env.MODEL_ENDPOINT&&env.MODEL_API_KEY&&env.MODEL_NAME?createAssistantGuard(env,db,digest):null;
+ const pending=new Set<string>();
+ async function answer(b:any,ip:string,signal:AbortSignal){
  const question=safeText(b.question,2,450), suppliedPrevious=typeof b.previous==='string'?b.previous.slice(-600):'';
  if(privateData(question+' '+suppliedPrevious))fail(400,'请删去号码、账号或验证码，只描述办理环节和报错。');
  const reply=conversationalReply(question);
@@ -15,7 +17,7 @@ export async function answer(b:any,ip:string,signal:AbortSignal){
   choices:['学信网认证不了怎么办','怎么激活珞珈e卡','港澳台奖学金怎么申请'],
   links:[]
  };
- const query=previous+' '+question, all=entries();
+ const query=previous+' '+question, all=await entries();
  const hints=rank(query,all).slice(0,4);
  const links=(docs:any[])=>docs.map(d=>({slug:d.slug,title:d.title,kind:d.kind}));
  const normalized=norm(question);
@@ -29,7 +31,7 @@ export async function answer(b:any,ip:string,signal:AbortSignal){
  });
  const reviewed=rank(query,knowledge).slice(0,4);
  if(hints.length&&!hints[0].officialNotes?.length&&(!hints[0].ai||!hints[0].verified))return {mode:'search',message:'最相关的条目仍有当期条件待核实。请先查看参考资料和办理入口，具体规则以对应学年或活动通知为准。',links:links(hints)};
- if(!modelReady||!reviewed.length)return {mode:'search',message:!modelReady?'当前使用站内资料检索。打开下方条目查看完整步骤和出处。': '暂时没有足够的已核实资料。可查阅相关条目或向对应单位咨询。',links:links(hints)};
+ if(!guard||!reviewed.length)return {mode:'search',message:!guard?'当前使用站内资料检索。打开下方条目查看完整步骤和出处。': '暂时没有足够的已核实资料。可查阅相关条目或向对应单位咨询。',links:links(hints)};
  const candidates=reviewed.slice(0,3).flatMap(d=>d.sections.map((s,i)=>({
   id:d.slug+'#'+(d.sectionPrefix||'step-')+(i+1),title:d.title,step:s.title,
   text:s.text.slice(0,480),audience:d.audience,verified:d.verified
@@ -57,16 +59,16 @@ export async function answer(b:any,ip:string,signal:AbortSignal){
   ...deepseekOptions
  };
  const key=digest('model-answer:'+endpoint.href+':'+JSON.stringify(request));
- const cached=cachedAnswer(key);
+ const cached=await guard.cachedAnswer(key);
  if(cached)return cached;
  if(pending.has(key)||signal.aborted)return {mode:'search',message:'这条问题正在处理，可以先查看相关指南。',links:links(hints)};
- const allowance=reserveGeneration(ip);
+ pending.add(key);cacheKey=key;
+ const allowance=await guard.reserveGeneration(ip);
  if(allowance!=='ok')return {
   mode:'limit',
   message:allowance==='site'?'今天的全站 AI 额度已用完，北京时间零点恢复。你可以继续查看指南。':'这个网络今天的 AI 额度已用完，北京时间零点恢复。你可以继续查看指南。',
   links:links(hints)
  };
- pending.add(key);cacheKey=key;
  const r=await fetch(endpoint,{
   method:'POST',
   headers:{Authorization:'Bearer '+env.MODEL_API_KEY,'Content-Type':'application/json'},
@@ -78,8 +80,10 @@ export async function answer(b:any,ip:string,signal:AbortSignal){
  if(!Array.isArray(data.items)||!data.items.length||data.items.length>9)throw Error();
  const items=data.items.map((x:any)=>{const p=passages.find(y=>y.id===x.source);if(!p||typeof x.text!=='string'||x.text.length>800||privateData(x.text)||/https?:\/\//.test(x.text))throw Error();return {text:x.text,source:p.id,title:p.title+' · '+p.step,verified:p.verified,audience:p.audience}});
  const result={mode:'model',items,links:[]};
- cacheAnswer(key,result);
+ await guard.cacheAnswer(key,result);
  return result;
  }catch{return {mode:'search',message:'模型服务暂时未能给出可核实的答复，可直接查阅以下资料。',links:links(hints)}}
  finally{if(cacheKey)pending.delete(cacheKey)}
+ }
+ return {modelReady:!!guard,answer};
 }

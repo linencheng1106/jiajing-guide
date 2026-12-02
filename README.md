@@ -56,7 +56,7 @@ MODEL_API_KEY=填入你自己的API密钥
 
 ## 部署到腾讯云轻量应用服务器或 CVM
 
-此项目需要常驻的 Node.js 24.3+ 进程和可持久化的 SQLite 磁盘。部署包可通过 SSH/SFTP 上传到腾讯云 Linux 服务器并解压。EdgeOne Makers/Pages 的「直接上传」适用于静态构建产物和其函数入口，当前包无法在这个入口启动。要使用 EdgeOne，可在服务器部署完成后将其配置为源站。[EdgeOne 直接上传说明](https://pages.edgeone.ai/zh/document/direct-upload) · [EdgeOne Cloud Functions 运行环境](https://pages.edgeone.ai/zh/document/cloud-functions)
+这个运行方式使用常驻的 Node.js 24.3+ 进程和可持久化的 SQLite 磁盘。部署包可通过 SSH/SFTP 上传到腾讯云 Linux 服务器并解压。通过 EdgeOne Makers 直接托管请用下面的 GitHub 导入流程。
 
 1. 在服务器安装 Node.js 24.3 或更新版本，将部署包解压到供应用用户使用的目录，进入该目录，用 `node -v` 核对版本。项目使用 Node 内置模块，无须运行 `npm install`。
 2. 在该目录运行 `umask 077` 和 `cp -n .env.example .env`，再用文本编辑器编辑服务器上的 `.env`。填写下列变量，将 `APP_ORIGIN` 改为实际的 HTTPS 域名，末尾省略斜杠。DeepSeek 密钥只填写到服务端 `.env` 或服务器的私有环境变量。
@@ -87,6 +87,42 @@ MODEL_API_KEY=填入你自己的API密钥
 
 4. 在项目目录运行 `npm start`，确认网站能打开，`/assistant` 显示「模型已配置」。验证完成后，用 systemd 等进程管理器以同一目录和同一用户启动 `npm start`。将 `runtime/` 保留在持久化磁盘并纳入备份，后续更新时保留该目录及 `.env`。
 5. 在助手输入「学信网为什么我没法注册」，再输入「证件类型不匹配」，检查回答能结合上文并打开引用。社区的手机号注册、发帖和回复需要另填上面的真实短信配置并用实际号码验收。
+
+## 部署到 EdgeOne Makers
+
+从 Makers 的「导入 Git 仓库」选择 `linencheng1106/jiajing-guide`，使用 `main` 分支。请刷新仓库选择页以获取最新提交。项目名可以填 `jiajing-guide`。
+
+| Makers 构建字段 | 值 |
+| --- | --- |
+| 框架预设 | `Other` |
+| 根目录 | `./` |
+| 输出目录 | `dist` |
+| 构建命令 | `npm run build` |
+| 安装命令 | `npm ci` |
+
+`edgeone.json` 已包含上述命令、Node.js 构建版本和页面回退路由。静态文件从 `dist/` 提供，`cloud-functions/api/[[default]].ts` 负责 `/api/*`。请使用 Git 集成重新部署。 [Makers 构建指南](https://pages.edgeone.ai/zh/document/build-guide) · [Node.js 函数](https://pages.edgeone.ai/document/node-functions)
+
+### 先上线图文指南
+
+环境变量可以先留空，点击「开始部署」。部署完成后，打开首页、`/guides/chsi` 和 `/api/health`。如果健康检查显示 `"storage":"read-only"`，图文攻略、站内搜索、新生清单和助手的站内资料检索可以使用。此模式下暂不提供付费 AI 生成、登录、互助发帖和反馈提交。
+
+### 启用 DeepSeek 和学生互助
+
+1. 建好 PostgreSQL 数据库。如果用 Supabase，在项目的 **Connect** 菜单复制 **Transaction pooler** 连接串（端口 6543），用数据库密码替换模板中的密码并对 URL 中的特殊字符编码。应用在首次访问时创建自己的 `jiajing` schema 和数据表。连接使用 TLS 并校验证书。如数据库服务商提供专用 CA，把其 PEM 公钥证书填入 `MAKERS_DATABASE_CA`。默认初始化只导入仓库资料，本机 SQLite 的账号、发帖、反馈和后台编辑在本机保留。[Supabase 连接说明](https://supabase.com/docs/guides/database/connecting-to-postgres/serverless-drivers) · [Makers 的 Supabase 接入指南](https://pages.edgeone.ai/document/database-supabase-integration)
+2. 在 Makers 项目「设置 → 环境管理」为需要启用的环境配置下列变量。数据库连接串与 DeepSeek 密钥只填入该控制台。提交配置后重新部署。[Makers 环境变量](https://pages.edgeone.ai/zh/document/build-guide)
+
+   | 环境变量 | 值 |
+   | --- | --- |
+   | `MAKERS_DATABASE_URL` | PostgreSQL 连接串，建议使用兼容 IPv4 的事务池地址 |
+   | `MODEL_ENDPOINT` | `https://api.deepseek.com/chat/completions` |
+   | `MODEL_NAME` | `deepseek-flash` |
+   | `MODEL_API_KEY` | 你的 DeepSeek 密钥 |
+   | `MODEL_LIMIT_IP_DAILY` | 默认 `20` |
+   | `MODEL_LIMIT_SITE_DAILY` | 默认 `80` |
+   | `APP_ORIGIN` | 可选。默认使用本次请求的 HTTPS 域名。若填写，只允许该域名提交请求。 |
+
+3. 重新部署后检查 `/api/health` 显示 `"storage":"postgresql"` 和 `"modelReady":true`。再用 `/assistant` 验证能生成含来源的答案。每 IP 和全站的额度使用同一 PostgreSQL 数据库累计。
+4. 开放学生互助的注册、发帖和回复时，再按上方短信配置填写 `SMS_MODE=twilio`、三项 Twilio 凭据和 `SMS_REGIONS`。`/api/health` 应显示 `"smsMode":"twilio"`。请分别用目标地区的测试号码确认真实短信可达。
 
 ## 内容与维护
 
