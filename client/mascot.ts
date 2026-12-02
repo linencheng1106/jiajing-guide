@@ -87,8 +87,12 @@ function mountJiajia() {
  pet.innerHTML = `
   <button type="button" class="jiajia-figure" aria-label="珈珈，点击互动" aria-describedby="jiajia-drag-help">
    <span class="jiajia-sprite">${jiajiaFrames.map(pose => `<img data-pose="${pose}" alt="" draggable="false" decoding="async" fetchpriority="low">`).join('')}<span class="jiajia-scroll-decorations" aria-hidden="true"></span></span>
+   <span class="jiajia-bottom-grip" aria-hidden="true">
+    <img src="/assets/jiajia-bottom-grip.webp" alt="" draggable="false" decoding="async">
+    <img src="/assets/jiajia-bottom-resist.webp" alt="" draggable="false" decoding="async">
+   </span>
   </button>
-  <span id="jiajia-drag-help" class="jiajia-sr">拖动可以移动珈珈。拖到左右边缘，她会躲进去，点她可以回来。也可用方向键移动，按 Home 恢复默认位置。</span>
+  <span id="jiajia-drag-help" class="jiajia-sr">可拖到左右边缘，点一下回来。拖到底边后连续向上拉两次。也可用方向键移动，按 Home 恢复默认位置。</span>
   <div class="jiajia-controls">
    <a href="/assistant">问珈珈</a>
    <button type="button" class="jiajia-toggle" aria-label="珈珈设置" aria-controls="jiajia-settings" aria-expanded="false">${icon('menu')}</button>
@@ -117,7 +121,7 @@ function mountJiajia() {
  const defaultPosition = { x: 1, y: 1 };
  type Position = typeof defaultPosition;
  let settings = { hidden: false, idle: true, position: defaultPosition, assistantPosition: null as Position | null };
- let drag: { id: number, x: number, y: number, left: number, top: number, moved: boolean } | null = null;
+ let drag: {id:number,x:number,y:number,left:number,top:number,moved:boolean,fromBottom:boolean,tugged:boolean,released:boolean}|null=null;
  let suppressClick = false;
  let timer = 0;
  let nextIdleAt = 0;
@@ -127,7 +131,8 @@ function mountJiajia() {
  let lastClick = -Infinity;
  let streak = 0;
  let assistantSignal = 'idle';
- let edge:''|'left'|'right'='';
+ let edge:''|'left'|'right'|'bottom'='';
+ let bottomPulled=false;
  const onAssistant = path() === '/assistant';
  function validPosition(value: any): Position | null {
   return Number.isFinite(value?.x) && Number.isFinite(value?.y) ? { x: clamp(value.x), y: clamp(value.y) } : null;
@@ -155,9 +160,14 @@ function mountJiajia() {
   };
  }
  function snapEdge(side:typeof edge) {
+  if(side!==edge){
+   bottomPulled=false;
+   delete pet.dataset.jiajiaResist;
+   figure.style.removeProperty('--jiajia-pull');
+  }
   edge=side;
   pet.dataset.jiajiaEdge=side;
-  figure.setAttribute('aria-label',side?'探头的珈珈，点击让她回来':'珈珈，点击互动');
+  figure.setAttribute('aria-label',side==='bottom'?'扒住底边的珈珈，向上拉两次让她出来':side?'探头的珈珈，点击让她回来':'珈珈，点击互动');
   if(side)nextIdleAt=0;
  }
  function place() {
@@ -176,16 +186,17 @@ function mountJiajia() {
   }
   const {left, top, xRange, yRange} = bounds();
   pet.style.left = left + position.x * xRange + 'px';
-  pet.style.top = top + position.y * yRange + 'px';
+  const viewport=window.visualViewport;
+  const screenBottom=(viewport?.offsetTop??0)+(viewport?.height??document.documentElement.clientHeight);
+  pet.style.top = (edge==='bottom'?screenBottom-pet.offsetHeight:top+position.y*yRange) + 'px';
   pet.style.right = 'auto';
   pet.style.bottom = 'auto';
-  if(edge){
+  if(edge==='left'||edge==='right'){
    const fraction=(pet.offsetWidth-figure.offsetWidth)/2+12;
    figure.style.setProperty('--jiajia-edge-offset',fraction+'px');
   }
   if (!panel.hidden) {
    const rect = pet.getBoundingClientRect();
-   const viewport = window.visualViewport;
    const viewportLeft = (viewport?.offsetLeft ?? 0) + 8;
    const viewportTop = (viewport?.offsetTop ?? 0) + 8;
    const viewportBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight) - 16;
@@ -300,7 +311,7 @@ function mountJiajia() {
   figure.focus({preventScroll:true});
   suppressClick = false;
   const rect = pet.getBoundingClientRect();
-  drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false};
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,moved:false,fromBottom:edge==='bottom',tugged:false,released:false};
   figure.setPointerCapture(event.pointerId);
   clearTimeout(timer);
  });
@@ -313,20 +324,40 @@ function mountJiajia() {
    drag.moved = true;
    suppressClick = true;
    streak = 0;
-   snapEdge('');
+   if(!drag.fromBottom)snapEdge('');
    stop();
    setPanel(false);
    pet.classList.add('is-dragging');
+  }
+  if(drag.fromBottom){
+   if(!drag.released&&dy>-28)return;
+   drag.tugged=true;
+   if(!bottomPulled&&!drag.released){
+    pet.dataset.jiajiaResist='true';
+    figure.style.setProperty('--jiajia-pull',Math.max(-8,dy*.08)+'px');
+    return;
+   }
+   if(!drag.released){
+    drag.released=true;snapEdge('');
+    const area=bounds();
+    drag.top=area.top+area.yRange-18;
+   }
   }
   moveTo(drag.left + dx, drag.top + dy);
  });
  function finishDrag(event: PointerEvent) {
   if (!drag || event.pointerId !== drag.id) return;
-  if (drag.moved) {
+  if(drag.fromBottom&&!drag.released){
+   figure.style.removeProperty('--jiajia-pull');
+   if(drag.tugged&&event.type==='pointerup'){bottomPulled=true;pet.dataset.jiajiaResist='true';notice('珈珈还扒着边缘，再向上拉一次。')}
+   else if(!bottomPulled)delete pet.dataset.jiajiaResist;
+  }else if (drag.moved) {
    const area=bounds(),rect=pet.getBoundingClientRect();
-   if(event.type==='pointerup'&&area.xRange>80){
+   if(event.type==='pointerup'&&!drag.fromBottom){
+    const closeToBottom=area.top+area.yRange-rect.top<8&&event.clientY-drag.y>18;
     const side=rect.left-area.left<8?'left':area.left+area.xRange-rect.left<8?'right':'';
-    if(side){moveTo(side==='left'?area.left:area.left+area.xRange,rect.top);snapEdge(side);place()}
+    if(closeToBottom){moveTo(rect.left,area.top+area.yRange);snapEdge('bottom');place()}
+    else if(side&&area.xRange>80){moveTo(side==='left'?area.left:area.left+area.xRange,rect.top);snapEdge(side);place()}
    }
    save();
   }
@@ -340,6 +371,10 @@ function mountJiajia() {
  figure.addEventListener('click', event => {
   if (event.detail && suppressClick) return;
   setPanel(false);
+  if(edge==='bottom'){
+   notice(bottomPulled?'再向上拉一次，珈珈就出来了。':'珈珈扒着底边。把她向上拽一拽。');
+   return;
+  }
   if(edge){
    const side=edge,rect=pet.getBoundingClientRect(),start=figure.getBoundingClientRect();
    snapEdge('');
@@ -364,10 +399,15 @@ function mountJiajia() {
   const offset = offsets[event.key];
   if (!offset && event.key !== 'Home') return;
   event.preventDefault();
+  if(edge==='bottom'&&event.key==='ArrowUp'&&!bottomPulled){
+   bottomPulled=true;pet.dataset.jiajiaResist='true';notice('珈珈还扒着边缘，再按一次向上。');return;
+  }
   if (offset) {
+   const wasBottom=edge==='bottom';
    snapEdge('');
    const rect = pet.getBoundingClientRect();
-   moveTo(rect.left + offset[0], rect.top + offset[1]);
+   const range=bounds();
+   moveTo(rect.left+offset[0],(wasBottom?range.top+range.yRange:rect.top)+offset[1]);
    save();
   } else resetPosition();
  });
@@ -426,7 +466,7 @@ function mountJiajia() {
  window.addEventListener('storage',event=>{if(event.key===playStore)drawDecoration()});
  document.addEventListener('jiajia:play-motion',event=>{
   const name=(event as CustomEvent<JiajiaAction>).detail;
-  if(!pet.hidden&&!drag&&Object.hasOwn(jiajiaMoves,name)){
+  if(!pet.hidden&&!drag&&edge!=='bottom'&&Object.hasOwn(jiajiaMoves,name)){
    if(edge){snapEdge('');place()}
    setPanel(false);drawDecoration();play(name);
   }

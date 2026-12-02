@@ -9,6 +9,6 @@ export function renderShell(siteName:string){
 }
 
 export function browserScript(){
- const files=['app','panels','manuals','resources','assistant-progress','screenshot-ocr','guide-ask','jiajia-play','actions','mascot'];
+ const files=['app','panels','manuals','resources','assistant-progress','screenshot-ocr','guide-ask','jiajia-landmarks','jiajia-play','jiajia-games','actions','mascot'];
  return stripTypeScriptTypes(files.map(name=>readFileSync(new URL('client/'+name+'.ts',root),'utf8')).join('\n'));
 }

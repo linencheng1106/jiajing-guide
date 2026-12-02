@@ -34,7 +34,10 @@ function openModal(html:string,label='详情',trigger=document.activeElement as 
 }
 const composingSearch=new WeakSet<EventTarget>();
 const compositionEnter=new WeakSet<EventTarget>();
-const searchEasterEggs=new Map([['林恩丞','大帅哥'],['黄骏瑜','帅哥']]);
+const searchEasterEggs=new Map([
+ ['林恩丞',{id:'lin',message:'大帅哥'}],
+ ['黄骏瑜',{id:'huang',message:'帅哥'}],
+]);
 document.addEventListener('compositionstart',e=>{
  const input=e.target as HTMLElement;
  if(input.matches('.searchForm input'))composingSearch.add(input);
@@ -115,10 +118,11 @@ document.addEventListener('submit',async ev=>{
  if(f.matches('.searchForm')){
   const input=f.elements.namedItem('q') as HTMLInputElement;
   if(composingSearch.has(input)||compositionEnter.has(input)){ev.preventDefault();return}
-  const message=searchEasterEggs.get(input.value.trim());
-  if(message){
+  const egg=searchEasterEggs.get(input.value.trim());
+  if(egg){
    ev.preventDefault();
-   openModal(`<p class="easterMessage">${h(message)}</p>`,'彩蛋',document.activeElement instanceof HTMLElement&&f.contains(document.activeElement)?document.activeElement:input);
+   const sticker=jiajiaFindSearchEgg(egg.id);
+   openModal(`<p class="easterMessage">${h(egg.message)}</p>${sticker?'<p role="status">两枚彩蛋都找到了！已解锁「双人彩蛋」贴纸。</p>':''}`,'彩蛋',document.activeElement instanceof HTMLElement&&f.contains(document.activeElement)?document.activeElement:input);
   }
   return;
  }

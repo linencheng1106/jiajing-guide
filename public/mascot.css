@@ -40,6 +40,21 @@
   0%, 57%, 100% { transform: translateX(var(--peek-away)); }
   70%, 83% { transform: translateX(var(--peek-near)); }
 }
+.jiajia-bottom-grip { display: none; }
+.jiajia-pet[data-jiajia-edge="bottom"] .jiajia-controls,
+.jiajia-pet[data-jiajia-edge="bottom"] .jiajia-sprite { display: none; }
+.jiajia-pet[data-jiajia-edge="bottom"] .jiajia-figure {
+  width: min(100%,126px); height: clamp(77px,18vh,114px);
+  margin: 0 auto; aspect-ratio: auto; overflow: hidden; outline-offset: -3px;
+}
+.jiajia-pet[data-jiajia-edge="bottom"] .jiajia-bottom-grip { display: block; position: absolute; inset: 0; pointer-events: none; }
+.jiajia-bottom-grip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.jiajia-bottom-grip img:nth-child(2), .jiajia-pet[data-jiajia-resist="true"] .jiajia-bottom-grip img:first-child { opacity: 0; }
+.jiajia-pet[data-jiajia-resist="true"] .jiajia-bottom-grip img:nth-child(2) { opacity: 1; }
+.jiajia-pet[data-jiajia-edge="bottom"].is-dragging .jiajia-bottom-grip { transform: translateY(var(--jiajia-pull,0)); }
+@media(prefers-reduced-motion:reduce) {
+ .jiajia-pet[data-jiajia-edge="bottom"].is-dragging .jiajia-bottom-grip { transform: none; }
+}
 .jiajia-scroll-decorations {
   position: absolute; inset: 54% 18% auto 24%; display: flex; gap: 4%; justify-content: center; align-items: center; pointer-events: none;
 }
@@ -161,6 +176,27 @@
 .jiajia-landmark-photo img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; transform: scale(2.45); }
 .jiajia-landmark-photo.has-hint img { transform: scale(1.43); }
 .jiajia-landmark-photo.is-revealed img { transform: none; object-fit: contain; }
+.jiajia-landmark-photo.is-detail img { transform: none; object-fit: contain; }
+.jiajia-quiz-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 9px 0; }
+.jiajia-quiz-mode [aria-pressed="true"] { color: #fff; background: #235243; border-color: #235243; }
+.jiajia-quiz-progress { color: #52675d; font-size: .82rem; }
+.jiajia-game-card { padding: 12px; background: #f3f6ee; border: 1px solid #dce7d9; border-radius: 12px; }
+.jiajia-game-card h3 { margin: 0 0 6px; }
+.jiajia-beat-hit { width: 100%; min-height: 70px; }
+.jiajia-walk-card { margin: 10px 0; overflow: hidden; border-radius: 10px; background: #fff; }
+.jiajia-walk-card img { display: block; width: 100%; max-height: 185px; object-fit: cover; }
+.jiajia-walk-card figcaption { display: grid; gap: 5px; padding: 9px; }
+.jiajia-memory-row, .jiajia-memory-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+.jiajia-memory-row { padding: 0; list-style: none; }
+.jiajia-memory-row li { display: grid; justify-items: center; padding: 3px 6px; background: #fff; border-radius: 8px; font-size: 1.2rem; }
+.jiajia-memory-row small { font-size: .73rem; }
+.jiajia-sticker-duo { color: #633154; background: #fad7ed; border-color: #cd92ba; border-radius: 50%; }
+.jiajia-sticker-master { color: #543818; background: #f6d683; border: 2px double #896129; border-radius: 50%; }
+.jiajia-sticker-scout { background: #caeadf; }
+.jiajia-sticker-archive { background: #f6e2ce; }
+.jiajia-sticker-quick { background: #ffe9a8; }
+.jiajia-sticker-rover { background: #cde7f3; }
+.jiajia-sticker-memory { background: #e4dbf5; }
 .jiajia-landmark figcaption { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 5px; }
 .jiajia-landmark figcaption span { color: #5a6c60; font-size: .8rem; }
 .jiajia-landmark figcaption a { text-decoration: underline; text-underline-offset: 2px; }

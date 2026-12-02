@@ -10,23 +10,20 @@ const jiajiaPapers=[
  {id:'compliment',kind:'卷轴夹页',text:'有句夸人的暗号。去问答框里说「珈珈你真厉害」，看看我的卷轴会举多高。'},
  {id:'hidden-author',kind:'隐藏纸条',text:'你居然翻完了作者的话。把这片银杏叶夹进卷轴吧，下次也带它来。'},
 ];
-const jiajiaLandmarks=[
- {id:'sakura',name:'樱园',src:'/assets/campus.webp',hint:'照片里是一片熟悉的绿色屋顶，春天常和樱花一起入镜。',
-  author:'Howchou',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',source:'https://commons.wikimedia.org/wiki/File:Wuhan_University_Sakura_Castle_2.jpg'},
- {id:'gate',name:'武汉大学校门',src:'/assets/jiajia-landmark-gate.webp',hint:'来到校园时，你可能会从这座刻有校名的入口经过。',
-  author:'Fumikas Sagisavas',license:'CC0 1.0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',source:'https://commons.wikimedia.org/wiki/File:Gate_of_the_Wuhan_University.jpg'},
- {id:'library',name:'老图书馆',src:'/assets/jiajia-landmark-library.webp',hint:'这栋建筑过去用来藏书。题目要猜的是老馆。',
-  author:'Howchou',license:'CC BY-SA 3.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/3.0/',source:'https://commons.wikimedia.org/wiki/File:Wuhan_University_Old_Library.jpg'},
- {id:'office',name:'行政楼',src:'/assets/jiajia-landmark-office.webp',hint:'它过去曾是工学院的建筑，现在的名称和校务行政有关。',
-  author:'Howchou',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',source:'https://commons.wikimedia.org/wiki/File:Wuhan_University_Administration_Building.jpg'},
-];
 const jiajiaStickers=[
  {id:'sakura',label:'樱花',symbol:'🌸',rule:'勾完新生清单的全部事项'},
  {id:'ginkgo',label:'银杏叶',symbol:'叶',rule:'找到藏在「作者的话」附近的纸条'},
  {id:'seal',label:'珞珈印章',symbol:'珞珈',rule:'猜对任意一道校园地标题'},
+ {id:'duo',label:'双人彩蛋',symbol:'双蛋',rule:'搜索「林恩丞」和「黄骏瑜」，找到两枚彩蛋'},
+ {id:'scout',label:'珞珈侦察员',symbol:'探',rule:'答对 8 道不同的普通地标题'},
+ {id:'master',label:'珞珈寻迹奖章',symbol:'寻迹',rule:'答对全部 15 道困难地标题'},
+ {id:'archive',label:'纸条收藏家',symbol:'笺',rule:'同时收藏 3 张不同的纸条'},
+ {id:'quick',label:'闪电默契',symbol:'⚡',rule:'默契拍手用时不超过 450 毫秒'},
+ {id:'rover',label:'校园漫游家',symbol:'游',rule:'保存 3 张不同的漫游卡'},
+ {id:'memory',label:'卷轴记忆',symbol:'忆',rule:'一次记对 5 个卷轴符号'},
 ];
 const playStore='jiajing.jiajia.play';
-type PlayState={drawn:string[],saved:string[],solved:string[],earned:string[],decoration:string[]};
+type PlayState={drawn:string[],saved:string[],solved:string[],solvedHard:string[],eggs:string[],walks:string[],earned:string[],decoration:string[],bestBeat:number|null};
 const playFocusSelector='.jiajia-play button:not([disabled]),.jiajia-play a[href]';
 
 function jiajiaPlayState():PlayState{
@@ -34,8 +31,10 @@ function jiajiaPlayState():PlayState{
  let old:any={};
  try{old=JSON.parse(localStorage.getItem(playStore)||'{}')||{}}catch{}
  const papers=jiajiaPapers.map(p=>p.id),stickers=jiajiaStickers.map(s=>s.id);
- const state={drawn:list(old.drawn,papers),saved:list(old.saved,papers),solved:list(old.solved,jiajiaLandmarks.map(r=>r.id)),
-  earned:list(old.earned,stickers),decoration:list(old.decoration,stickers)};
+ const state:PlayState={drawn:list(old.drawn,papers),saved:list(old.saved,papers),solved:list(old.solved,jiajiaLandmarks.map(r=>r.id)),
+  solvedHard:list(old.solvedHard,jiajiaHardQuestions.map(r=>r.id)),eggs:list(old.eggs,['lin','huang']),
+  walks:list(old.walks,jiajiaWalks.map(walk=>walk.id)),earned:list(old.earned,stickers),decoration:list(old.decoration,stickers),
+  bestBeat:Number.isFinite(old.bestBeat)&&old.bestBeat>0?old.bestBeat:null};
  if(state.drawn.includes('hidden-author')&&!state.earned.includes('ginkgo'))state.earned.push('ginkgo');
  if(state.solved.length&&!state.earned.includes('seal'))state.earned.push('seal');
  try{
@@ -43,7 +42,8 @@ function jiajiaPlayState():PlayState{
   const titles=siteChecklistTitles();
   if(titles.length&&Array.isArray(checked)&&titles.every(title=>checked.includes(title))&&!state.earned.includes('sakura'))state.earned.push('sakura');
  }catch{}
- state.decoration=state.decoration.filter(id=>state.earned.includes(id));
+ rewardJiajia(state);
+ state.decoration=state.decoration.filter(id=>state.earned.includes(id)).slice(0,4);
  return state;
 }
 function siteChecklistTitles():string[]{
@@ -53,6 +53,24 @@ function siteChecklistTitles():string[]{
 function persistJiajiaPlay(state:PlayState){
  try{localStorage.setItem(playStore,JSON.stringify(state));return true}
  catch{notice('当前浏览器无法保存珈珈的收藏。');return false}
+}
+function rewardJiajia(progress:PlayState){
+ const conditions:[string,boolean][]=[
+  ['duo',progress.eggs.length===2],['scout',progress.solved.length>=8],
+  ['master',jiajiaHardQuestions.every(question=>progress.solvedHard.includes(question.id))],
+  ['archive',progress.saved.length>=3],['quick',progress.bestBeat!==null&&progress.bestBeat<=450],
+  ['rover',progress.walks.length>=3],
+ ];
+ const added=conditions.filter(([id,earned])=>earned&&!progress.earned.includes(id)).map(([id])=>id);
+ progress.earned.push(...added);
+ return added;
+}
+function jiajiaFindSearchEgg(id:string){
+ const progress=jiajiaPlayState();
+ if(progress.eggs.includes(id))return false;
+ progress.eggs.push(id);
+ const added=rewardJiajia(progress);
+ return persistJiajiaPlay(progress)&&added.includes('duo');
 }
 function jiajiaDecoration(){
  const ids=jiajiaPlayState().decoration;
@@ -80,19 +98,28 @@ function jiajiaSecretReply(question:string){
 let playTab='papers';
 let currentPaper='';
 let quizIndex=-1;
-let quizOptions:number[]=[];
+let quizMode:'normal'|'hard'='normal';
+let quizOptions:string[]=[];
 let quizHint=false;
 let quizRevealed=false;
 let quizWrong=new Set<string>();
 let playNotice='';
 let decorationPreview=false;
 function nextJiajiaQuiz(){
- quizIndex=quizIndex<0?Math.floor(Math.random()*jiajiaLandmarks.length):(quizIndex+1)%jiajiaLandmarks.length;
- quizOptions=jiajiaLandmarks.map((_,i)=>i);
- for(let i=quizOptions.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));[quizOptions[i],quizOptions[j]]=[quizOptions[j],quizOptions[i]];
- }
+ const total=quizMode==='hard'?jiajiaHardQuestions.length:jiajiaLandmarks.length;
+ quizIndex=quizIndex<0?(quizMode==='hard'?Math.max(0,jiajiaHardQuestions.findIndex(q=>!jiajiaPlayState().solvedHard.includes(q.id))):Math.floor(Math.random()*total)):(quizIndex+1)%total;
+ const detail=quizMode==='hard'?jiajiaHardQuestions[quizIndex]:undefined;
+ const card=detail?.landmark||jiajiaLandmarks[quizIndex].id;
+ const distractors=detail?detail.distractors:shuffleJiajia(jiajiaLandmarks.filter(place=>place.id!==card).map(place=>place.id)).slice(0,3);
+ quizOptions=shuffleJiajia([card,...distractors]);
  quizHint=false;quizRevealed=false;quizWrong=new Set();
+}
+function shuffleJiajia<T>(items:T[]):T[]{
+ const arrangement=[...items];
+ for(let i=arrangement.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[arrangement[i],arrangement[j]]=[arrangement[j],arrangement[i]];
+ }
+ return arrangement;
 }
 function jiajiaPlayButton(act:string,label:string,id='',disabled=false){
  return `<button type="button" class="smallbtn" data-jiajia-play="${act}" data-play-id="${h(id)}"${disabled?' disabled':''}>${h(label)}</button>`;
@@ -106,22 +133,30 @@ function jiajiaPapersView(progress:PlayState){
   <details class="jiajia-paper-collection"><summary>我的收藏（${progress.saved.length}）</summary>
    ${progress.saved.length?`<ul>${progress.saved.map(id=>`<li>${render(jiajiaPapers.find(p=>p.id===id)!)}${jiajiaPlayButton('uncollect','取消收藏',id)}</li>`).join('')}</ul>`:'<p>收藏后，下次打开还能看。</p>'}</details>`;
 }
-function jiajiaQuizView(){
+function jiajiaQuizView(progress:PlayState){
  if(quizIndex<0)nextJiajiaQuiz();
- const card=jiajiaLandmarks[quizIndex];
- return `<p>猜猜这张照片拍的是武大的哪个地方。</p>
+ const hard=quizMode==='hard'?jiajiaHardQuestions[quizIndex]:undefined;
+ const card=hard?jiajiaLandmarks.find(item=>item.id===hard.landmark)!:jiajiaLandmarks[quizIndex];
+ const count=hard?progress.solvedHard.length:progress.solved.length;
+ const total=hard?jiajiaHardQuestions.length:jiajiaLandmarks.length;
+ const puzzle=hard&&!quizRevealed?'/assets/jiajia-'+hard.id+'.webp':card.src;
+ return `<div class="jiajia-quiz-mode" aria-label="地标难度">
+  <button type="button" class="smallbtn" data-jiajia-play="quiz-mode" data-play-id="normal" aria-pressed="${!hard}">普通 · ${jiajiaLandmarks.length} 题</button>
+  <button type="button" class="smallbtn" data-jiajia-play="quiz-mode" data-play-id="hard" aria-pressed="${!!hard}">困难 · ${jiajiaHardQuestions.length} 题</button>
+  <span class="jiajia-quiz-progress">已答对 ${count} / ${total}</span></div>
+  <p>${hard?'只给你看一个小角落。答对全部 15 题可获得珞珈寻迹奖章。':'猜猜这张照片拍的是武大的哪个地方。'}</p>
   <figure class="jiajia-landmark">
-   <div class="jiajia-landmark-photo ${quizRevealed?'is-revealed':quizHint?'has-hint':''}">
-    <img src="${card.src}" alt="${quizRevealed?h(card.name):'校园照片的局部'}"></div>
+   <div class="jiajia-landmark-photo ${quizRevealed?'is-revealed':hard?'is-detail':quizHint?'has-hint':''}">
+    <img src="${puzzle}" alt="${quizRevealed?h(card.name):hard?h(hard.detail):'校园照片的局部'}"></div>
    ${quizRevealed?`<figcaption><strong>${h(card.name)}</strong><span>${jiajiaPhotoCredit(card)}</span></figcaption>`:''}
   </figure>
-  ${quizHint&&!quizRevealed?`<p class="jiajia-hint">${h(card.hint)}</p>`:''}
+  ${quizHint&&!quizRevealed?`<p class="jiajia-hint">${h(hard?.hint||card.hint)}</p>`:''}
   ${quizRevealed?jiajiaPlayButton('next-quiz','再猜一题'):`<div class="jiajia-quiz-answers">
-   ${quizOptions.map(index=>jiajiaPlayButton('guess',jiajiaLandmarks[index].name,jiajiaLandmarks[index].id,quizWrong.has(jiajiaLandmarks[index].id))).join('')}</div>
+   ${quizOptions.map(id=>jiajiaPlayButton('guess',jiajiaLandmarks.find(place=>place.id===id)!.name,id,quizWrong.has(id))).join('')}</div>
    <div class="jiajia-play-actions">${jiajiaPlayButton('hint','给个提示','',quizHint)}${jiajiaPlayButton('reveal','看答案')}</div>`}`;
 }
 function jiajiaStickersView(progress:PlayState){
- return `<p>点亮贴纸后，选它贴进珈珈的卷轴。再点一次可以取下。</p>
+ return `<p>已解锁 ${progress.earned.length} / ${jiajiaStickers.length}。卷轴上最多同时贴 4 枚。</p>
   <ul class="jiajia-sticker-list">${jiajiaStickers.map(s=>{
    const earned=progress.earned.includes(s.id),selected=progress.decoration.includes(s.id);
    return `<li><span class="jiajia-sticker jiajia-sticker-${s.id}" aria-hidden="true">${s.symbol}</span>
@@ -137,9 +172,9 @@ function jiajiaStickersView(progress:PlayState){
 function jiajiaPlayView(){
  const progress=jiajiaPlayState();
  return `<div class="jiajia-play"><h2>珈珈的卷轴</h2>
-  <nav class="jiajia-play-tabs" aria-label="珈珈的小游戏">${[['papers','小纸条'],['quiz','猜地标'],['stickers','贴纸册']].map(([id,label])=>
+  <nav class="jiajia-play-tabs" aria-label="珈珈的小游戏">${[['papers','小纸条'],['quiz','猜地标'],['stickers','贴纸册'],['games','玩一会儿']].map(([id,label])=>
    `<button type="button" class="smallbtn" data-jiajia-play="tab" data-play-id="${id}" aria-pressed="${id===playTab}">${label}</button>`).join('')}</nav>
-  ${playTab==='quiz'?jiajiaQuizView():playTab==='stickers'?jiajiaStickersView(progress):jiajiaPapersView(progress)}
+  ${playTab==='quiz'?jiajiaQuizView(progress):playTab==='stickers'?jiajiaStickersView(progress):playTab==='games'?jiajiaGamesView(progress):jiajiaPapersView(progress)}
   <p class="jiajia-play-status" role="status">${h(playNotice)}</p></div>`;
 }
 function repaintJiajiaPlay(act:string,id:string){
@@ -171,8 +206,11 @@ document.addEventListener('click',event=>{
   openModal(jiajiaPlayView(),'珈珈的卷轴',trigger);return;
  }
  if(act==='tab'){
-  if(!['papers','quiz','stickers'].includes(id))return;
+  if(!['papers','quiz','stickers','games'].includes(id))return;
+  if(playTab==='games'&&id!=='games')cancelJiajiaBeat();
   playTab=id;
+ }else if(act==='quiz-mode'&&(id==='normal'||id==='hard')){
+  if(quizMode!==id){quizMode=id;quizIndex=-1;nextJiajiaQuiz()}
  }else if(act==='draw'){
   const deck=jiajiaPapers.filter(p=>p.id!=='hidden-author');
   const unread=deck.filter(p=>!progress.drawn.includes(p.id));
@@ -180,24 +218,32 @@ document.addEventListener('click',event=>{
   currentPaper=choices[Math.floor(Math.random()*choices.length)].id;
   if(!progress.drawn.includes(currentPaper)){progress.drawn.push(currentPaper);persistJiajiaPlay(progress)}
  }else if(act==='collect'&&progress.drawn.includes(id)&&!progress.saved.includes(id)){
-  progress.saved.push(id);if(persistJiajiaPlay(progress))playNotice='已收藏这张纸条。';
+  progress.saved.push(id);const earned=rewardJiajia(progress);if(persistJiajiaPlay(progress))playNotice=earned.includes('archive')?'已收藏，解锁纸条收藏家贴纸。':'已收藏这张纸条。';
  }else if(act==='uncollect'){
   progress.saved=progress.saved.filter(saved=>saved!==id);if(persistJiajiaPlay(progress))playNotice='已从收藏移除。';
  }else if(act==='next-quiz')nextJiajiaQuiz();
  else if(act==='hint')quizHint=true;
  else if(act==='reveal'){quizRevealed=true;playNotice='答案揭晓。'}
- else if(act==='guess'&&!quizRevealed&&jiajiaLandmarks.some(card=>card.id===id)){
-  if(id===jiajiaLandmarks[quizIndex].id){
+ else if(act==='guess'&&!quizRevealed&&quizOptions.includes(id)){
+  const hard=quizMode==='hard'?jiajiaHardQuestions[quizIndex]:undefined;
+  if(id===(hard?.landmark||jiajiaLandmarks[quizIndex].id)){
    quizRevealed=true;playNotice='猜对啦！';
-   if(!progress.solved.includes(id))progress.solved.push(id);
+   if(hard){if(!progress.solvedHard.includes(hard.id))progress.solvedHard.push(hard.id)}
+   else if(!progress.solved.includes(id))progress.solved.push(id);
    if(!progress.earned.includes('seal')){progress.earned.push('seal');playNotice='猜对啦！解锁珞珈印章。'}
+   const added=rewardJiajia(progress);
+   if(added.includes('scout'))playNotice='答对了 8 道普通题，解锁珞珈侦察员贴纸。';
+   if(added.includes('master')){playNotice='困难题 15 / 15！珞珈寻迹奖章已放进贴纸册。';jiajiaPlayMotion('proud')}
    persistJiajiaPlay(progress);
   }else{quizWrong.add(id);playNotice='还差一点，再看看照片或要个提示。'}
  }else if(act==='decorate'&&progress.earned.includes(id)){
+  if(!progress.decoration.includes(id)&&progress.decoration.length>=4){playNotice='卷轴贴满了。先取下一枚，再换喜欢的贴纸。';repaintJiajiaPlay(act,id);return}
   progress.decoration=progress.decoration.includes(id)?progress.decoration.filter(s=>s!==id):[...progress.decoration,id];
   if(persistJiajiaPlay(progress)){decorationPreview=true;document.dispatchEvent(new Event('jiajia:decoration'))}
  }else if(act==='preview-scroll'){
   decorationPreview=true;jiajiaPlayMotion('scroll');
+ }else if(act?.startsWith('game-')){
+  if(!handleJiajiaGame(act,id,progress))return;
  }
  repaintJiajiaPlay(act||'',id);
 });
