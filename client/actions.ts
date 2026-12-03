@@ -97,13 +97,14 @@ async function ask(q:string){
   main.querySelector<HTMLElement>('.assistant-thread > .bubble:last-child')?.focus();
   return;
  }
- const previous=chat.filter((m,i)=>m.role==='user'&&['clarify','model','search','limit','step'].includes(chat[i+1]?.mode)).slice(-3).map(m=>m.text.replace(/\s+/g,' ').slice(0,200)).join('\n');
+ const previous=chat.filter((m,i)=>m.role==='user'&&['clarify','model','search','limit','step','conversation','message'].includes(chat[i+1]?.mode)).slice(-6).map(m=>m.text.replace(/\s+/g,' ').slice(0,250)).join('\n');
+ const dialogue=chat.slice(-8).map(m=>({role:m.role,text:(m.text||m.message||(m.items||[]).map((item:any)=>item.text).join('\n')).slice(0,300)}));
  chat.push({role:'user',text:q});busy=true;askCtrl=new AbortController();show(assistant());
  main.dispatchEvent(new CustomEvent('jiajia:assistant-state',{detail:'reading'}));
  const pending=main.querySelector<HTMLElement>('[data-assistant-pending]');
  pending?.focus();
  try{
-  const result=await api('ask',{question:q,previous,journey:activeAssistantJourney},askCtrl.signal);
+  const result=await api('ask',{question:q,previous,dialogue,journey:activeAssistantJourney},askCtrl.signal);
   if(typeof result.journey==='string')activeAssistantJourney=result.journey;
   chat.push({role:'assistant',...result});
  }

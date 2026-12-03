@@ -52,15 +52,15 @@ function assistantMessage(m:any){
  }).join('');
  const related=(m.links||[]).map((x:any)=>`<a class="answerref" href="${h(link(x))}${x.anchor?'#'+enc(x.anchor):''}">${h(x.title)}</a>`).join('');
  return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>
-  ${m.task?assistantStepCard(m.task):''}
-  ${sources||related?`<div class="chat-references"><strong>相关指南</strong>${sources}${related}</div>`:''}
+  ${m.task?(m.task.id?.startsWith('award:')?`<details class="assistant-task-details"><summary>查看申请步骤与通知对照</summary>${assistantStepCard(m.task)}</details>`:assistantStepCard(m.task)):''}
+  ${sources||related?(m.message&&m.mode==='model'?`<details class="assistant-evidence"><summary>查看回答依据</summary><div class="chat-references">${sources}${related}</div></details>`:`<div class="chat-references"><strong>相关指南</strong>${sources}${related}</div>`):''}
   ${m.retry?`<div class="actions"><button type="button" class="smallbtn" data-act="draft-ask" data-q="${h(m.retry)}">保留问题，再试一次</button><a class="smallbtn" href="/search?q=${enc(m.retry)}">搜索图文指南</a></div>`:''}
   ${m.choices?.length?`<div class="chips chat-followups">${m.choices.map((x:string)=>`<button type="button" class="filter" data-act="ask" data-q="${h(x)}">${h(x)}</button>`).join('')}</div>`:''}</div>`;
 }
 function assistant(){
  const initial=(params().get('q')||'').slice(0,450),last=chat.filter(m=>m.role==='user').at(-1)?.text||initial;
  const activity=assistantActivity();
- const activityLabels={idle:'等你提问',reading:'正在翻阅指南',clarify:'等你补充信息',found:'找到了对应指引',limited:'需要进一步核对'};
+ const activityLabels={idle:'等你提问',reading:'正在想怎么帮你',chatting:'我在听呢',clarify:'等你补充信息',found:'已经整理好了',limited:'需要进一步核对'};
  const starters=[
   ['file','学信网认证卡住了','珈珈，港澳台学生在学信网认证失败，应该先核对什么？'],
   ['card','页面说证件不支持','珈珈，学信网提示证件类型不支持，我可以怎么核对？'],
@@ -71,8 +71,8 @@ function assistant(){
   <section class="assistant-welcome" aria-labelledby="jiajia-welcome-title">
    <div><span class="assistant-kicker">${icon('spark')} 珈境指南</span>
     <h1 id="jiajia-welcome-title">珈珈<span class="assistant-title-role"> · AI 助手</span></h1>
-    <p>你好，我是珈珈。学信网、奖学金、校园卡……告诉我你卡在哪一步，我陪你翻翻指南。</p>
-    <div class="assistant-status"><span class="assistant-mode">${state.modelReady?'结合站内指南回答':'当前使用站内资料检索'}</span>
+    <p>你好，我是珈珈。办事卡住了，我陪你找下一步；想聊聊学习和校园日常，也可以来找我。</p>
+    <div class="assistant-status"><span class="assistant-mode">${state.modelReady?'办事有依据，日常也能聊':'当前使用站内资料检索'}</span>
      <span class="assistant-activity" data-activity="${activity}" role="status">${activityLabels[activity]}</span></div>
    </div><div class="assistant-character" id="jiajia-inline-slot"></div>
   </section>

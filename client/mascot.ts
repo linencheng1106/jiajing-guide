@@ -488,7 +488,7 @@ function mountJiajia() {
   });
   main.addEventListener('jiajia:assistant-state', event => {
    assistantSignal=(event as CustomEvent<string>).detail;
-   const responseMove:Partial<Record<string,JiajiaAction>>={reading:'read',clarify:'tilt',found:'scroll',limited:'blink'};
+   const responseMove:Partial<Record<string,JiajiaAction>>={reading:'read',chatting:'wave',clarify:'tilt',found:'scroll',limited:'blink'};
    const next=responseMove[assistantSignal];
    if(!pet.hidden&&panel.hidden&&!drag&&next)play(next);
    else if(assistantSignal==='idle'){stop();schedule()}

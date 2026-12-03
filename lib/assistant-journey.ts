@@ -50,7 +50,7 @@ export function assistantJourney(question:string, incoming:unknown, previous:str
  return '';
 }
 
-export function journeyAnswer(journey:string,question:string, all:Entry[]){
+export function journeyAnswer(journey:string,question:string, all:Entry[],previous=''){
  const q=assistantText(question);
  const find=(slug:string)=>all.find(e=>e.slug===slug);
  const entryLink=(e:Entry)=>({slug:e.slug,kind:e.kind,title:e.title});
@@ -89,17 +89,21 @@ export function journeyAnswer(journey:string,question:string, all:Entry[]){
  const [,track,level]=journey.split(':');
  const hkmo=find('scholarship-hkmo'),tw=find('scholarship-tw');
  const awards=[hkmo,tw].filter((e):e is Entry=>Boolean(e));
- if(track==='choose'&&awards.length)return {mode:'clarify',message:'你想查港澳及华侨学生奖学金，还是台湾学生奖学金？',choices:awards.map(e=>e.title),links:awards.map(entryLink)};
+ if(track==='choose'&&awards.length)return {mode:'clarify',message:'可以，我们一起看看申请机会。你问的是港澳及华侨学生奖学金，还是台湾学生奖学金？',choices:awards.map(e=>e.title),links:awards.map(entryLink)};
  const e=track==='hkmo'?hkmo:tw;
  if(!e)return;
- if(level==='choose')return {mode:'clarify',message:'你是本科生还是研究生？两个层次需要分别查通知。',choices:['本科生','研究生'],links:[entryLink(e)]};
+ if(level==='choose')return {mode:'clarify',message:'好，就看'+e.title+'。再确认一下：你是本科生还是研究生？这会影响适用的申请条件。',choices:['本科生','研究生'],links:[entryLink(e)]};
  const example=level==='ug'?find('aid-handbook'):undefined;
  const help=find(level==='ug'?'office-undergrad':'office-gat');
  const comparison=scholarshipComparison(level);
+ const concern=assistantText(previous+' '+question);
+ const gpa=/(?:绩点|gpa)(\d(?:\.\d{1,2})?)/i.exec(concern)?.[1];
+ const eligibility=/绩点|gpa|挂科|能申请|可以申请|有机会|能拿|能获/.test(concern);
  const requiresConfirmation=/截止|日期|哪天|现在能/.test(q)&&!comparison.current.length;
  return {mode:'step',requiresConfirmation,message:requiresConfirmation
   ?'现有资料是往期通知，我还不能确认你所在单位本轮的截止日。请先查当期通知或问培养单位。'
-  :'先找你所在学院或培养单位的本学年通知，再核对所需表格、资格和校内截止日。',
+  :eligibility?(gpa?'绩点 '+gpa+' 先别让你打退堂鼓。':'先别急着否定自己。')+'申请资格和最后能否获奖是两回事，仅凭绩点还不能下结论。如果本轮要求课程合格，你还要核对身份、年级等其他申请条件；通过资格审核后，再按对应测评看成绩和适用的科研、竞赛等表现。可以先把成绩单和已有经历整理起来，珈珈也希望你争取到这份奖励！'
+  :'好，我们就看'+e.title+'的'+(level==='ug'?'本科生':'研究生')+'申请。先核对本轮资格，再准备成绩单和要求的证明材料；能申请与最后获奖是两回事。我把步骤和通知对照放在下面，需要时再展开看。',
   task:{id:journey,topic:'港澳台专项奖学金',title:e.title+' · '+(level==='ug'?'本科生':'研究生'),
    slug:e.slug,anchor:level==='ug'?'undergraduate':'graduate',
    condition:'适用于查找相关申报入口。本期资格、名额、材料和截止日以所在单位当期通知为准。',

@@ -57,6 +57,7 @@ function assistantActivity(){
  if(busy)return 'reading';
  const reply=chat.at(-1);
  if(!reply)return 'idle';
+ if(reply.mode==='conversation')return 'chatting';
  if(reply.mode==='clarify')return 'clarify';
  if(reply.requiresConfirmation)return 'limited';
  if(reply.mode==='step'||reply.mode==='model')return 'found';
