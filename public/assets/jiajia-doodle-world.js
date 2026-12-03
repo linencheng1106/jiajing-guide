@@ -1,4 +1,5 @@
-export const rules=Object.freeze({width:360,height:600,step:1/120,gravity:900,jump:470,speed:190,acceleration:1000,drag:1150,start:552,firstGoal:400,highGoal:1200});
+import {advanceCombat,touchEnemies} from './jiajia-doodle-combat.js';
+export const rules=Object.freeze({width:360,height:540,step:1/120,gravity:1700,jump:850,speed:300,acceleration:2600,drag:2400,start:492,firstGoal:400,highGoal:1200});
 export const tools={
  rocket:{name:'卷轴火箭背包',symbol:'火',help:'快速升空 3 秒，飞行中有保护'},
  rotor:{name:'发簪竹蜻蜓',symbol:'旋',help:'缓缓飞行 4 秒，可左右移动'},
@@ -19,24 +20,37 @@ function random(run){let t=run.seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+M
 export function platformX(platform,time){return wrap(platform.x+(platform.kind==='moving'?Math.sin(time*1.3+platform.id)*platform.range:0))}
 export function platformAlive(platform,time){return !platform.broken&&!(platform.kind==='fade'&&platform.touched!==null&&time-platform.touched>1.1)}
 export function makeRun(seed=Date.now()){
- const run={seed:seed>>>0,originalSeed:seed>>>0,time:0,phase:'playing',player:{x:180,y:rules.start-36,w:26,h:36,vx:0,vy:-rules.jump},camera:0,highest:0,platforms:[],items:[],enemies:[],events:[],row:0,lastX:180,lastY:rules.start,combo:0,brushSaves:0,landings:0,poseUntil:0,invincible:0,flight:null,umbrella:false,shield:false,rescue:false,brush:false,shoes:0,bookmark:0,redUntil:0};
- run.platforms.push({id:0,x:180,y:rules.start,w:160,kind:'normal',main:true,range:0,touched:null,broken:false});
+ const run={seed:seed>>>0,originalSeed:seed>>>0,time:0,phase:'playing',player:{x:180,y:rules.start-24,w:19,h:24,vx:0,vy:-rules.jump},camera:0,highest:0,platforms:[],items:[],enemies:[],bullets:[],impacts:[],kills:0,nextShot:0,nextItem:900,nextFlight:1800,events:[],row:0,lastX:180,lastY:rules.start,combo:0,brushSaves:0,landings:0,poseUntil:0,invincible:0,flight:null,umbrella:false,shield:false,rescue:false,brush:false,shoes:0,bookmark:0,redUntil:0};
+ run.platforms.push({id:0,x:180,y:rules.start,w:100,kind:'normal',main:true,range:0,touched:null,broken:false});
  generate(run,-700);return run;
 }
 export function generate(run,top){
  while(run.lastY>top){
   run.row++;
-  const difficulty=Math.min(1,Math.max(0,(-run.lastY-1800)/6000));
-  run.lastY-=64+random(run)*(12+difficulty*8);
-  run.lastX=wrap(run.lastX+(random(run)-.5)*(92+difficulty*26));
-  const main={id:run.row*3,x:run.lastX,y:run.lastY,w:92-difficulty*22,kind:'normal',main:true,range:0,touched:null,broken:false};
+  const altitude=rules.start-run.lastY;
+  const difficulty=Math.min(1,altitude/6000);
+  run.lastY-=88+random(run)*(24+difficulty*16);
+  const sign=random(run)>.5?1:-1;
+  run.lastX=wrap(run.lastX+sign*(82+random(run)*(30+difficulty*35)));
+  const kind=run.row>6&&random(run)<.27?'moving':run.row>12&&random(run)<.12?'fade':'normal';
+  const main={id:run.row*3,x:run.lastX,y:run.lastY,w:62-difficulty*15,kind,main:true,range:kind==='moving'?16:0,touched:null,broken:false};
   run.platforms.push(main);
-  if(run.row>7){
-   const kinds=['moving','fragile','spring','fade'];
-   run.platforms.push({id:main.id+1,x:wrap(main.x+(random(run)>.5?125:-125)),y:main.y+20,w:64,kind:kinds[(run.row-8)%4],main:false,range:22,touched:null,broken:false});
+  if(random(run)<(difficulty>.6?.32:.55)){
+   const kinds=['normal','fragile','fragile','spring','fade'];
+   run.platforms.push({id:main.id+1,x:wrap(main.x+145),y:main.y+40,w:48,kind:kinds[Math.floor(random(run)*kinds.length)],main:false,range:0,touched:null,broken:false});
   }
-  if(run.row>=5&&run.row%3===2){const type=order[((run.row-5)/3)%order.length];run.items.push({id:main.id,type,x:main.x,y:main.y-28,platform:main.id})}
-  if(run.row>30&&run.row%6===0)run.enemies.push({id:main.id,x:wrap(main.x+150),y:main.y-27,r:12,phase:random(run)*6.28});
+  const itemAltitude=rules.start-main.y;
+  if(itemAltitude>=run.nextItem){
+   const pool=['shield','umbrella','shoes','brush','redpen','bookmark','umbrella','shoes','brush','rescue'];
+   if(itemAltitude>run.nextFlight&&random(run)<.18){pool.push('rotor','rocket','plane');run.nextFlight=itemAltitude+2200}
+   const type=pool[Math.floor(random(run)*pool.length)];
+   run.items.push({id:main.id,type,x:main.x,y:main.y-25,platform:main.id});
+   run.nextItem=itemAltitude+900+random(run)*1100;
+  }
+  if(run.row>=7&&run.row%3===1){
+   const kind=run.row<15?'paper':['paper','ghost','ink'][Math.floor(random(run)*3)];
+   run.enemies.push({id:main.id,kind,hp:kind==='ink'?3:kind==='ghost'?2:1,x:80+random(run)*200,y:main.y-48,r:kind==='ink'?17:13,phase:random(run)*6.28});
+  }
  }
 }
 function emit(run,type,text=''){run.events.push({type,text})}
@@ -45,15 +59,15 @@ function safePlatform(run,x,y,w=100,kind='normal'){
  run.platforms.push(p);return p;
 }
 function bridge(run){
- // End boosts with stable, normally reachable stepping stones beneath the player.
- const p=run.player;
- safePlatform(run,p.x,p.y+p.h+30,118);
- safePlatform(run,p.x,p.y+p.h-40,96);
+ const p=run.player,feet=p.y+p.h;
+ const exists=run.platforms.some(b=>b.kind!=='fragile'&&platformAlive(b,run.time)&&b.y>feet&&b.y<feet+130&&Math.abs(distance(b.x,p.x))<b.w/2+45);
+ if(!exists)safePlatform(run,p.x,feet+55,66);
 }
 export function collect(run,type){
  if(!tools[type])return;
  const p=run.player;
  if(['rocket','rotor','plane'].includes(type)){
+  run.nextFlight=Math.max(run.nextFlight,rules.start-p.y+2200);
   run.flight={type,left:type==='rotor'?4:3,total:type==='rotor'?4:3,safe:false};
   run.umbrella=false;p.vy=type==='rocket'?-550:type==='rotor'?-250:-340;
  }else if(type==='umbrella')run.umbrella=true;
@@ -72,7 +86,7 @@ export function collect(run,type){
 export function canLandBelow(run){
  const p=run.player,feet=p.y+p.h;
  return run.platforms.some(b=>{
-  if(!platformAlive(b,run.time)||b.y<feet||b.y>run.camera+rules.height-8)return false;
+  if(b.kind==='fragile'||!platformAlive(b,run.time)||b.y<feet||b.y>run.camera+rules.height-8)return false;
   const t=(-p.vy+Math.sqrt(p.vy*p.vy+2*rules.gravity*(b.y-feet)))/rules.gravity;
   return Math.abs(distance(platformX(b,run.time+t),p.x))<=b.w/2+p.w/2+Math.max(0,rules.speed*t-20);
  });
@@ -110,9 +124,8 @@ export function step(run,direction=0,skill=false,dt=rules.step){
   const flight=run.flight;flight.left-=dt;
   const velocity=flight.type==='rocket'?-550:flight.type==='rotor'?-250:-340;
   p.vy=velocity;
-  if(flight.left<.4&&!flight.safe){bridge(run);flight.safe=true}
   if(flight.left<=0){bridge(run);run.flight=null;p.vy=-120;run.invincible=Math.max(run.invincible,.9);emit(run,'flight-end','纸翼收好，留意脚下的落点。')}
- }else p.vy=Math.min(run.umbrella?95:680,p.vy+rules.gravity*dt);
+ }else p.vy=Math.min(run.umbrella?150:1100,p.vy+rules.gravity*dt);
  p.x=wrap(p.x+p.vx*dt);p.y+=p.vy*dt;
  if(!run.flight&&p.vy>0){
   // Interpolate crossing time so a side entry after passing the top cannot bounce.
@@ -121,12 +134,12 @@ export function step(run,direction=0,skill=false,dt=rules.step){
    const fraction=(b.y-oldFeet)/(p.y+p.h-oldFeet||1);
    const crossX=wrap(oldX+distance(p.x,oldX)*fraction);
    if(Math.abs(distance(crossX,platformX(b,run.time)))>b.w/2+p.w/2-3)continue;
+   if(b.kind==='fragile'){b.broken=true;emit(run,'crack','裂纸撑不住，找下一块！');continue}
    p.y=b.y-p.h;
    const spring=b.kind==='spring';
    const shoe=!spring&&b.kind==='normal'&&run.shoes>0;
    p.vy=-rules.jump*(spring?1.5:shoe?1.22:1);
    if(shoe)run.shoes--;
-   if(b.kind==='fragile')b.broken=true;
    if(b.kind==='fade'&&b.touched===null)b.touched=run.time;
    run.umbrella=false;run.landings++;run.combo++;run.poseUntil=run.time+.12;
    const edge=Math.abs(distance(p.x,platformX(b,run.time)))>b.w/2-8;
@@ -140,13 +153,9 @@ export function step(run,direction=0,skill=false,dt=rules.step){
   const x=b?platformX(b,run.time):item.x;
   if(Math.abs(distance(p.x,x))<p.w/2+10&&Math.abs(p.y+p.h/2-item.y)<p.h/2+10){item.taken=true;collect(run,item.type)}
  }
- for(const e of run.enemies){
-  const x=wrap(e.x+Math.sin(run.time*1.1+e.phase)*28);
-  if(Math.abs(distance(p.x,x))<p.w/2+e.r-5&&Math.abs(p.y+p.h/2-e.y)<p.h/2+e.r-5&&!run.invincible&&!run.flight){
-   if(run.shield){run.shield=false;run.invincible=1.4;emit(run,'shield','银杏叶替你挡了一下。')}
-   else{run.phase='dead';emit(run,'hurt','纸团来得有点突然，再跳一次！');return}
-  }
- }
+ advanceCombat(run,dt);
+ touchEnemies(run,oldFeet,distance);
+ if(run.phase==='dead')return;
  run.highest=Math.max(run.highest,Math.floor((rules.start-p.y-p.h)/4));
  run.camera=Math.min(run.camera,p.y-rules.height*.4);
  generate(run,run.camera-700);
