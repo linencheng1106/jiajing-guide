@@ -47,11 +47,11 @@ function assistantMessage(m:any){
  const sources=(m.items||[]).map((x:any)=>{
   const [slug,anchor]=String(x.source||'').split('#');
   const entry=docs.find(e=>e.slug===slug);
-  return `<div class="chat-source"><p>${h(x.text)}</p>${entry?`<a class="answerref" href="${h(link(entry))}${anchor?'#'+enc(anchor):''}">${h(x.title)}</a>`:''}`+
+  return `<div class="chat-source"><p>${h(x.text)}</p>${x.excerpt?`<details><summary>对照站内资料摘录</summary><blockquote>${h(x.excerpt)}</blockquote></details>`:''}${entry?`<a class="answerref" href="${h(link(entry))}${anchor?'#'+enc(anchor):''}">${h(x.title)}</a>`:''}`+
    `<span class="chat-source-meta">${h([x.verified,x.audience].filter(Boolean).join(' · '))}</span></div>`;
  }).join('');
  const related=(m.links||[]).map((x:any)=>`<a class="answerref" href="${h(link(x))}${x.anchor?'#'+enc(x.anchor):''}">${h(x.title)}</a>`).join('');
- return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>
+ return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>${m.languageNote?`<small class="sub">${h(m.languageNote)}</small>`:''}
   ${m.task?(m.task.id?.startsWith('award:')?`<details class="assistant-task-details"><summary>查看申请步骤与通知对照</summary>${assistantStepCard(m.task)}</details>`:assistantStepCard(m.task)):''}
   ${sources||related?(m.message&&m.mode==='model'?`<details class="assistant-evidence"><summary>查看回答依据</summary><div class="chat-references">${sources}${related}</div></details>`:`<div class="chat-references"><strong>相关指南</strong>${sources}${related}</div>`):''}
   ${m.retry?`<div class="actions"><button type="button" class="smallbtn" data-act="draft-ask" data-q="${h(m.retry)}">保留问题，再试一次</button><a class="smallbtn" href="/search?q=${enc(m.retry)}">搜索图文指南</a></div>`:''}
@@ -70,12 +70,15 @@ function assistant(){
   <div class="bread"><a href="/">首页</a> / 珈珈 · AI 助手</div>
   <section class="assistant-welcome" aria-labelledby="jiajia-welcome-title">
    <div><span class="assistant-kicker">${icon('spark')} 珈境指南</span>
-    <h1 id="jiajia-welcome-title">珈珈<span class="assistant-title-role"> · AI 助手</span></h1>
-    <p>你好，我是珈珈。办事卡住了，我陪你找下一步；想聊聊学习和校园日常，也可以来找我。</p>
+    <h1 id="jiajia-welcome-title">珈珈<span class="assistant-title-role"> · 陪你办</span></h1>
+    <p>${myLanguage.tone==='cantonese'?'唔使急，你而家卡喺邊一步？我陪你睇下。':'事情办到一半，不用下次从头讲。你说情况，我陪你找下一步。'}</p>
     <div class="assistant-status"><span class="assistant-mode">${state.modelReady?'办事有依据，日常也能聊':'当前使用站内资料检索'}</span>
      <span class="assistant-activity" data-activity="${activity}" role="status">${activityLabels[activity]}</span></div>
    </div><div class="assistant-character" id="jiajia-inline-slot"></div>
   </section>
+  ${companionPreferences()}
+  <div class="companion-mobile-tabs" aria-label="切换陪办视图"><button class="smallbtn" data-companion="view-chat" aria-pressed="${companionView==='chat'}">${companionLabel('对话')}</button><button class="smallbtn" data-companion="view-task" aria-pressed="${companionView==='task'}">${companionLabel('任务单')}</button></div>
+  <div class="companion-layout" data-view="${companionView}">
   <section class="assistant-chat" aria-label="和珈珈对话">
    <div class="assistant-chat-head"><h2>和珈珈聊聊</h2>
    ${chat.length&&!busy?'<button type="button" class="smallbtn" data-act="clear-chat">换个话题</button>':''}</div>
@@ -92,10 +95,10 @@ function assistant(){
    </form>
    <div class="assistant-more"><a href="/search">站内搜索</a><a href="${last?'/community/new?topic='+enc(last.slice(0,100)):'/community'}">${last?'编辑后向同学提问':'去学生互助'}</a></div>
    <details id="assistant-ledger" class="assistant-ledger" ${assistantProgress().length&&!chat.length?'open':''}>${assistantLedgerContents()}</details>
-  </section></div>`);
+  </section>${companionTaskPane()}</div></div>`);
 }
-function feedback(){return wrap(head('指南投稿、纠错与举报','编辑会核对来源后处理。适合分享公开办理入口、补充步骤或说明已经变化的内容。')+`<form id="feedback-form" class="box narrow"><label class="field">相关条目或事项<input name="target" value="${h(params().get('target')||'指南投稿')}" required maxlength="120"></label><label class="field">具体说明与公开来源<textarea name="note" required minlength="2" maxlength="1000"></textarea></label><button class="button">提交给编辑</button></form>`)}
-function about(){return wrap(head('关于本站')+`<article class="paper narrow rules">${authorSection()}<section id="privacy"><h2>隐私与使用说明</h2><p>本站由学生团队整理校园办事资料。当前指南会标明来源、适用对象和复核情况。当期资格、期限和具体材料请核对原通知。</p><h2>账号和公开内容</h2><p>用户名、邮箱或手机号用于登录。本站保存登录名的带密钥摘要、密码的加盐哈希、昵称与有效期内的会话。提问和回答公开展示昵称、内容与日期，作者可在个人中心编辑或撤下内容。</p><p>请只分享可公开的经验。涉及他人隐私或错误信息，可使用条目上的举报或纠错入口。新生清单存在当前浏览器；登录前的合规草稿保留在本次浏览器会话，最长半小时。</p><h2>AI 与数据使用</h2><p>配置外部模型后，提问及必要的上文与检索到的公开资料会发送给配置的模型服务。对话保留在当前页面内存。请避免输入身份证明、验证码和其他个人资料。</p></section><h2 id="photo-credit">校园影像</h2><p>樱园照片 © <a class="inlink" href="https://commons.wikimedia.org/wiki/File:Wuhan_University_Sakura_Castle_2.jpg">Howchou</a>，使用 <a class="inlink" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可，已缩放并调色。教程流程示意由项目绘制。</p>${jiajiaLandmarkCredits()}<a class="inlink" href="/feedback">提交反馈</a></article>`)}
+function feedback(){return wrap(head('指南投稿、纠错与举报','编辑会核对来源后处理。适合分享公开办理入口、补充步骤或说明已经变化的内容。')+`<form id="feedback-form" class="box narrow"><label class="field">相关条目或事项<input name="target" value="${h(params().get('target')||'指南投稿')}" required maxlength="120"></label><label class="field">具体说明与公开来源<textarea name="note" required minlength="2" maxlength="1000">${h((params().get('note')||'').slice(0,1000))}</textarea></label><button class="button">提交给编辑</button></form>`)}
+function about(){return wrap(head('关于本站')+`<article class="paper narrow rules">${authorSection()}<section id="privacy"><h2>隐私与使用说明</h2><p>本站由学生团队整理校园办事资料。当前指南会标明来源、适用对象和复核情况。当期资格、期限和具体材料请核对原通知。</p><h2>账号和公开内容</h2><p>用户名、邮箱或手机号用于登录。本站保存登录名的带密钥摘要、密码的加盐哈希、昵称与有效期内的会话。提问和回答公开展示昵称、内容与日期，作者可在个人中心编辑或撤下内容。</p><p>请只分享可公开的经验。涉及他人隐私或错误信息，可使用条目上的举报或纠错入口。新生清单存在当前浏览器；登录前的合规草稿保留在本次浏览器会话，最长半小时。</p><h2>AI 与数据使用</h2><p>配置外部模型后，提问及必要的上文与检索到的公开资料会发送给配置的模型服务。对话保留在当前页面内存。你主动保存的办理任务、备注和偏好保留在当前浏览器，可以在陪办台清除；不在设备之间同步。截图只在本机裁剪和识别，确认后的文字才用于提问，原截图不上传。请避免输入身份证明、验证码和其他个人资料。</p></section><h2 id="photo-credit">校园影像</h2><p>樱园照片 © <a class="inlink" href="https://commons.wikimedia.org/wiki/File:Wuhan_University_Sakura_Castle_2.jpg">Howchou</a>，使用 <a class="inlink" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可，已缩放并调色。教程流程示意由项目绘制。</p>${jiajiaLandmarkCredits()}<a class="inlink" href="/feedback">提交反馈</a></article>`)}
 function admin(){
  if(!state.user?.admin)return wrap(head('编辑后台')+empty('本页面需要具备编辑权限的已验证账号。'));
  return wrap(head('编辑后台','更新来源、发布状态、审核反馈和社区内容。')+`<div class="stack"><details class="box" open><summary>资料维护</summary><label class="field">选择条目<select id="admin-slug"><option value="">新增条目</option>${adminData.entries.map((d:Entry)=>`<option value="${h(d.slug)}">${h(d.title)}</option>`).join('')}</select></label><form id="entry-form"><label class="field">结构化内容 JSON<textarea name="entry" rows="14" required></textarea></label><label><input type="checkbox" name="published"> 公开发布</label><button class="smallbtn">保存</button></form></details><section class="box"><h2>投稿、举报与纠错</h2>${adminData.feedback.filter((x:any)=>!x.closed).map((x:any)=>`<p>${h(x.target)} · ${h(x.note)} <button class="smallbtn" data-act="resolve" data-id="${x.id}">标为已处理</button></p>`).join('')||'<p>暂无待处理反馈</p>'}</section><section class="box"><h2>社区管理</h2>${adminData.moderation.map((p:any)=>`<p>${h(p.title||p.body)} <button class="smallbtn" data-act="moderate" data-id="${p.id}" data-hide="${p.hidden?0:1}">${p.hidden?'恢复':'隐藏'}</button></p>`).join('')}</section></div>`)}

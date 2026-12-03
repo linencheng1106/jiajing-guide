@@ -100,6 +100,7 @@ function mountJiajia() {
   <div class="jiajia-panel" id="jiajia-settings" hidden>
    <button type="button" data-jiajia-play="open">打开珈珈的卷轴</button>
    <a href="/assistant#assistant-ocr">帮我看报错截图</a>
+   <a href="/assistant?resume=1" class="jiajia-resume-task" hidden>继续我的办理任务</a>
    <button type="button" data-care="companion">陪我专心一会儿</button>
    <button type="button" data-care="handoff">整理问题给老师</button>
    <button type="button" class="jiajia-motion"></button>
@@ -115,6 +116,9 @@ function mountJiajia() {
  const decoration = sprite.querySelector<HTMLElement>('.jiajia-scroll-decorations')!;
  const toggle = pet.querySelector<HTMLButtonElement>('.jiajia-toggle')!;
  const panel = pet.querySelector<HTMLElement>('.jiajia-panel')!;
+ const resumeTask=pet.querySelector<HTMLAnchorElement>('.jiajia-resume-task')!;
+ const updateResume=()=>{resumeTask.hidden=!companionTasks.some(task=>task.status!=='用户确认完成')};
+ updateResume();main.addEventListener('jiajing:render',updateResume);
  const motion = pet.querySelector<HTMLButtonElement>('.jiajia-motion')!;
  const askLink = pet.querySelector<HTMLAnchorElement>('.jiajia-controls a')!;
  const reset = pet.querySelector<HTMLButtonElement>('.jiajia-reset')!;

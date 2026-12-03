@@ -42,6 +42,7 @@ function home(){
   ${homeDoor('/help','staff','组织与求助','查学校部门和港澳台学生组织。')}
   ${homeDoor('/scholarships','award','奖助学金','查适用对象、通知和申请材料。')}
  </section>
+ <section class="companion-home"><div><small>你的情况，值得单独说清楚</small><h2>来到珞珈，办事也有人陪。</h2><p>学信网没有同样的选项？想申请的奖学金要看哪份通知？让珈珈陪你对照资料，把已试的方法和下一步留在任务单。</p></div><a class="smallbtn" href="/assistant">去珈珈陪办台 →</a></section>
  ${campusStart()}
  <section class="section">${sec('近期截止事项','/events','比赛与活动')}${upcoming()}</section>
  <p class="careDemoLink"><a class="inlink" href="/experience">初次见面，三分钟认识珈珈 →</a></p>`);

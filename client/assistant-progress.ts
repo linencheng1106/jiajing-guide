@@ -2,7 +2,7 @@ type AssistantStep = {
  id:string,topic:string,title:string,slug:string,anchor:string,condition:string,steps:string[],
  verified?:string,image?:string,imageCaption?:string,source?:{title:string,url:string},
  example?:{slug:string,anchor:string},help?:{slug?:string,title:string,url?:string},
- comparison?:{currentYear:string,current:ScholarshipNoticeCard[],examples:ScholarshipNoticeCard[]},
+ comparison?:{currentYear:string,actualCurrentYear?:string,current:ScholarshipNoticeCard[],examples:ScholarshipNoticeCard[]},
 };
 type ScholarshipNoticeCard = {
  year:string,unit:string,state:string,eligibility:string,materials:string,deadlineLabel:string,source:{title:string,url:string},
@@ -70,10 +70,10 @@ function awardComparisonCard(comparison:NonNullable<AssistantStep['comparison']>
   <dl><dt>资格</dt><dd>${h(record.eligibility)}</dd><dt>材料</dt><dd>${h(record.materials)}</dd>
   <dt>申报截止</dt><dd>${h(record.deadlineLabel)}</dd></dl>${sourceLink(record.source)}</div>`;
  return `<section class="award-comparison" aria-label="当期与往期通知对照">
-  <section><h4>当期 · ${h(comparison.currentYear)} 学年</h4>
+  <section><h4>${comparison.actualCurrentYear&&comparison.actualCurrentYear!==comparison.currentYear?'所选学年':'当期'} · ${h(comparison.currentYear)} 学年</h4>
   ${comparison.current.length?comparison.current.map(notice).join(''):`<span class="award-state">待核对</span><dl>
    <dt>资格</dt><dd>向所在学院核对申报对象及学年。</dd><dt>材料</dt><dd>查所在单位当期通知及附件。</dd><dt>申报截止</dt><dd>本站尚未核实，向所在学院或培养单位确认。</dd></dl>`}</section>
-  <section><h4>往期资料参考</h4>${comparison.examples.map(notice).join('')||'<p>暂无已核对的往期样例。</p>'}</section></section>`;
+  <section><h4>其他学年资料参考</h4>${comparison.examples.map(notice).join('')||'<p>暂无已核对的其他学年样例。</p>'}</section></section>`;
 }
 function assistantStepCard(task:AssistantStep){
  const href=assistantStepHref(task.slug,task.anchor);

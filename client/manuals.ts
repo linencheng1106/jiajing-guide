@@ -69,7 +69,7 @@ function eventInfo(e:Entry){
 }
 
 function documentChapters(e:Entry){
- return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><h2>${h(s.title)}</h2><div class="actions"><button type="button" class="smallbtn guide-ask-step" data-guide-ask="step-${i+1}">问珈珈这一步</button><button type="button" class="smallbtn" data-care="remember" data-slug="${h(e.slug)}" data-anchor="step-${i+1}">记住这一节</button></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
+ return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><h2>${h(s.title)}</h2><div class="actions"><button type="button" class="smallbtn guide-ask-step" data-guide-ask="step-${i+1}">问珈珈这一步</button><button type="button" class="smallbtn" data-care="remember" data-slug="${h(e.slug)}" data-anchor="step-${i+1}">记住这一节</button><a class="textlink" href="/feedback?target=${enc(e.title+' #step-'+(i+1))}&amp;note=${enc('这一步失效了。\n发生日期：\n网页或 App：\n页面提示（请脱敏）：\n已经尝试：')}">这一步失效了</a></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
 }
 
 function guideIntro(e:Entry){
@@ -89,7 +89,7 @@ function readingPage(e:Entry,title=e.title,utility=''){
  const intro=utility||guideIntro(e)||(e.kind==='help'?organizationIntro(e):'')||(e.kind==='scholarship'?scholarshipIntro(e):'');
  const back=e.kind==='event'?`<p><a class="inlink" href="/events?status=${enc(e.status)}&amp;cat=${enc(e.category)}">返回活动列表</a></p>`:'';
  return wrap(head(title,e.summary,e.kind==='manual'?'':kindLabel[e.kind])+careEvidence(e)+careReadingTools(e)+
-    `${intro}<div class="reading manualReading"><article class="paper docPaper" data-guide-slug="${h(e.slug)}">${back}${eventInfo(e)}${eventIllustration(e)}${e.courseRows?courseTable(e):''}${documentChapters(e)}${officialNotes(e)}
+    `${intro}<div class="reading manualReading"><article class="paper docPaper" data-guide-slug="${h(e.slug)}">${back}${eventInfo(e)}${eventIllustration(e)}${e.courseRows?courseTable(e):''}${documentChapters(e)}${officialNotes(e)}<section class="companion-empty-experience"><h2>这一步，我也遇到过</h2><p>有些差异，只有亲自操作才会发现。如果你的页面不同，欢迎留下发生日期、提示和已试方法。投稿先由编辑核对，不会直接变成珈珈的答案。</p><a class="inlink" href="/feedback?target=${enc(e.title+' · 实操经验投稿')}&amp;note=${enc('发生日期：\n适用情况：\n具体章节：\n页面提示（请脱敏）：\n试过什么：\n最后如何处理：\n可核对的公开来源：')}">分享真实经验 →</a></section>
     ${e.sources.length?`<section id="sources" class="sources"><h2>来源与办理入口</h2>${e.sources.map(s=>`<p>${sourceLink(s)}</p>`).join('')}</section>`:''}
     <div class="readmeta small muted">${h(e.status)}${e.verified?' · 核对日期 '+h(e.verified):''}${e.audience?' · '+h(e.audience):''}</div>
     </article><aside class="box aside docAside"><details ${matchMedia('(min-width:971px)').matches?'open':''}><summary>本页目录</summary><nav class="toc" aria-label="本页目录">${toc}</nav></details><div class="actions"><a class="smallbtn" href="/community/new?topic=${enc(title)}">向同学提问</a><a class="smallbtn" href="/assistant?q=${enc(title)}">问 AI</a><a class="smallbtn" href="/feedback?target=${enc(e.slug)}">纠错</a></div></aside></div>`);

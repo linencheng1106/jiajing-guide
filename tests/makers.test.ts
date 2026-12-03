@@ -20,7 +20,8 @@ test('Makers serves guides and search with private services disabled',async()=>{
  const search=await (await send('search?q='+encodeURIComponent('没有途径3'))).json();
  assert.equal(search[0].searchSection.id,'step-4');
  const followUp=await (await send('ask',{question:'证件类型不匹配',previous:'学信网为什么我没法注册'})).json();
- assert.equal(followUp.mode,'search');
+ assert.equal(followUp.mode,'step');
+ assert.equal(followUp.task.id,'chsi:register');
  assert.equal(followUp.links[0].slug,'chsi');
  assert.equal((await send('ask',{question:'学信网'},'https://example.net')).status,403);
  assert.equal((await send('feedback',{target:'测试',note:'测试'})).status,503);
@@ -35,7 +36,7 @@ test('Makers accepts same-origin browser posts when the function URL is rewritte
  });
  const proxied=await send({'Sec-Fetch-Site':'same-origin'});
  assert.equal(proxied.status,200);
- assert.equal((await proxied.json()).mode,'search');
+ assert.equal((await proxied.json()).mode,'step');
  assert.equal((await send({'X-Jiajing-Request':'1'})).status,200);
  assert.equal((await send({})).status,403);
  for(const site of ['cross-site','same-site'])assert.equal((await send({'Sec-Fetch-Site':site,'X-Jiajing-Request':'1'})).status,403);
@@ -56,7 +57,7 @@ test('Makers parses JSON without a Web ReadableStream or AbortSignal',async()=>{
  });
  const response=await send({question:'登录后查不到武汉大学学籍'});
  assert.equal(response.status,200);
- assert.equal((await response.json()).mode,'search');
+ assert.equal((await response.json()).mode,'step');
  assert.equal((await send({question:'谢谢',unused:'测'.repeat(23000)})).status,413);
  assert.equal((await send({question:'谢谢'},'65537')).status,413);
  assert.equal((await send(['谢谢'])).status,400);
@@ -72,7 +73,7 @@ test('Makers keeps guides available and reports invalid database configuration',
  assert.equal(bootstrap.status,200);
  assert.ok((await bootstrap.json()).entries.some((entry:any)=>entry.slug==='chsi'));
  const answer=await brokenApp({request:request('ask',{question:'登录后查不到武汉大学学籍'}),env:brokenEnv});
- assert.equal((await answer.json()).mode,'search');
+ assert.equal((await answer.json()).mode,'step');
 });
 
 const databaseUrl=process.env.MAKERS_TEST_DATABASE_URL;

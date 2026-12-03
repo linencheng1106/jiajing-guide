@@ -1,0 +1,57 @@
+✔ Jiajia supports everyday chat and keeps the original scholarship concern (69.8695ms)
+✔ Registration context survives a short error without rewriting supplied history (1.244ms)
+✔ Only existing original and official-note chapters are accepted (7.2606ms)
+(node:65192) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Preferences select an award route but do not override explicitly selected conditions until refresh (19.0861ms)
+✔ A short mismatch stays in verification and does not restart registration; freshman card has a sourced route (1.4369ms)
+✔ Task progress is explicit, survives serialization, and does not claim third-party success (0.9418ms)
+✔ Traditional queries reach the same source; generated evidence distinguishes excerpts from summaries (10.9577ms)
+✔ Notice year is explicit, persists across follow-ups, and Cantonese keeps source evidence unchanged (1.0306ms)
+✔ OCR highlights use actual, confident line coordinates and never invent a button position (0.2913ms)
+✔ Browser bundle compiles; task panel escapes source text and persistence leaves unrelated keys untouched (22.3018ms)
+✔ Aim maps CSS coordinates and scroll into world coordinates independently of DPR (1.9337ms)
+✔ Aimed bullets follow the actual pointer in every quadrant without angle snapping (1.8734ms)
+✔ Keyboard and backup fire do not erase a pointer aim; each shot uses current bounds and camera (0.2246ms)
+✔ Swept bullets hit the first body, never tunnel or hurt two targets (0.9257ms)
+✔ Only paper monsters can be stomped; dead monsters cannot hurt the player (0.689ms)
+✔ Pause freezes bullets, retry clears combat, and v1 records remain historical (0.3182ms)
+✔ Measured bounce reaches roughly 39 percent of the 540 high viewport (0.3471ms)
+✔ One-way landing, moving platform, edge wrap and friction use real crossing positions (2.901ms)
+✔ Broken platforms fail while safe platform types bounce once; temporary paper expires only after contact (0.3643ms)
+✔ All ten tools work, movement tools replace rather than stack, and flight ends safely (6.6319ms)
+✔ Shield prevents one body collision, its grace period prevents instant repeat damage (0.3082ms)
+✔ Eraser saves once, and a brush reward requires an actual unrecoverable low fall (0.3962ms)
+✔ Generated main routes are reproducible and physically playable without random tools (115.2482ms)
+✔ High-altitude extreme seeds remain bounded; score and camera never move backwards (60.1394ms)
+✔ Versioned progress preserves unrelated storage and rewards do not duplicate (0.4773ms)
+✔ Sparse routes require steering and items keep a real 900-unit minimum gap (352.5055ms)
+✔ Monster bodies and full movement ranges stay clear of platforms and pickups (35.0949ms)
+✔ Umbrellas float over gaps with clearance instead of following a landing platform (15.8738ms)
+✔ 办理资料、检索、验证、互助、审核、AI 与重启持久化 (3277.2903ms)
+Jiajing Makers setup failed: DATABASE_URL_INVALID database-url
+✔ Makers serves guides and search with private services disabled (49.4333ms)
+✔ Makers accepts same-origin browser posts when the function URL is rewritten (4.4216ms)
+✔ Makers parses JSON without a Web ReadableStream or AbortSignal (1.7029ms)
+✔ Makers keeps guides available and reports invalid database configuration (7.7479ms)
+﹣ PostgreSQL shares accounts and quotas across instances and persists feedback (0.078ms) # SKIP
+✔ Pixel campaign has 15 stages and the old final door advances to stage six (1.8963ms)
+✔ The service route is hidden past the left screen edge and leads under the pit (3.3617ms)
+✔ The pit and final exit cannot be skipped by walking to their hitboxes (0.6099ms)
+✔ Late-stage hazards react to wrong moves and checkpoints restore safe footing (6.7352ms)
+✔ The first belt accelerates from spawn (0.2142ms)
+✔ Waiting, walking, and jumping in place do not bait a landed umbrella (2.2285ms)
+✔ Umbrella counters hit a forward charge and allow retreat without invisible damage (1.0554ms)
+✔ A resting umbrella does not damage a player merely standing on its top (0.1764ms)
+✔ Moving umbrella damage sweeps only the body within one physics step (0.2071ms)
+✔ Both new finalist bricks reveal on head contact and reset on retry (0.6723ms)
+✔ The final door brick intercepts the upper jump, with a safe earlier takeoff (1.4512ms)
+✔ All retuned stages retain a reproducible death-free route (10.4766ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 45
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3578.9063

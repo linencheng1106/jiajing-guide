@@ -85,11 +85,12 @@ $('#close').onclick=()=>modal.close();modal.addEventListener('close',()=>modalTr
 const dataForm=(form:HTMLFormElement)=>Object.fromEntries(new FormData(form).entries()) as Record<string,string>;
 const sensitive=(s:string)=>/(?:\d[ -]?){7,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:验证码|密码|證件號|证件号|学号|手機號)\s*[:：=]?\s*[A-Za-z0-9]{3,}/i.test(s);
 function saveDraft(f:HTMLFormElement){const d=dataForm(f),key='draft:'+(f.dataset.parent||'new');if(sensitive(Object.values(d).join(' '))){sessionStorage.removeItem(key);return false}sessionStorage.setItem(key,JSON.stringify({...d,time:Date.now()}));return true}
-async function ask(q:string){
- q=q.trim();
+async function ask(q:string,refreshConditions=false){
+ q=companionAcademicText(q.trim());
  if(busy)return;
  if(q.length<2){notice('请多写一点，方便珈珈理解。');return}
  if(sensitive(q)){notice('请先删去个人号码、凭据和验证码。');return}
+ if(!activeAssistantJourney&&currentCompanion&&/继续|这里不一样|这个选项|还是不行/.test(q))activeAssistantJourney=currentCompanion.id;
  const secret=jiajiaSecretReply(q);
  if(secret){
   chat.push({role:'user',text:q},{role:'assistant',mode:'message',message:secret.message});
@@ -105,8 +106,10 @@ async function ask(q:string){
  const pending=main.querySelector<HTMLElement>('[data-assistant-pending]');
  pending?.focus();
  try{
-  const result=await api('ask',{question:q,previous,dialogue,journey:activeAssistantJourney},askCtrl.signal);
+  const year=currentCompanion?.id===activeAssistantJourney&&!/本学年|今年|当期|本期/.test(q)?currentCompanion?.comparison?.currentYear:undefined;
+  const result=await api('ask',{question:q,previous,dialogue,journey:activeAssistantJourney,conditions:myConditions,language:myLanguage,refreshConditions,year},askCtrl.signal);
   if(typeof result.journey==='string')activeAssistantJourney=result.journey;
+  companionCapture(result);
   chat.push({role:'assistant',...result});
  }
  catch(e:any){chat.push({role:'assistant',mode:e.name==='AbortError'?'message':'search',message:e.name==='AbortError'?'已停止本次询问。':e instanceof TypeError?'暂时连不上助手。可以保留问题，或直接查看图文指南。':e.message,retry:e.name!=='AbortError'?q:undefined})}

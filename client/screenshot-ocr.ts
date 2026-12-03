@@ -25,6 +25,7 @@ function screenshotOcrPanel(){
     <button type="button" class="smallbtn ocr-run">识别裁剪区域</button><button type="button" class="smallbtn ocr-clear">清除截图</button></div>
    <div class="ocr-result" hidden><label>确认识别文字
     <textarea class="ocr-text" rows="4" maxlength="410"></textarea></label>
+    <div class="ocr-mark-panel" hidden><p>你的裁剪图 · 框线仅表示 OCR 找到的提示文字位置，不是按钮操作指引。</p><label><input type="checkbox" class="ocr-mark-toggle" checked> 显示提示位置</label><canvas class="ocr-marked" aria-label="裁剪截图中的提示文字位置"></canvas><p class="ocr-mark-note"></p></div>
     <p>发送前请再检查一次，删除个人信息或识别错误的文字。</p>
     <button type="button" class="smallbtn ocr-apply">填入提问框</button></div>
   </div>
@@ -50,6 +51,9 @@ function mountScreenshotOcr(){
  const status=panel.querySelector<HTMLElement>('.ocr-status')!;
  const result=editor.querySelector<HTMLElement>('.ocr-result')!;
  const output=editor.querySelector<HTMLTextAreaElement>('.ocr-text')!;
+ const markPanel=editor.querySelector<HTMLElement>('.ocr-mark-panel')!;
+ const marked=editor.querySelector<HTMLCanvasElement>('.ocr-marked')!;
+ const markToggle=editor.querySelector<HTMLInputElement>('.ocr-mark-toggle')!;
  const run=editor.querySelector<HTMLButtonElement>('.ocr-run')!;
  let bitmap:ImageBitmap|null=null;
  let version=0;
@@ -78,6 +82,7 @@ function mountScreenshotOcr(){
   start=null;
   canvas.width=1;canvas.height=1;
   output.value='';result.hidden=true;editor.hidden=true;status.textContent='';run.disabled=false;
+  marked.width=1;marked.height=1;markPanel.hidden=true;
  }
  async function choose(image:File){
   clear();
@@ -145,9 +150,14 @@ function mountScreenshotOcr(){
    });
    if(request!==version||!panel.isConnected)return;
    worker=current;
-   const {data}=await current.recognize(crop);
+   const {data}=await current.recognize(crop,{}, {text:true,blocks:true});
    if(request!==version||!panel.isConnected)return;
    output.value=redactScreenshotText(data.text);
+   const marks=companionOcrMarks(data,crop.width,crop.height);
+   marked.width=crop.width;marked.height=crop.height;markPanel.hidden=false;
+   const paintMarks=()=>{const markCtx=marked.getContext('2d')!;markCtx.drawImage(crop,0,0);if(markToggle.checked){markCtx.strokeStyle='#bf6237';markCtx.lineWidth=Math.max(2,crop.width/300);for(const box of marks)markCtx.strokeRect(box.x,box.y,box.right-box.x,box.bottom-box.y)}};
+   markToggle.onchange=paintMarks;paintMarks();
+   markPanel.querySelector('.ocr-mark-note')!.textContent=marks.length?'请核对框中的文字，识别不准时直接修改下方文字。':'没有足够把握的位置可标注；可以手动填写报错，不会猜测按钮位置。';
    result.hidden=false;
    status.textContent=output.value?'识别完成。请核对并编辑文字。':'未能读出文字。可以重新选区，也可以手动填写页面提示。';
   }catch{if(request===version&&panel.isConnected)status.textContent='截图识别未完成。可换一个清晰区域，或直接输入报错文字。'}

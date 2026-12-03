@@ -13,7 +13,8 @@ export function assistantText(input:string){
  return norm(input)
   .replace(/唔到/g,'不了').replace(/冇/g,'没有').replace(/咗/g,'了')
   .replace(/登入|登陆/g,'登录').replace(/研究生|碩士|硕士|博士/g,'研究生')
-  .replace(/嗰|個/g,'个').replace(/門/g,'门').replace(/點樣|点样/g,'怎么').replace(/路径([3三])/g,'途径$1');
+  .replace(/嗰|個/g,'个').replace(/門/g,'门').replace(/點樣|点样/g,'怎么').replace(/路径([3三])/g,'途径$1')
+  .replace(/類型/g,'类型').replace(/唔支援|不支援/g,'不支持').replace(/搵唔到|揾唔到/g,'找不到').replace(/喺邊|喺边/g,'在哪');
 }
 function chsiScreenshot(q:string){
  return q.startsWith('这是报错截图里的提示:')&&
@@ -95,7 +96,8 @@ export function journeyAnswer(journey:string,question:string, all:Entry[],previo
  if(level==='choose')return {mode:'clarify',message:'好，就看'+e.title+'。再确认一下：你是本科生还是研究生？这会影响适用的申请条件。',choices:['本科生','研究生'],links:[entryLink(e)]};
  const example=level==='ug'?find('aid-handbook'):undefined;
  const help=find(level==='ug'?'office-undergrad':'office-gat');
- const comparison=scholarshipComparison(level);
+ const requestedYear=/(20\d{2})[–—-](20\d{2})/.exec(q);
+ const comparison=scholarshipComparison(level,new Date(),requestedYear?requestedYear[1]+'–'+requestedYear[2]:'');
  const concern=assistantText(previous+' '+question);
  const gpa=/(?:绩点|gpa)(\d(?:\.\d{1,2})?)/i.exec(concern)?.[1];
  const eligibility=/绩点|gpa|挂科|能申请|可以申请|有机会|能拿|能获/.test(concern);

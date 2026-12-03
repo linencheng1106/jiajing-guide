@@ -24,6 +24,10 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
  const password='fixture password only for tests';
  async function register(identifier:string){const result=await req('auth/register',{identifier,password,nickname:'测试同学'});assert.equal(result.status,200);assert.ok(result.cookie);return result.cookie}
  await start();
+ const companionCss=await fetch(origin+'/companion.css');
+ assert.match(companionCss.headers.get('content-type')||'',/text\/css/);
+ assert.match(await companionCss.text(),/companion-layout/);
+ assert.equal((await (await fetch(origin+'/release.json')).json()).version,'companion-2026-12-04');
  const boot=(await req('bootstrap')).data;
  assert.ok(boot.entries.length>=34);assert.equal(boot.checklist.length,4);assert.equal(boot.authMode,'password');
  const chsi=boot.entries.filter((e:any)=>e.slug==='chsi'||e.slug.startsWith('chsi-'));
