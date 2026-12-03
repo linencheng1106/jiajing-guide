@@ -2,11 +2,15 @@ export const combat={interval:.20,speed:920,lifetime:1.1,maxBullets:8};
 export function enemyX(e,time){return e.x+(e.kind==='ghost'?Math.sin(time*1.5+e.phase)*26:Math.sin(time*.8+e.phase)*5)}
 export function enemyBox(e,time){const r=e.r;return {x:enemyX(e,time)-r,y:e.y-r,w:r*2,h:r*2}}
 export function aimFromClient(x,y,rect,camera,width=360,height=540){return {x:(x-rect.left)/rect.width*width,y:(y-rect.top)/rect.height*height+camera}}
+export function aimForSources(sources,rect,camera){
+ const pointer=[...sources.values()].filter(Boolean).at(-1);
+ return pointer?aimFromClient(pointer.x,pointer.y,rect,camera):undefined;
+}
 export function muzzle(run){return {x:run.player.x+(run.player.vx<0?-8:8),y:run.player.y+9}}
 export function shoot(run,aim){
  if(run.phase!=='playing'||run.time<(run.nextShot||0)||run.bullets.length>=combat.maxBullets)return false;
  const p=muzzle(run),dx=aim?aim.x-p.x:0,dy=aim?aim.y-p.y:-1;
- const angle=dy>=0?0:Math.max(-1.05,Math.min(1.05,Math.atan2(dx,-dy)));
+ const angle=Math.abs(dx)+Math.abs(dy)<.001?0:Math.atan2(dx,-dy);
  run.bullets.push({x:p.x,y:p.y,vx:Math.sin(angle)*combat.speed,vy:-Math.cos(angle)*combat.speed,life:combat.lifetime});
  run.nextShot=run.time+combat.interval;run.shotUntil=run.time+.12;run.aim=angle;
  run.events.push({type:'shoot',text:''});return true;

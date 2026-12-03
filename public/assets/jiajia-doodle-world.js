@@ -3,7 +3,7 @@ export const rules=Object.freeze({width:360,height:540,step:1/120,gravity:1700,j
 export const tools={
  rocket:{name:'卷轴火箭背包',symbol:'火',help:'快速升空 3 秒，飞行中有保护'},
  rotor:{name:'发簪竹蜻蜓',symbol:'旋',help:'缓缓飞行 4 秒，可左右移动'},
- umbrella:{name:'樱花小纸伞',symbol:'伞',help:'本次下落减速，落脚后收起'},
+ umbrella:{name:'樱花小纸伞',symbol:'伞',help:'悬在平台间的空隙，本次下落减速，落脚后收起'},
  shield:{name:'银杏护身符',symbol:'叶',help:'挡一次碰撞，不防坠落'},
  rescue:{name:'橡皮擦救援',symbol:'擦',help:'坠落前自动救援一次'},
  brush:{name:'云朵画笔',symbol:'笔',help:'空格或技能键，画云台自救一次'},
@@ -20,7 +20,7 @@ function random(run){let t=run.seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+M
 export function platformX(platform,time){return wrap(platform.x+(platform.kind==='moving'?Math.sin(time*1.3+platform.id)*platform.range:0))}
 export function platformAlive(platform,time){return !platform.broken&&!(platform.kind==='fade'&&platform.touched!==null&&time-platform.touched>1.1)}
 export function makeRun(seed=Date.now()){
- const run={seed:seed>>>0,originalSeed:seed>>>0,time:0,phase:'playing',player:{x:180,y:rules.start-24,w:19,h:24,vx:0,vy:-rules.jump},camera:0,highest:0,platforms:[],items:[],enemies:[],bullets:[],impacts:[],kills:0,nextShot:0,nextItem:900,nextFlight:1800,events:[],row:0,lastX:180,lastY:rules.start,combo:0,brushSaves:0,landings:0,poseUntil:0,invincible:0,flight:null,umbrella:false,shield:false,rescue:false,brush:false,shoes:0,bookmark:0,redUntil:0};
+ const run={seed:seed>>>0,originalSeed:seed>>>0,time:0,phase:'playing',player:{x:180,y:rules.start-24,w:19,h:24,vx:0,vy:-rules.jump},camera:0,highest:0,platforms:[],items:[],enemies:[],bullets:[],impacts:[],kills:0,nextShot:0,nextItem:975,nextFlight:1800,events:[],row:0,lastX:180,lastY:rules.start,combo:0,brushSaves:0,landings:0,poseUntil:0,invincible:0,flight:null,umbrella:false,shield:false,rescue:false,brush:false,shoes:0,bookmark:0,redUntil:0};
  run.platforms.push({id:0,x:180,y:rules.start,w:100,kind:'normal',main:true,range:0,touched:null,broken:false});
  generate(run,-700);return run;
 }
@@ -46,7 +46,7 @@ export function generate(run,top){
    if(itemAltitude>run.nextFlight&&random(run)<.18){pool.push('rotor','rocket','plane');run.nextFlight=itemAltitude+2200}
    const type=pool[Math.floor(random(run)*pool.length)];
    run.items.push({id:main.id,type,x:main.x,y:main.y-25,platform:main.id});
-   run.nextItem=itemAltitude+900+random(run)*1100;
+   run.nextItem=itemAltitude+975+random(run)*1100;
   }
   if(run.row>=7&&run.row%3===1){
    const kind=run.row<15?'paper':['paper','ghost','ink'][Math.floor(random(run)*3)];
@@ -56,6 +56,16 @@ export function generate(run,top){
  // Place after the whole batch exists: later auxiliary platforms used to
  // appear behind monsters that had already been positioned at random.
  if(run.row===previousRow)return;
+ run.items=run.items.filter(item=>{
+  if(item.type!=='umbrella'||item.platform===null)return true;
+  const anchor=run.platforms.find(b=>b.id===item.platform);
+  if(!anchor)return false;
+  const y=anchor.y+50;
+  const candidates=[90,-90,130,-130,170,-170].map(offset=>wrap(anchor.x+offset));
+  const x=candidates.find(x=>run.platforms.every(b=>Math.abs(distance(x,b.x))>b.w/2+(b.range||0)+24||Math.abs(y-b.y)>60));
+  if(x===undefined)return false;
+  item.x=x;item.y=y;item.platform=null;return true;
+ });
  run.enemies=run.enemies.filter(e=>{
   // Recheck the offscreen frontier too, when the following batch adds a tile.
   if(!e.pendingPlacement&&e.y>previousFrontier+150)return true;
@@ -185,3 +195,4 @@ export function step(run,direction=0,skill=false,dt=rules.step){
   else{run.phase='dead';emit(run,'fall','刚才那块台阶，画得也太敷衍了。')}
  }
 }
+

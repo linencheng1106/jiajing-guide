@@ -1,4 +1,4 @@
-import {shoot,aimFromClient} from './jiajia-doodle-combat.js';
+import {shoot,aimForSources} from './jiajia-doodle-combat.js';
 import {rules,tools,makeRun,step} from './jiajia-doodle-world.js';
 import {createPaper,draw,drawTool} from './jiajia-doodle-art.js';
 import {load,write,earned} from './jiajia-doodle-store.js';
@@ -21,7 +21,7 @@ let storage;try{storage=localStorage}catch{}
 const progress=load(storage),sessionRewards=new Set(earned(progress));
 motionBox.checked=progress.reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;soundBox.checked=progress.sound;
 let run=makeRun(47),mode='intro',last=null,accumulator=0,skill=false,audio=null,voices=0,lastTone=0,round=0,baseSaves=progress.saves,savedBand=-1,hadRecord=false,recordToBeat=progress.best,toastUntil=-1,lastText=0;
-const held=new Map(),fireHeld=new Set();let aimPoint=null;
+const held=new Map(),fireHeld=new Map();
 const fireButton=root.querySelector('[data-fire]');
 function store(){
  const ok=write(storage,progress);
@@ -41,7 +41,7 @@ function sync(){
  }
 }
 function say(text,important=false){if(text&&(important||run.time-lastText>2)){speech.textContent=text;lastText=run.time;if(important){toast.textContent=text;toastUntil=run.time+3}}}
-function clear(){held.clear();fireHeld.clear();aimPoint=null;skill=false;for(const b of directions)b.classList.remove('held');last=null;accumulator=0}
+function clear(){held.clear();fireHeld.clear();skill=false;for(const b of directions)b.classList.remove('held');last=null;accumulator=0}
 const button=(act,text)=>`<button type="button" data-do="${act}">${text}</button>`;
 function setMode(next){
  mode=next;clear();overlay.hidden=next==='play';
@@ -93,8 +93,8 @@ function frame(now){
   accumulator+=last===null?0:Math.min((now-last)/1000,.08);
   while(accumulator>=rules.step&&mode==='play'){
    const values=[...held.values()],direction=(values.includes(1)?1:0)-(values.includes(-1)?1:0);
-   step(run,direction,skill);if(fireHeld.size)shoot(run,aimPoint?{x:aimPoint.x,y:aimPoint.y+run.camera}:undefined);skill=false;accumulator-=rules.step;
-   for(const event of run.events){tone(event.type);say(event.text,['pickup','rescue','save','flight-end'].includes(event.type))}
+   step(run,direction,skill);if(fireHeld.size)fire();skill=false;accumulator-=rules.step;
+   for(const event of run.events){if(event.type!=='shoot')tone(event.type);say(event.text,['pickup','rescue','save','flight-end'].includes(event.type))}
    if(run.highest>recordToBeat&&!hadRecord){hadRecord=true;if(recordToBeat>0)say('比上次更高了一点，盖个新纪录章！',true)}
    const band=Math.floor(run.highest/10)+run.brushSaves*100000;
    if(band!==savedBand){sync();savedBand=band}
@@ -117,17 +117,22 @@ for(const b of directions){
  b.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();b.setPointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.key==='left'?-1:1);b.classList.add('held')});
  for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,e=>{held.delete(e.pointerId);if(![...held.values()].includes(b.dataset.key==='left'?-1:1))b.classList.remove('held')});
 }
-function point(e){const p=aimFromClient(e.clientX,e.clientY,canvas.getBoundingClientRect(),0,rules.width,rules.height);aimPoint=p;}
-canvas.addEventListener('pointermove',e=>{if(mode==='play')point(e)});
-canvas.addEventListener('pointerdown',e=>{if(mode!=='play'||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();point(e);canvas.setPointerCapture(e.pointerId);fireHeld.add(e.pointerId);stage.focus({preventScroll:true});enableAudio()});
+function fire(){
+ // Each input owns its aim: keyboard repeat and a second finger cannot erase
+ // a canvas pointer's target. Recompute CSS/world coordinates at shot time.
+ const aim=aimForSources(fireHeld,canvas.getBoundingClientRect(),run.camera);
+ if(shoot(run,aim))tone('shoot');
+}
+canvas.addEventListener('pointermove',e=>{if(fireHeld.has(e.pointerId))fireHeld.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+canvas.addEventListener('pointerdown',e=>{if(mode!=='play'||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();fireHeld.set(e.pointerId,{x:e.clientX,y:e.clientY});fire();canvas.setPointerCapture(e.pointerId);stage.focus({preventScroll:true});enableAudio()});
 for(const name of ['pointerup','pointercancel','lostpointercapture','pointerleave'])canvas.addEventListener(name,e=>fireHeld.delete(e.pointerId));
-fireButton.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();fireButton.setPointerCapture(e.pointerId);aimPoint=null;fireHeld.add('button'+e.pointerId);stage.focus({preventScroll:true});enableAudio()});
+fireButton.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();fireButton.setPointerCapture(e.pointerId);fireHeld.set('button'+e.pointerId,null);fire();stage.focus({preventScroll:true});enableAudio()});
 for(const name of ['pointerup','pointercancel','lostpointercapture'])fireButton.addEventListener(name,e=>fireHeld.delete('button'+e.pointerId));
 window.addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea,select'))return;
  const direction={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}[e.code];
  if(direction&&mode==='play'){e.preventDefault();held.set(e.code,direction)}
- if(e.code==='KeyJ'&&mode==='play'){e.preventDefault();fireHeld.add('keyboard');aimPoint=null}
+ if(e.code==='KeyJ'&&mode==='play'){e.preventDefault();fireHeld.set('keyboard',null);if(!e.repeat)fire()}
  if(e.code==='Space'&&mode==='play'){e.preventDefault();if(!e.repeat)skill=true}
  if(e.code==='Escape'){e.preventDefault();if(mode==='play')pause();else if(mode==='pause')setMode('play')}
  if(e.code==='KeyR'&&mode==='end'){e.preventDefault();start()}

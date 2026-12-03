@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRun,step,rules} from '../public/assets/jiajia-doodle-world.js';
-import {shoot,advanceCombat,aimFromClient,muzzle} from '../public/assets/jiajia-doodle-combat.js';
+import {shoot,advanceCombat,aimFromClient,aimForSources,muzzle} from '../public/assets/jiajia-doodle-combat.js';
 import {load,saveKey} from '../public/assets/jiajia-doodle-store.js';
 
 function arena(){const r=makeRun(1);r.items=[];r.enemies=[];r.platforms=[];Object.assign(r.player,{x:180,y:300,vx:0,vy:0});return r}
@@ -9,9 +9,28 @@ const enemy=(kind='paper',y=200)=>({id:1,kind,hp:kind==='ink'?3:kind==='ghost'?2
 test('Aim maps CSS coordinates and scroll into world coordinates independently of DPR',()=>{
  assert.deepEqual(aimFromClient(190,290,{left:10,top:20,width:360,height:540},-100),{x:180,y:170});
  assert.deepEqual(aimFromClient(100,155,{left:10,top:20,width:180,height:270},-100),{x:180,y:170});
- const r=arena();shoot(r,{x:0,y:500});assert.equal(r.bullets[0].vx,0);assert.ok(r.bullets[0].vy<0);
+ const r=arena();shoot(r,{x:0,y:500});assert.ok(r.bullets[0].vx<0);assert.ok(r.bullets[0].vy>0);
  assert.equal(shoot(r),false);r.time=.21;assert.equal(shoot(r,{x:300,y:0}),true);assert.ok(r.bullets[1].vx>0);
  r.player.vx=-20;assert.equal(muzzle(r).x,172);
+});
+
+test('Aimed bullets follow the actual pointer in every quadrant without angle snapping',()=>{
+ for(const [dx,dy] of [[200,-10],[-200,-10],[200,10],[-200,10],[0,100],[1,-200]]){
+  const r=arena(),origin=muzzle(r),target={x:origin.x+dx,y:origin.y+dy};
+  shoot(r,target);const b=r.bullets[0];
+  assert.ok(Math.abs(b.vx*dy-b.vy*dx)<1e-7);
+  assert.ok(b.vx*dx+b.vy*dy>0);
+ }
+ const r=arena();shoot(r);assert.equal(r.bullets[0].vx,0);assert.ok(r.bullets[0].vy<0);
+});
+
+test('Keyboard and backup fire do not erase a pointer aim; each shot uses current bounds and camera',()=>{
+ const inputs=new Map<any,any>([[7,{x:100,y:155}],['keyboard',null],['button8',null]]);
+ assert.deepEqual(aimForSources(inputs,{left:10,top:20,width:180,height:270},-100),{x:180,y:170});
+ inputs.set(7,{x:190,y:290});
+ assert.deepEqual(aimForSources(inputs,{left:10,top:20,width:360,height:540},-200),{x:180,y:70});
+ inputs.delete(7);assert.equal(aimForSources(inputs,{left:10,top:20,width:360,height:540},-200),undefined);
+ inputs.clear();assert.equal(inputs.size,0);
 });
 test('Swept bullets hit the first body, never tunnel or hurt two targets',()=>{
  const r=arena();r.enemies=[enemy(),{...enemy('paper',100),id:2}];shoot(r);r.time=.5;advanceCombat(r,.5);

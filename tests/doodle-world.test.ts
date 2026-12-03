@@ -130,3 +130,17 @@ test('Monster bodies and full movement ranges stay clear of platforms and pickup
   }
  }
 });
+
+test('Umbrellas float over gaps with clearance instead of following a landing platform',()=>{
+ let found=0;
+ for(let seed=1;seed<=48;seed++){
+  const r=makeRun(seed);generate(r,-10000);
+  for(const item of r.items.filter(i=>i.type==='umbrella')){
+   found++;assert.equal(item.platform,null);
+   for(const b of r.platforms)assert.ok(Math.abs(distance(item.x,b.x))>b.w/2+(b.range||0)+24||Math.abs(item.y-b.y)>60);
+  }
+ }
+ assert.ok(found>20);
+ const r=makeRun(5);r.items=[];r.enemies=[];r.platforms=[];
+ r.player.vy=500;collect(r,'umbrella');step(r);assert.ok(r.player.vy<=150);assert.equal(r.umbrella,true);
+});
