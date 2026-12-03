@@ -3,23 +3,25 @@ const tile=(x,y,w,h=10,kind='green')=>({...box(x,y,w,h),kind});
 const ground=(x,w,y=160)=>tile(x,y,w,180-y,'stone');
 const door=(x,y=160)=>box(x,y-26,17,26);
 const fall=(id,x,from,to,delay,trigger)=>({id,type:'fall',box:box(x,from,14,16),end:to,delay,speed:285,trigger});
-const umbrellaFeint={line:11,reach:19,riseDelay:.21,dropDelay:.22};
+const umbrellaFeint={line:6,riseDelay:.085,dropDelay:.085};
 
 export const extraScenes=[
  {
   name:'自习室熄灯前',theme:'study',start:[12,160],exit:door(330),
   platforms:[ground(-32,384)],hidden:[],traps:[],signs:[],
   devices:[
-   {id:'study-west',type:'cycle',box:box(110,94,15,66),period:3.3,openFor:1.28,offset:1.45},
-   {id:'study-east',type:'cycle',box:box(236,94,15,66),period:3.3,openFor:1.15,offset:.15},
+   {id:'study-west',type:'cycle',box:box(100,94,15,66),period:2.5,openFor:.76,offset:1.45},
+   {id:'study-east',type:'cycle',box:box(204,94,15,66),period:2.5,openFor:.68,offset:.15},
+   {id:'study-last',type:'cycle',box:box(286,94,15,66),period:2.2,openFor:.62,offset:.9},
+   {id:'study-spikes',type:'static',box:box(157,153,20,7)},
   ],
-  cue:'study-west',intro:'先看栏门上方的灯格。门开时过一扇，中间可以等。',
+  cue:'study-west',intro:'三扇栏门各数各的拍子。中间的地刺要跳，门前先站稳。',
  },
  {
   name:'会追人的通告',theme:'notice',start:[12,160],exit:door(330),
   platforms:[ground(-32,183),tile(151,183,49,13,'stone'),ground(200,152),tile(237,139,27)],
   hidden:[],traps:[],signs:[{x:137,y:158,color:'blue'}],
-  devices:[{id:'chase',type:'dash',box:box(24,144,15,14),trigger:box(98,97,8,63),speed:151,end:343}],
+  devices:[{id:'chase',type:'dash',box:box(24,144,15,14),trigger:box(98,97,8,63),speed:245,end:343}],
   bottom:211,intro:'这张公告盖了急件章。走廊中间有一处地板比别处低。',
  },
  {
@@ -48,7 +50,7 @@ export const extraScenes=[
  },
  {
   name:'失物招领传送带',theme:'belt',start:[12,160],exit:door(330),
-  platforms:[{...ground(-32,146),belt:72},ground(114,25),{...ground(139,122),belt:-36},ground(261,91)],
+  platforms:[{...ground(-32,146),belt:110},ground(114,25),{...ground(139,122),belt:-58},ground(261,91)],
   hidden:[],traps:[],signs:[],
   devices:[{id:'belt-first-spikes',type:'static',box:box(116,153,23,7)},{id:'belt-spikes',type:'static',box:box(253,153,24,7)}],
   intro:'第一条带会直接把珈珈往右送。看见接缝前就准备起跳。',
@@ -58,8 +60,8 @@ export const extraScenes=[
   platforms:[ground(-32,171),tile(139,180,37,13,'stone'),ground(176,112),tile(288,180,31,13,'stone'),ground(319,105)],
   hidden:[],traps:[
    fall('umbrella-1',100,107,151,.14,box(84,148,11,12)),
-   {...fall('umbrella-2',230,107,151,.17,box(207,102,18,58)),feint:umbrellaFeint},
-   {...fall('umbrella-3',275,107,151,.20,box(253,102,18,58)),feint:umbrellaFeint,dropAgain:true},
+   {...fall('umbrella-2',230,107,151,.17,box(207,102,18,58)),speed:390,feint:umbrellaFeint},
+   {...fall('umbrella-3',275,107,151,.20,box(253,102,18,58)),speed:390,feint:umbrellaFeint,dropAgain:true},
   ],signs:[{x:128,y:157,color:'blue'},{x:278,y:157,color:'blue'}],
   bottom:209,intro:'看伞架下方的投影。走廊的低处可以停下来等一轮。',
  },
@@ -88,28 +90,36 @@ export const extraScenes=[
  },
  {
   name:'退一步再盖章',theme:'sweep',start:[12,160],exit:door(330),
-  platforms:[ground(-32,384)],hidden:[],traps:[],signs:[{x:102,y:158,color:'blue'}],
-  devices:[{id:'sweep',type:'sweep',box:box(122,139,162,21),trigger:box(125,93,10,67),delay:.22,step:.07,activeFor:1.11}],
-  intro:'前面那块地刚才动了一下。左边的蓝牌处有退路。',
+  platforms:[ground(-32,221),ground(249,103)],
+  hidden:[{...tile(208,136,19,10,'brick'),id:'sweep-brick'}],
+  traps:[fall('sweep-weight',285,83,145,.12,box(263,117,12,43))],
+  signs:[{x:102,y:158,color:'blue'},{x:254,y:158,color:'blue'}],
+  devices:[
+   {id:'sweep',type:'sweep',box:box(122,139,67,21),trigger:box(125,93,10,67),delay:.15,step:.055,activeFor:1.35},
+   {id:'sweep-return',type:'sweep',box:box(254,139,64,21),trigger:box(256,93,10,67),delay:.30,step:.055,activeFor:1.20},
+  ],
+  intro:'地刺后面还有断路。顶出落脚砖，再试探对岸，别一口气冲进门。',
  },
  {
   name:'卷轴修订完成',theme:'final',start:[12,160],exit:door(444,92),right:477,
-  platforms:[ground(-32,151),tile(55,144,24),ground(201,15),ground(259,93),ground(390,87),
+  platforms:[ground(-32,151),tile(55,144,24),ground(201,15),ground(259,93),
    tile(312,136,27),tile(358,116,26),tile(403,92,74,10)],
   hidden:[
    {...tile(104,117,17,10,'brick'),id:'final-brick'},
    {...tile(126,85,18,10,'brick'),id:'final-upper-brick'},
    {...tile(220,128,18,10,'brick'),id:'final-mid-brick'},
+   {...tile(386,107,18,10,'brick'),id:'final-door-brick'},
   ],
   traps:[
    {id:'final-strip',type:'vanish',box:ground(216,43),delay:0},
-   {id:'final-decoy',type:'vanish',box:ground(352,38),delay:0},
+   {id:'final-decoy',type:'vanish',box:ground(438,39),delay:0},
+   {id:'final-landing',type:'vanish',box:ground(352,86),delay:0},
    {...fall('final-early',151,-8,167,.13,box(133,62,14,84)),speed:390},
    fall('final-stamp',420,32,80,.26,box(408,77,12,15)),
   ],
   signs:[{x:293,y:158,color:'blue',up:true}],
   checkpoints:[{id:'final-rest',box:box(274,136,20,24),start:[278,160]}],
-  falseDoor:door(365),falseDoorTrap:'final-decoy',
+  falseDoor:door(451),falseDoorTrap:'final-decoy',
   intro:'最后一页了。珈珈给自己留了一个中途歇脚的地方。',
  },
 ];
@@ -117,6 +127,8 @@ export const extraScenes=[
 export const extraNotes={
  'study-west':['栏门会先数灯格，再放行。','贴近门前等到门片抬起。过第一扇后在两扇门中间停住。'],
  'study-east':['第二扇门有自己的节拍。','在门前等完整的开门窗口再跑。'],
+ 'study-last':['第三扇栏门收得更快。','先在门左边停稳，灯格全亮再走。'],
+ 'study-spikes':['门开了，地上可没让路。','过第一扇门后先跳过低刺，再观察第二扇门。'],
  chase:['公告从身后追来了。','跳过扫来的公告，或者下到蓝牌右边的凹处等它。'],
  showpiece:['最适合停脚的那块砖先裂了。','落到裂砖就接下一次跳跃，别等它掉下去。'],
  'showpiece-fast':['第二块裂得更快，刚踩上去就开始松了。','落地马上接下一跳。最后一块板才有时间停。'],
@@ -133,12 +145,17 @@ export const extraNotes={
  'clock-second':['后面的钟摆节奏变了。','检查点之后先看一拍，遇到摆锤低点就停下。'],
  'clock-third':['第三只钟摆和前一只错拍。','通过一只后先站稳，再看下一只。'],
  sweep:['刺会从前沿一路扫向右边。','触发后退回蓝牌左边，等最后一排刺收回再走。'],
+ 'sweep-brick':['断路上方还有一块没登记的砖。','在坑边起跳顶出砖，落回左岸，再从左侧跳上砖面。'],
+ 'sweep-return':['对岸也有一排回敬的刺。','用坑上方的砖观察对岸。探过去引刺后跳回砖上等它收回。'],
+ 'sweep-weight':['对岸还留了一枚落章。','试探触发后回到砖上，等落章停稳，再跳过它。'],
  'final-brick':['最后一页还有一块顶头砖。','从矮台右边顶出砖，再从左侧起跳，脚高过砖面后向右。'],
  'final-upper-brick':['第一块砖上面居然还有一块。','落回第一块砖，从上层砖左侧先跳高，再向右踩上去。'],
  'final-mid-brick':['孤立的小台阶旁还有一块顶头砖。','先在小台阶站稳，绕到砖侧起跳，少在假地板上停。'],
  'final-early':['第一道大坑顶上也藏了落物。','在高砖附近停一下看落点，等落物过去再跳远。'],
  'final-strip':['直走过去的地面又消失了。','跳过两端之间的缝，右边亮着的是检查点。'],
  'final-decoy':['这个出口还差一个章。','地面那扇门是假的。沿蓝牌上方的几级平台继续往上。'],
+ 'final-landing':['门前下方的地面也不可靠。','别被顶头砖逼下去，先把砖顶出来，再回到左侧的平台重新起跳。'],
+ 'final-door-brick':['进门前还要当心头顶。','先从左侧顶出砖，退回落脚台，再绕到砖上前往真门。'],
  'final-stamp':['最后一枚章差点盖在我头上。','抬头看落物。触发后退，等它停下再进门。'],
 };
 

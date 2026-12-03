@@ -110,7 +110,7 @@
   box-shadow: 0 5px 22px #183a2c26;
   overflow: auto;
 }
-.jiajia-panel button {
+.jiajia-panel button, .jiajia-panel a {
   display: block;
   width: 100%;
   min-height: 40px;
@@ -122,8 +122,10 @@
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
+  text-decoration: none;
+  box-sizing: border-box;
 }
-.jiajia-panel button:hover, .jiajia-panel button:focus-visible { background: #eaf0e6; }
+.jiajia-panel :is(button,a):hover, .jiajia-panel :is(button,a):focus-visible { background: #eaf0e6; }
 .jiajia-restore {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));

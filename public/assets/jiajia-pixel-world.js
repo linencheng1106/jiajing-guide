@@ -41,11 +41,12 @@ const scenesAtOriginalSize=[
  {
   name:'档案室的误导箭头', theme:'archive',
   start:[15,160], exit:area(296,136,17,24),
-  platforms:[floor(0,160,125),floor(205,160,115),{...ledge(87,134,29),h:9},ledge(131,109,29),ledge(174,98,27),ledge(218,116,31)],
-  hidden:[],
+  platforms:[floor(0,160,125),floor(292,160,28),{...ledge(87,134,29),h:9},ledge(131,109,29),ledge(174,98,27),ledge(218,116,31)],
+  hidden:[special('archive-brick',ledge(209,88,16,'brick'))],
   traps:[
-   {id:'shortcut',type:'vanish',box:floor(125,160,80),delay:0},
-   {id:'books',type:'fall',trigger:area(176,91,15,7),box:area(181,24,15,12),end:87,delay:.40},
+   {id:'shortcut',type:'vanish',box:floor(125,160,122),delay:0},
+   {id:'books',type:'fall',trigger:area(166,75,12,34),box:area(181,24,15,12),end:87,delay:.15,speed:380},
+   {id:'archive-end',type:'vanish',box:floor(247,160,45),delay:0},
   ],
   signs:[{x:117,y:157,color:'red'},{x:83,y:126,color:'blue',up:true}],
   intro:'红箭头写着「直达」。珈珈忽然想起上一次的「沿着指示走」。',
@@ -85,6 +86,8 @@ export const notes={
  gust:['花瓣怎么还有配重啊？','地上有影子时继续向右，站在落点附近会挨砸。'],
  shortcut:['好一个「直达」。直达楼下。','回头看蓝色向上的牌子，沿上方几层书架跳过去。'],
  books:['档案室这本书是给谁盖章呢？','翻到第二层书架后向右跳，别站在那本悬着的书正下方。'],
+ 'archive-brick':['书架旁也有一块顶头砖。','顶出砖后先落回左边的书架，再绕到砖上，别直冲右侧。'],
+ 'archive-end':['落到地上也不一定安全。','出口前那段路会消失，从上层平台直接跳过它。'],
  'tower-brick':['怎么这里也有一块没登记的砖？','先在地上顶出卷轴砖，可以多一个落脚点。蓝箭头那侧也有上楼的路线。'],
  'tower-upper-brick':['卷轴塔上面还有一块漏登记的砖。','落回第二级绿台，在砖左侧起跳，脚高过砖面再向右。'],
  'false-door':['门牌写着出口，底下写的是「外出取件」吧。','下面的门是假的。回到左边，从蓝箭头上方的绿瓦往上走。'],
@@ -109,7 +112,7 @@ export function startScene(run,keepCheckpoint=false){
  run.flags=new Set(run.checkpoint?.flags);
  run.started={};
  run.pressed=new Set();
- run.traps=scene.traps.map(trap=>({...trap,remaining:null,y:trap.box.y,fallStep:0,sweep:0,forwardSweep:0}));
+ run.traps=scene.traps.map(trap=>({...trap,remaining:null,y:trap.box.y,fallStep:0}));
  run.revealed=new Set();
  run.sceneTime=0;
  run.direction=0;
@@ -140,10 +143,10 @@ function activate(run,trap){
  run.lastThreat=trap.id;
  find(run,trap.id);
 }
-export function fallStrikeBox(trap){
- if(!trap.sweep&&!trap.forwardSweep)return null;
- const top=Math.min(trap.box.y,trap.end)-4;
- return area(trap.box.x-trap.sweep,top,trap.box.w+trap.sweep+trap.forwardSweep,Math.max(trap.box.y,trap.end)+trap.box.h-top);
+export function fallStrikeBox(trap,previousY=trap.y){
+ // Only sweep the actual body over this physics step, never the full route.
+ const top=Math.min(previousY,trap.y);
+ return area(trap.box.x,top,trap.box.w,trap.box.h+Math.abs(trap.y-previousY));
 }
 function advanceFall(run,trap,p,advancing,dt){
  const rising=trap.fallStep===1;
@@ -151,9 +154,6 @@ function advanceFall(run,trap,p,advancing,dt){
  const counter=trap.fallStep>0;
  if(trap.remaining===null){
   if(counter){
-   if(rising&&p.grounded&&feetOn(p,{...trap.box,y:trap.y})){
-    die(run,trap.id);return;
-   }
    const inStrikeLane=p.x+p.w>=trap.box.x-trap.feint.line&&p.x<trap.box.x;
    if(!advancing||!inStrikeLane||(rising&&p.grounded))return;
    trap.remaining=rising?trap.feint.riseDelay:trap.feint.dropDelay;
@@ -170,21 +170,13 @@ function advanceFall(run,trap,p,advancing,dt){
  const previous=trap.y;
  const travel=speed*dt;
  trap.y=Math.abs(target-previous)<=travel?target:previous+Math.sign(target-previous)*travel;
- if(counter){
-  const span=Math.abs(trap.end-trap.box.y);
-  const progress=1-Math.abs(target-trap.y)/span;
-  trap.sweep=trap.feint.reach*Math.min(1,Math.max(0,(progress-.18)*2),(1-progress)*8);
-  trap.forwardSweep=trap.feint.reach*Math.min(1,progress*8,(1-progress)*8);
- }
- const impact=fallStrikeBox(trap)||{...trap.box,y:trap.y};
+ const impact=fallStrikeBox(trap,previous);
  if(trap.y!==previous&&overlaps(p,impact)){
   die(run,trap.id);return;
  }
  if(trap.y===target){
   trap.fallStep++;
   trap.remaining=null;
-  trap.sweep=0;
-  trap.forwardSweep=0;
  }
 }
 const breaksUnderfoot=trap=>trap.type==='collapse'||trap.type==='vanish';

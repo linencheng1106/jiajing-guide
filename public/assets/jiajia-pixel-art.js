@@ -1,4 +1,4 @@
-import {deviceView,fallStrikeBox,worldFrame} from './jiajia-pixel-world.js';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -182,13 +182,7 @@ export function drawWorld(ctx,scene,run,reduced){
   }else if(trap.type==='fall'){
    const y=trap.y??trap.box.y,{x,w,h}=trap.box;
    if(started&&trap.remaining>0){
-    const reach=trap.fallStep>0?trap.feint.reach:0;
-    rect('#e69683',x-reach-2,trap.end+h-2,w+reach+4,2);
-   }
-   const strike=fallStrikeBox(trap);
-   if(strike){
-    rect('rgba(223,114,129,.29)',strike.x,strike.y,strike.w,strike.h);
-    rect('#e09583',strike.x,strike.y,1,strike.h);
+    rect('#e69683',x,trap.end+h-2,w,2);
    }
    rect('#324654',x+2,y,w-4,h);rect('#b57670',x,y+3,w,h-5);rect('#f2c488',x+2,y+4,w-4,2);
    if(trap.feint&&trap.fallStep===1&&trap.remaining===null)rect('#d9847f',x+2,y,w-4,2);

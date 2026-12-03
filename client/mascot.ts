@@ -99,9 +99,7 @@ function mountJiajia() {
   </div>
   <div class="jiajia-panel" id="jiajia-settings" hidden>
    <button type="button" data-jiajia-play="open">打开珈珈的卷轴</button>
-   <a class="smallbtn" href="/guides">找办事指南</a>
-   <a class="smallbtn" href="/assistant?scroll=stickers">我的贴纸册</a>
-   <a class="smallbtn" href="/assistant#assistant-ocr">帮我看报错截图</a>
+   <a href="/assistant#assistant-ocr">帮我看报错截图</a>
    <button type="button" data-care="companion">陪我专心一会儿</button>
    <button type="button" data-care="handoff">整理问题给老师</button>
    <button type="button" class="jiajia-motion"></button>
