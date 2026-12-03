@@ -108,7 +108,7 @@ export const extraScenes=[
    {...tile(104,117,17,10,'brick'),id:'final-brick'},
    {...tile(126,85,18,10,'brick'),id:'final-upper-brick'},
    {...tile(220,128,18,10,'brick'),id:'final-mid-brick'},
-   {...tile(386,107,18,10,'brick'),id:'final-door-brick'},
+   {...tile(382,78,19,10,'brick'),id:'final-door-brick'},
   ],
   traps:[
    {id:'final-strip',type:'vanish',box:ground(216,43),delay:0},

@@ -204,6 +204,31 @@ test('Both new finalist bricks reveal on head contact and reset on retry',()=>{
 
 // Recorded input routes use the same fixed-step physics as keyboard/touch play.
 // Every action lasts 0.1 s; jump is pressed only on its first physics frame.
+test('The final door brick intercepts the upper jump, with a safe earlier takeoff',()=>{
+ const late=createRun(14);
+ Object.assign(late.player,{x:371,y:116-late.player.h});
+ let bumped=false;
+ for(let frame=0;frame<160&&late.phase==='playing';frame++){
+  simulate(late,{direction:1,jump:frame===0});
+  if(late.event==='bump')bumped=true;
+ }
+ assert.ok(bumped);
+ assert.ok(late.found.has('final-door-brick'));
+ assert.equal(late.phase,'dead');
+ assert.equal(late.found.get('final-landing')?.failures,1);
+ for(const revealed of [false,true]){
+  const early=createRun(14);
+  Object.assign(early.player,{x:351,y:116-early.player.h});
+  if(revealed)early.revealed.add('final-door-brick');
+  for(let frame=0;frame<90;frame++)simulate(early,{direction:1,jump:frame===0});
+  assert.equal(early.phase,'playing');
+  assert.ok(early.player.x>403);
+  assert.ok(early.player.y+early.player.h<=92);
+ }
+ startScene(late);
+ assert.equal(late.revealed.has('final-door-brick'),false);
+});
+
 test('All retuned stages retain a reproducible death-free route',()=>{
  const routes:Record<number,number[]>={
   3:[4,4,4,4,4,5,4,4,4,4,4,5,4,4,4,4,5,4,4,4,4,4,4,4,4,5,4,4,4,4,4,4,4,4,4,4,4,4],
