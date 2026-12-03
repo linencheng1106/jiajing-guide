@@ -25,6 +25,7 @@ export function makeRun(seed=Date.now()){
  generate(run,-700);return run;
 }
 export function generate(run,top){
+ const previousRow=run.row,previousFrontier=run.lastY;
  while(run.lastY>top){
   run.row++;
   const altitude=rules.start-run.lastY;
@@ -49,9 +50,25 @@ export function generate(run,top){
   }
   if(run.row>=7&&run.row%3===1){
    const kind=run.row<15?'paper':['paper','ghost','ink'][Math.floor(random(run)*3)];
-   run.enemies.push({id:main.id,kind,hp:kind==='ink'?3:kind==='ghost'?2:1,x:80+random(run)*200,y:main.y-48,r:kind==='ink'?17:13,phase:random(run)*6.28});
+   run.enemies.push({id:main.id,kind,hp:kind==='ink'?3:kind==='ghost'?2:1,x:80+random(run)*200,y:main.y-48,r:kind==='ink'?20:16,phase:random(run)*6.28,pendingPlacement:true});
   }
  }
+ // Place after the whole batch exists: later auxiliary platforms used to
+ // appear behind monsters that had already been positioned at random.
+ if(run.row===previousRow)return;
+ run.enemies=run.enemies.filter(e=>{
+  // Recheck the offscreen frontier too, when the following batch adds a tile.
+  if(!e.pendingPlacement&&e.y>previousFrontier+150)return true;
+  delete e.pendingPlacement;
+  const swing=e.kind==='ghost'?26:5;
+  const candidates=Array.from({length:15},(_,i)=>40+i*20).sort((a,b)=>Math.abs(a-e.x)-Math.abs(b-e.x));
+  const x=candidates.find(x=>run.platforms.every(b=>{
+   const horizontal=Math.abs(distance(x,b.x))<b.w/2+(b.range||0)+e.r+swing+12;
+   return !horizontal||e.y+e.r+12<b.y||e.y-e.r-12>b.y+12;
+  })&&run.items.every(item=>Math.abs(x-item.x)>e.r+swing+30||Math.abs(e.y-item.y)>e.r+30));
+  if(x===undefined)return false;
+  e.x=x;return true;
+ });
 }
 function emit(run,type,text=''){run.events.push({type,text})}
 function safePlatform(run,x,y,w=100,kind='normal'){

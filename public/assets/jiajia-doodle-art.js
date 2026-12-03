@@ -117,17 +117,21 @@ export function draw(c,run,paper,reduced,debug=false){
  for(const e of run.enemies){
   const x=enemyX(e,run.time),y=e.y,r=e.r;
   c.save();c.translate(x,y);
-  const fill=e.hitUntil>run.time?'#f0b9a4':e.kind==='ghost'?'#bed5cd':e.kind==='ink'?'#baaacb':'#ead4b4';
+  const outline='#573e56';
+  const fill=e.hitUntil>run.time?'#fff4d4':e.kind==='ghost'?'#73b5b7':e.kind==='ink'?'#a479bc':'#efaa57';
+  c.lineWidth=2.5;
   if(e.kind==='ghost'){
-   c.beginPath();c.moveTo(-r,r);c.lineTo(-r,-2);c.bezierCurveTo(-r,-r*1.6,r,-r*1.6,r,-2);c.lineTo(r,r);c.lineTo(r/2,r-4);c.lineTo(0,r);c.lineTo(-r/2,r-4);c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.stroke();
+   c.beginPath();c.moveTo(-r,r);c.lineTo(-r,-2);c.bezierCurveTo(-r,-r*1.6,r,-r*1.6,r,-2);c.lineTo(r,r);c.lineTo(r/2,r-4);c.lineTo(0,r);c.lineTo(-r/2,r-4);c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=outline;c.stroke();
    line(c,[[-5,-r-1],[0,-r-7],[5,-r-1]],'#976278',2);
   }else if(e.kind==='ink'){
-   box(c,-r,-r+6,r*2,r*2-6,fill,5);box(c,-10,-r,20,7,'#6e6881',2);line(c,[[-4,-r-2],[0,-r-8],[4,-r-2]],'#976278',2);
+   box(c,-r,-r+6,r*2,r*2-6,fill,5);box(c,-10,-r,20,7,'#574363',2);line(c,[[-4,-r-2],[0,-r-8],[4,-r-2]],outline,2.5);
    for(let i=0;i<e.hp;i++)ellipse(c,(i-(e.hp-1)/2)*6,r+5,1.5,1.5,'#806080',null);
   }else{
-   c.beginPath();for(let i=0;i<9;i++){const a=i/9*Math.PI*2,rad=r*(i%2?.86:1);const px=Math.cos(a)*rad,py=Math.sin(a)*rad;if(i)c.lineTo(px,py);else c.moveTo(px,py)}c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.stroke();line(c,[[-7,-5],[0,-1],[-3,5],[6,7]],'#b59f80',1);
+   c.beginPath();for(let i=0;i<9;i++){const a=i/9*Math.PI*2,rad=r*(i%2?.86:1);const px=Math.cos(a)*rad,py=Math.sin(a)*rad;if(i)c.lineTo(px,py);else c.moveTo(px,py)}c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=outline;c.stroke();line(c,[[-12,-5],[-8,-9],[-5,-7]],'#ab663d',1.5);line(c,[[8,7],[11,4],[13,8]],'#ab663d',1.5);
   }
-  ellipse(c,-5,-2,1.8,2.5,ink,null);ellipse(c,5,-2,1.8,2.5,ink,null);line(c,[[-3,6],[3,6]],ink,1.2);c.restore();
+  for(const eye of [-6,6]){ellipse(c,eye,-2,3.5,4.5,'#fffdf4',outline);ellipse(c,eye+1,-1,1.5,2.5,outline,null)}
+  line(c,[[-9,-9],[-3,-7],[0,-9],[3,-7],[9,-9]],outline,1.8);
+  line(c,[[-4,8],[0,10],[4,8]],outline,1.8);c.restore();
  }
  for(const b of run.bullets){ellipse(c,b.x,b.y,2.5,4,'#497b72',null)}
  if(!reduced)for(const p of run.impacts){c.fillStyle=gold;c.font='17px serif';c.fillText('✧',p.x-6,p.y+5)}

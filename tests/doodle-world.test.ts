@@ -116,3 +116,17 @@ test('Sparse routes require steering and items keep a real 900-unit minimum gap'
  assert.ok(counts.reduce((a,b)=>a+b)/counts.length<10);
  idle.sort((a,b)=>a-b);assert.ok(idle[24]<150);assert.ok(idle[47]<400);
 });
+
+test('Monster bodies and full movement ranges stay clear of platforms and pickups',()=>{
+ for(let seed=1;seed<=48;seed++){
+  const r=makeRun(seed);generate(r,-10000);assert.ok(r.enemies.length>10);
+  for(const e of r.enemies){
+   const swing=e.kind==='ghost'?26:5;
+   for(const b of r.platforms){
+    const horizontal=Math.abs(distance(e.x,b.x))<b.w/2+(b.range||0)+e.r+swing+12;
+    assert.ok(!horizontal||e.y+e.r+12<b.y||e.y-e.r-12>b.y+12,`seed ${seed}, enemy ${e.id}, platform ${b.id}`);
+   }
+   for(const item of r.items)assert.ok(Math.abs(e.x-item.x)>e.r+swing+30||Math.abs(e.y-item.y)>e.r+30);
+  }
+ }
+});
