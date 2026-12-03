@@ -186,11 +186,15 @@ document.addEventListener('click',async ev=>{
  if(act==='ask')await ask(el.dataset.q!);
  if(act==='save-assistant-task'){
   const task=chat.findLast(m=>m.task?.id===el.dataset.id)?.task;
-  if(task&&saveAssistantProgress(task)){refreshAssistantLedger(true);notice('已保存到这台设备。')}
+  if(task&&saveAssistantProgress(task)){
+   if(currentCompanion?.id!==task.id)companionCapture({task});
+   const saved=companionPersistCurrent();refreshAssistantLedger(true);companionRefresh();
+   if(saved)notice('办理进度和指南入口已保存到这台设备。');
+  }
  }
  if(act==='resume-assistant-task'&&!busy){
   const saved=assistantProgress().find(item=>item.id===el.dataset.id);
-  if(saved){chat=[];activeAssistantJourney=saved.id;await ask('继续办理')}
+  if(saved){chat=[];currentCompanion=companionTasks.find(t=>t.id===saved.id);activeAssistantJourney=saved.id;await ask('继续办理')}
  }
  if(act==='remove-assistant-task'){
   if(writeAssistantProgress(assistantProgress().filter(item=>item.id!==el.dataset.id))){

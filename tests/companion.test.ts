@@ -99,7 +99,7 @@ test('OCR highlights use actual, confident line coordinates and never invent a b
 test('Browser bundle compiles; task panel escapes source text and persistence leaves unrelated keys untouched',async()=>{
  new vm.Script(browserScript());
  const store=new Map([['jiajing.stickers','keep'],['jiajing.assistant.progress','[]'],['jiajing.doodle.progress.v2','keep']]);
- const context=vm.createContext({params:()=>new URLSearchParams(),busy:false,document:{addEventListener(){}},localStorage:{getItem:(k:string)=>store.get(k)||null,setItem:(k:string,v:string)=>store.set(k,v)},h:(v:any)=>String(v??'').replaceAll('<','&lt;'),enc:encodeURIComponent,notice(){},docs:seed,assistantStepHref:()=>'/guides/chsi#step-4',sourceLink:()=>'<a>source</a>',awardComparisonCard:()=>'<p>comparison</p>'});
+ const context=vm.createContext({assistantProgress:()=>[],params:()=>new URLSearchParams(),busy:false,document:{addEventListener(){}},localStorage:{getItem:(k:string)=>store.get(k)||null,setItem:(k:string,v:string)=>store.set(k,v)},h:(v:any)=>String(v??'').replaceAll('<','&lt;'),enc:encodeURIComponent,notice(){},docs:seed,assistantStepHref:()=>'/guides/chsi#step-4',sourceLink:()=>'<a>source</a>',awardComparisonCard:()=>'<p>comparison</p>'});
  const shared=readFileSync(new URL('../lib/companion.ts',import.meta.url),'utf8').replace(/^export /gm,'');
  vm.runInContext(stripTypeScriptTypes(shared+'\n'+readFileSync(new URL('../client/companion.ts',import.meta.url),'utf8')),context);
  const result=await ask({question:'学信网没有途径3'});
@@ -111,4 +111,9 @@ test('Browser bundle compiles; task panel escapes source text and persistence le
  assert.equal(store.get('jiajing.stickers'),'keep');assert.equal(store.get('jiajing.doodle.progress.v2'),'keep');
  vm.runInContext('currentCompanion=undefined; companionTasks=companionRead(companionTaskKey,[]).filter(validCompanionTask)',context);
  assert.equal(vm.runInContext('companionTasks.length',context),1);
+ store.delete('jiajing.companion.tasks.v1');
+ (context as any).assistantProgress=()=>[{id:'chsi:missing'}];
+ vm.runInContext('currentCompanion=undefined;companionTasks=[];companionCapture(fixture)',context);
+ assert.ok(store.has('jiajing.companion.tasks.v1'),'Resuming an old saved guide creates a full task without deleting the old key');
+ assert.equal(store.get('jiajing.assistant.progress'),'[]');
 });

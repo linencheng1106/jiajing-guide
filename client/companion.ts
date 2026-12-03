@@ -33,6 +33,7 @@ function companionCapture(result:any){
  if(result.requiresConfirmation)currentCompanion.status='等待外部确认';
  const at=companionTasks.findIndex(t=>t.id===currentCompanion!.id);
  if(at>=0){companionTasks[at]=currentCompanion;companionStore(companionTaskKey,companionTasks)}
+ else if(assistantProgress().some(t=>t.id===currentCompanion!.id))companionPersistCurrent();
 }
 function companionHref(task:CompanionTask){return assistantStepHref(task.slug,task.anchor)}
 function companionTaskPane(){
