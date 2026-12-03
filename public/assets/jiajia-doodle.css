@@ -1,0 +1,57 @@
+.doodle-game-page { background:#f3f3e9;color:#294d40; }
+.doodle-game-page #header,.doodle-game-page #footer { display:none; }
+.doodle-page { padding:0 14px 12px;min-height:100dvh; }
+.doodle-heading { max-width:1160px;margin:auto;display:flex;gap:12px;align-items:center;min-height:60px; }
+.doodle-heading a { color:#486854;text-decoration:none;min-height:44px;display:inline-flex;align-items:center; }
+.doodle-heading h1 { font-size:clamp(18px,2.2vw,27px);margin:0;flex:1; }
+.doodle-heading h1 span { font:400 12px sans-serif;display:block;margin-top:3px;color:#748277; }
+.doodle-page button,.doodle-dialog>a { border:1.5px solid #708874;border-radius:12px 8px 11px 7px;background:#fffaf0;color:#294d40;min-height:44px;padding:8px 14px;font:inherit;cursor:pointer; }
+.doodle-page :is(button,a,summary):focus-visible,.doodle-stage:focus-visible { outline:3px solid #c38c49;outline-offset:3px; }
+.doodle-page button:disabled { opacity:.45;cursor:default; }
+.doodle-page [hidden] { display:none!important; }
+.doodle-layout { max-width:1160px;margin:auto;display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(20px,4vw,65px);align-items:center; }
+.doodle-margin { max-width:260px;line-height:1.8; }
+.doodle-margin h2 { font-size:clamp(26px,3vw,36px);line-height:1.5;font-weight:500;transform:rotate(-3deg);margin:22px 0; }
+.doodle-margin p { color:#63766a; }
+.doodle-stamp { color:#a86c68;border:2px solid #b5877d;padding:6px 9px;display:inline-block;transform:rotate(-7deg);font-size:12px; }
+.doodle-note { background:#fff9e5;box-shadow:3px 5px 0 #cbd2bf60;padding:20px 18px;transform:rotate(2deg);border:1px solid #e7dec2;border-radius:2px 15px 3px 8px;font-size:14px;margin:20px 0; }
+.doodle-note a { color:#466b55; }
+.doodle-margin small { color:#778478;font-size:12px; }
+.doodle-flower { display:block;color:#d5a1a4;font-size:92px;text-align:center;transform:rotate(15deg); }
+.doodle-console { width:min(calc(100vw - 28px),calc((100dvh - 244px)*.6),440px);min-width:228px; }
+.doodle-hud { display:flex;align-items:center;gap:22px;padding:3px 6px 8px;font:12px sans-serif; }
+.doodle-hud strong { display:block;font:700 21px Georgia,serif;margin-top:3px; }
+.doodle-hud button { margin-left:auto;font-size:13px; }
+.doodle-stage { position:relative;aspect-ratio:3/5;border:2px solid #7d9279;border-radius:14px 8px 14px 7px;overflow:hidden;box-shadow:5px 6px 0 #d3d8c9;background:#fffbee;touch-action:none; }
+.doodle-stage>canvas { display:block;width:100%;height:100%; }
+.doodle-overlay { position:absolute;inset:0;display:grid;place-items:center;background:#fffbeecc;padding:15px; }
+.doodle-dialog { background:#fffdf3f2;border:1.5px solid #a9b69b;border-radius:6px 20px 8px 16px;padding:20px 18px;max-height:100%;overflow:auto;text-align:center;width:100%;box-sizing:border-box; }
+.doodle-dialog h2 { font-size:clamp(24px,4vw,34px);line-height:1.45;margin:10px 0; }
+.doodle-dialog p { font-size:13px;line-height:1.75;color:#5e7464; }
+.doodle-dialog button,.doodle-dialog>a { display:block;width:100%;box-sizing:border-box;margin:9px 0;text-decoration:none; }
+.doodle-dialog button:first-of-type { background:#315d48;color:#fffdf0;border-color:#315d48; }
+.doodle-eyebrow,.doodle-dialog>small { font-size:11px;letter-spacing:.06em;color:#987956; }
+.doodle-hint { background:#edf1df;padding:8px;border-radius:7px; }
+.doodle-seed { margin-top:9px;font:11px/1.7 sans-serif;color:#6b7f70;text-align:left; }
+.doodle-seed summary { min-height:32px;align-content:center;cursor:pointer; }
+.doodle-seed input { display:block;box-sizing:border-box;min-height:44px;width:100%;border:1px solid #a9b69b;background:#fffdf3;border-radius:6px;padding:6px 9px;color:#294d40; }
+.doodle-guide { text-align:left; }
+.doodle-guide ul { list-style:none;padding:0; }
+.doodle-guide li { display:flex;gap:5px;align-items:center;border-bottom:1px dashed #d9ddcb;padding:4px 0; }
+.doodle-guide li canvas { width:44px;height:44px;flex-shrink:0; }
+.doodle-guide li strong,.doodle-guide li span { display:block;font-size:12px;line-height:1.6; }
+.doodle-guide li span { color:#6b7f70;font-size:11px; }
+.doodle-inventory { min-height:26px;font-size:11px;line-height:1.4;padding:8px 3px 0;color:#8a6b41; }
+.doodle-speech { margin:3px 0 7px;min-height:18px;font-size:12px;line-height:1.5; }
+.doodle-controls { display:flex;gap:10px; }
+.doodle-controls button { flex:1;min-height:48px;touch-action:none;user-select:none; }
+.doodle-controls .held { background:#cbdac1; }
+.doodle-controls [data-do=skill] { font-size:12px;background:#dcebed; }
+.doodle-controls small { display:block;font-size:10px; }
+.doodle-settings { display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:11px;min-height:32px; }
+.doodle-settings label { min-height:32px;display:flex;align-items:center;gap:4px; }
+#doodle-storage { color:#8c7863;font-size:10px; }
+.doodle-toast { position:absolute;left:9px;right:9px;top:9px;text-align:center;background:#f6e8bbeb;color:#6a5b3d;border-radius:6px;padding:7px;font:11px/1.5 sans-serif;pointer-events:none; }
+@media(max-width:820px){.doodle-layout{display:flex;justify-content:center}.doodle-margin{display:none}.doodle-heading{min-height:53px}.doodle-heading>button{font-size:11px;padding:6px 9px}.doodle-heading h1{font-size:18px}.doodle-heading>a{font-size:12px}.doodle-console{width:min(calc(100vw - 28px),calc((100dvh - 244px)*.6),440px)} }
+@media(max-width:420px){.doodle-heading h1 span{display:none}.doodle-heading{gap:8px}.doodle-console{min-width:0;width:min(calc(100vw - 24px),calc((100dvh - 240px)*.6))}.doodle-page{padding-inline:10px}.doodle-dialog{padding:12px}.doodle-dialog p{font-size:12px}.doodle-heading h1{font-size:16px}.doodle-heading>a{font-size:11px} }
+@media(max-height:520px){.doodle-console{width:250px}.doodle-layout{padding-bottom:16px}.doodle-heading{flex-wrap:wrap} }

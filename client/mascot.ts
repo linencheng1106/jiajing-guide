@@ -498,4 +498,4 @@ function mountJiajia() {
  schedule();
 }
 
-if(path()!=='/games/jiajia-pixel')mountJiajia();
+if(!['/games/jiajia-pixel','/games/jiajia-doodle'].includes(path()))mountJiajia();

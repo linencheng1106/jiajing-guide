@@ -12,6 +12,7 @@ async function render(){const p=path();chrome();let page:string;
  else if(p==='/assistant')page=assistant();
  else if(p==='/experience')page=careExperience();
  else if(p==='/games/jiajia-pixel')page=pixelGamePage();
+ else if(p==='/games/jiajia-doodle')page=doodleGamePage();
  else if(p==='/login')page=login();
  else if(p==='/about')page=about();
  else if(p==='/scholarships/examples'){
@@ -226,6 +227,17 @@ function pixelGamePage(){
  <h1 id="pixel-title">关于珈珈转生到像素异世界的这档事</h1></div>
  <p id="pixel-loading" role="status">正在打开像素异世界…</p></section>`;
 }
-if(path()==='/games/jiajia-pixel')openPixelGame();
+function doodleGamePage(){
+ return '<section class="doodle-page" id="doodle-game" aria-label="珈珈的云端涂鸦"><p id="doodle-loading" role="status">正在展开云端涂鸦…</p></section>';
+}
+function openDoodleGame(){
+ state={name:'珈境指南'};document.body.classList.add('doodle-game-page');show(doodleGamePage());
+ document.title='珈珈的云端涂鸦 · 珈境指南';
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/jiajia-doodle.css';document.head.append(css);
+ const script=document.createElement('script');script.type='module';script.src='/assets/jiajia-doodle.js';
+ script.addEventListener('error',()=>{main.querySelector('#doodle-loading')!.textContent='游戏未能加载，请刷新重试。'});document.head.append(script);
+}
+if(path()==='/games/jiajia-doodle')openDoodleGame();
+else if(path()==='/games/jiajia-pixel')openPixelGame();
 else boot().then(async()=>{await render();if(path()==='/assistant')openJiajiaFromLink()}).catch((e:any)=>{main.innerHTML=wrap(empty(e.message)+'<a href="/" class="button">重新打开首页</a>')});
 

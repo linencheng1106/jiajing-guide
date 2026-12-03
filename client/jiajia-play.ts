@@ -55,6 +55,9 @@ const jiajiaStickers=[
  {id:'memory',label:'卷轴记忆',symbol:'忆',rule:'一次记对 5 个卷轴符号'},
  {id:'stopwatch',label:'分秒不差',symbol:'秒',rule:'在掐秒挑战中，停表成绩精确命中目标'},
  {id:'pixel',label:'像素珈珈',symbol:'珈',rule:'从像素异世界的真正出口回来'},
+ {id:'doodle-cloud',label:'云端珈珈',symbol:'☁',rule:'云端涂鸦首次达到 400 米'},
+ {id:'doodle-sky',label:'卷轴冲上天',symbol:'↟',rule:'云端涂鸦首次达到 1200 米'},
+ {id:'doodle-brush',label:'这台阶是我画的',symbol:'✎',rule:'云端涂鸦累计有效画笔救场 3 次'},
 ];
 const playStore='jiajing.jiajia.play';
 type PlayState={drawn:string[],saved:string[],solved:string[],solvedHard:string[],eggs:string[],walks:string[],earned:string[],decoration:string[],bestBeat:number|null};
@@ -222,6 +225,15 @@ document.addEventListener('jiajia:pixel-cleared',event=>{
  const progress=jiajiaPlayState();
  if(progress.earned.includes('pixel'))return;
  progress.earned.push('pixel');
+ if(!persistJiajiaPlay(progress))event.preventDefault();
+});
+document.addEventListener('jiajia:doodle-reward',event=>{
+ const requested=(event as CustomEvent<unknown>).detail;
+ if(!Array.isArray(requested))return;
+ const progress=jiajiaPlayState();
+ const added=requested.filter(id=>['doodle-cloud','doodle-sky','doodle-brush'].includes(id)&&!progress.earned.includes(id));
+ if(!added.length)return;
+ progress.earned.push(...added);
  if(!persistJiajiaPlay(progress))event.preventDefault();
 });
 function repaintJiajiaPlay(act:string,id:string){
