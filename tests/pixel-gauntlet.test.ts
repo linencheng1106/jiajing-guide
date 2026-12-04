@@ -1,0 +1,22 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {createRun,scenes,simulate} from '../public/assets/jiajia-pixel-world.js';import {trollEvent,stepBodies,trollSolids,uiActions} from '../public/assets/jiajia-pixel-fifty.js';import {cameraFor} from '../public/assets/jiajia-pixel-detail.js';import {navigate,advance} from './helpers/campaign-pilot.ts';
+const fixtures=JSON.parse(fs.readFileSync(new URL('./fixtures/pixel-head-audit.json',import.meta.url),'utf8'));
+test('Every repaired head intercepts a late jump, preserves an earlier route, and is causal',()=>{
+ for(const f of fixtures){const s=scenes[f.n-1],saved=structuredClone(s),h=s.hidden.find(b=>b.id===f.id);assert.deepEqual([h.x,h.y],[f.x,f.y],f.id);
+ const probe=(offset,enabled)=>{Object.assign(s,{troll:999,platforms:[f.from,f.to],combo:[],hidden:enabled?[h]:[],exit:{x:9999,y:0,w:1,h:1},right:9999});const r=createRun(f.n-1);Object.assign(r.player,{x:f.from.x+f.from.w-offset,y:f.from.y-17,grounded:true,vy:0});let hit=false;for(let k=0;k<150&&r.phase==='playing';k++){simulate(r,{direction:s.flipped?-1:1,jump:k===0});hit||=r.revealed.has(h.id);if(r.player.grounded&&r.player.x<f.to.x+f.to.w&&r.player.x+12>f.to.x&&Math.abs(r.player.y+17-f.to.y)<.1)return {land:true,hit};}return {land:false,hit};};
+ try{assert.deepEqual(probe(13,false),{land:true,hit:false},f.id+' baseline');assert.deepEqual(probe(13,true),{land:false,hit:true},f.id+' late');assert.deepEqual(probe(f.earlyOffset,true),{land:true,hit:false},f.id+' early');}finally{Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,saved)}
+ }
+});
+test('Level 36 catches the blind jump in a bowl, closes on escape, and rewards baiting the moving board',()=>{
+ const r=createRun(35);navigate(r,105,160);advance(r,{direction:1,jump:true});for(let k=0;k<60;k++)advance(r,{direction:1,jump:false});for(let k=0;k<80;k++)advance(r,{direction:0,jump:false});assert.equal(r.player.y+r.player.h,188);advance(r,{direction:0,jump:true});for(let k=0;k<60;k++)advance(r,{direction:0,jump:false});assert.ok(r.revealed.has('prison'));assert.equal(r.phase,'playing');assert.equal(r.player.y+r.player.h,188);
+ const safe=createRun(35);navigate(safe,100,160);for(let k=0;k<140;k++)advance(safe,{direction:0,jump:false});navigate(safe,165,127);navigate(safe,245,160);navigate(safe,327,160,true);assert.equal(safe.index,36);assert.equal(safe.deaths,0);
+});
+test('The long decoy has exactly 100 pads and the camera follows both routes',()=>{const s=scenes[36],r=createRun(36);assert.equal(stepBodies(s).length,100);for(const x of [-650,-200,10,500,1600,3700]){r.player.x=x;const v=cameraFor(s,r);assert.ok(x>=v.x&&x+12<=v.x+v.width,x+' out of view')}r.player.x=3000;assert.ok(cameraFor(s,r).x>2800)});
+test('UI dimensions and origins are replayable, bounded, and reflected in the collision body',()=>{const r=createRun(34),s=scenes[34];r.player.x=100;simulate(r,{direction:0});assert.ok(uiActions['ui-origin-0']);trollEvent(r,s,{type:'ui-origin-0',x:50,y:-45});trollEvent(r,s,{type:'ui-size-0',x:80,y:12});const a=r.troll.hudActors[0];assert.deepEqual(a.origin,{x:50,y:-45});assert.equal(a.w,80);assert.equal(a.h,12);trollEvent(r,s,{type:'ui-size-0',x:999,y:-1});assert.equal(a.w,80)});
+test('The pause-platform head catches a late leap but supports a legal crossing with the panel',()=>{const r=createRun(42),s=scenes[42];trollEvent(r,s,{type:'click',x:150,y:50});trollEvent(r,s,{type:'place',x:150,y:130});assert.ok(trollSolids(r,s).some(b=>b.id==='sign'&&b.y===130));navigate(r,150,130);navigate(r,260,160);navigate(r,s.exit.x,160,true);assert.equal(r.index,43);assert.equal(r.deaths,0)});
+
+test('The slime-corpse departure head punishes late takeoff while an earlier jump crosses the spikes',()=>{
+ for(const [x,expected] of [[190,'dead'],[184,'playing']]){const r=createRun(32),m=r.troll.monsters[0];Object.assign(m,{x:139,y:148,w:58,h:12,alive:false});Object.assign(r.player,{x,y:139,vy:0,grounded:true});simulate(r,{direction:1,jump:true});let bumped=false;for(let k=0;k<90&&r.phase==='playing';k++){simulate(r,{direction:1});bumped||=r.revealed.has('ambush-head-33')}assert.equal(r.phase,expected);assert.equal(bumped,x===190);if(x===184)assert.ok(r.player.x>=244);}
+});
+
+test('The secret-room camera crosses the starting edge without a discontinuity',()=>{const s=scenes[36],r=createRun(36);let previous;for(let x=-40;x<=120;x++){r.player.x=x;const current=cameraFor(s,r).x;if(previous!==undefined)assert.ok(Math.abs(current-previous)<2);previous=current}});

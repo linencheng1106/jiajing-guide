@@ -1,4 +1,4 @@
-import {trollHint} from './jiajia-pixel-fifty.js';
+import {trollHint,uiActions} from './jiajia-pixel-fifty.js';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js';
 import {artSize,cameraFor,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js';
@@ -67,8 +67,8 @@ function storeProgress(){
  }catch{/* Campaign remains playable without storage. */}
 }
 const held=new Map();
-const eventQueue=[],eventBits={click:16,place:32,lec:64,answer:128,clear:256};
-function queueEvent(e){eventQueue.push(e)}
+const eventQueue=[],eventBits={click:16,place:32,lec:64,answer:128,clear:256,...uiActions};
+function queueEvent(e){eventQueue.push({...e,x:Number.isFinite(e.x)?Math.round(e.x*100)/100:e.x,y:Number.isFinite(e.y)?Math.round(e.y*100)/100:e.y})}
 
 const keys=new Map([
  ['ArrowLeft','left'],['KeyA','left'],['ArrowRight','right'],['KeyD','right'],
@@ -92,6 +92,8 @@ const secondsLabel=value=>{
 const button=(action,label,primary=false)=>`<button type="button" ${primary?'class="pixel-primary" ':''}data-pixel-action="${action}">${label}</button>`;
 function isRunning(){return mode==='play'||mode==='fake-pause'}
 function setOverlay(next,focus=true){
+ if(next==='pause'&&run&&scenes[run.index].troll===43)next='fake-pause';
+ const spawnPause=next==='fake-pause'&&!run.troll.drag;
  mode=next;
  overlay.hidden=next==='play';stage.classList.toggle('fake-paused',next==='fake-pause');overlay.classList.toggle('fake-pause',next==='fake-pause');
  pauseButton.disabled=next==='intro'||next==='won';
@@ -99,13 +101,14 @@ function setOverlay(next,focus=true){
  notesButton.disabled=next==='intro'||next==='won';
  for(const control of controls)control.disabled=next!=='play'&&next!=='fake-pause';
  if(next!=='play')clearInput();
+ if(spawnPause)queueEvent({type:'click',x:150,y:50});
  root.querySelector('[data-pixel-action=hint]').disabled=next==='intro'||next==='won';
  if(next==='hint'){overlay.innerHTML=`<div class="pixel-dialog"><p><button type="button" data-pixel-action="lec" class="lec-name">LEC</button>小声说：${trollHint(scenes[run.index])}</p>${button('resume','知道啦，继续',true)}${scenes[run.index].troll===13?button('clear','清空本关重来'):''}</div>`;}
  else if(next==='intro'){
   overlay.innerHTML=`<div class="pixel-dialog"><h2>卷轴里有个传送阵</h2><p>我写的是新生指南，谁在最后一页加了传送阵？</p>
   <div class="pixel-actions">${savedRun?button('continue','继续第 '+(savedRun.index+1)+' 关',true):''}${button('official','正式挑战 · 50 关入榜',true)}${button('start',savedRun?'从第 1 关练习':'练习模式')}</div><details><summary>选关练习（不入榜）</summary><label>关卡 <select id="pixel-practice-level">${scenes.map((s,i)=>`<option value="${i}">${i+1} · ${s.name}</option>`).join('')}</select></label>${button('practice','练这一关')}</details><details><summary>旧版进度（历史）</summary>${historicalProgress()||'<p>本机暂无旧版进度。</p>'}</details></div>`;
  }else if(next==='fake-pause'){overlay.innerHTML='';
- }else if(next==='pause'){
+ }else if(next==='pause'||next==='suspend'){
   overlay.innerHTML=`<div class="pixel-dialog"><h2>游戏暂停</h2><div class="pixel-actions">${button('resume','继续',true)}${button('retry','重试本关')}${button('notes','看卷轴')}</div></div>`;
  }else if(next==='notes'){
   const rows=Array.from(run.found,([id,entry])=>{
@@ -215,7 +218,7 @@ root.addEventListener('click',event=>{
  else if(action==='hint'&&run)setOverlay('hint');
  else if(action==='lec'&&run){queueEvent({type:'lec'});setOverlay('play')}
  else if(action==='clear'&&run){challenge.record(0,256,{x:0,y:0});simulate(run,{direction:0,jump:false,event:{type:'clear'}});retry();}
- else if(action==='pause'&&run){if(mode==='fake-pause'){setOverlay('play');}else if(isRunning()&&scenes[run.index].troll===43){setOverlay('fake-pause');queueEvent({type:'click',x:150,y:50});}else setOverlay(isRunning()?'pause':'play');}
+ else if(action==='pause'&&run){if(mode==='fake-pause'){setOverlay('play');}else if(isRunning()&&scenes[run.index].troll===43){setOverlay('fake-pause');}else setOverlay(isRunning()?'pause':'play');}
  else if(action==='resume'&&run)setOverlay('play');
  else if(action==='notes'&&run)setOverlay('notes');
 });
@@ -251,7 +254,7 @@ document.addEventListener('keydown',event=>{
  if(!run||mode==='won'||!root.contains(document.activeElement)||event.altKey||event.ctrlKey||event.metaKey)return;
  if(event.code==='Escape'){
   event.preventDefault();
-  if(!event.repeat)setOverlay(isRunning()?'pause':'play');
+  if(!event.repeat)setOverlay(mode==='fake-pause'?'play':isRunning()?'pause':'play');
   return;
  }
  if(!isRunning())return;
@@ -267,10 +270,10 @@ document.addEventListener('keydown',event=>{
 document.addEventListener('keyup',event=>held.delete(event.code));
 const pauseWhenAway=()=>{
  clearInput();
- if(isRunning())setOverlay('pause',false);
+ if(isRunning())setOverlay('suspend',false);
 };
 root.addEventListener('jiajia:game-pause',pauseWhenAway);
-window.addEventListener('blur',pauseWhenAway);window.addEventListener('resize',pauseWhenAway);
+window.addEventListener('blur',pauseWhenAway);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseWhenAway()});
 root.addEventListener('focusout',event=>{
  if(event.relatedTarget&&!root.contains(event.relatedTarget))pauseWhenAway();
@@ -296,7 +299,7 @@ function paintObjects(scene){
    caption.addEventListener('pointerdown',e=>{
     if(!isRunning()||e.button!==0)return;e.preventDefault();e.stopPropagation();clearInput();stage.focus({preventScroll:true});
     const d=run.troll.drag;signGesture={pointer:e.pointerId,start:worldPoint(e),box:{...d},preview:null,action:e.target.closest('[data-pixel-action]')?.dataset.pixelAction};
-    queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2});caption.setPointerCapture(e.pointerId);
+    queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2});if(e.isTrusted)caption.setPointerCapture(e.pointerId);
    });
    caption.addEventListener('pointermove',e=>{if(!signGesture||e.pointerId!==signGesture.pointer)return;const p=worldPoint(e),g=signGesture;g.preview=dragSignTo(g.box,g.start,p);paintObjects(scenes[run.index]);});
    caption.addEventListener('pointerup',e=>{if(!signGesture)return;const g=signGesture;signGesture=null;if(g.preview&&Math.hypot(g.preview.x-g.box.x,g.preview.y-g.box.y)>1.5){suppressSignClick=true;queueEvent({type:'place',x:g.preview.x+g.box.w/2,y:g.preview.y});setTimeout(()=>{suppressSignClick=false},0);}else if(g.action){suppressSignClick=true;if(g.action==='resume')setOverlay('play');else if(g.action==='retry')retry();else if(g.action==='notes')setOverlay('notes');setTimeout(()=>{suppressSignClick=false},0);}paintObjects(scenes[run.index]);});
@@ -313,6 +316,7 @@ function paintObjects(scene){
  }else{caption?.remove();signGesture=null;}
  let status=objects.querySelector('.troll-status:not(.pixel-notice)');if(!status){status=document.createElement('p');status.className='troll-status';objects.append(status)}
  if(run.troll?.achievement&&!achievementSent){achievementSent=document.dispatchEvent(new Event('jiajia:actually-jumped',{cancelable:true}));}
+ status.classList.toggle('pixel-decoy-progress',scene.troll===37&&!run.troll.secret);
  status.textContent=scene.troll===32&&run.troll.at.doorFell!==undefined?'门掉下去了。珈珈还活着，按 R 自己重来。':scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===50&&run.troll.at.finale!==undefined&&run.sceneTime-run.troll.at.finale<2?'通关！？先等等……':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
  for(const b of root.querySelectorAll('[data-pixel-key=left],[data-pixel-key=right],[data-pixel-key=jump]'))b.hidden=scene.troll===41;
 }
@@ -322,12 +326,15 @@ canvas.addEventListener('pointerdown',e=>{if(!isRunning()||e.button!==0)return;e
 canvas.addEventListener('pointerup',e=>{if(dragging){queueEvent({type:'place',...worldPoint(e)});dragging=false}});
 canvas.addEventListener('pointercancel',()=>{dragging=false});
 
+function hudAttackSources(){return [root.querySelector('.pixel-hud > div'),...['hint','notes','pause'].map(a=>root.querySelector('[data-pixel-action='+a+']')),root.querySelector('.pixel-hud [data-ranking-open]')||[...root.querySelectorAll('.pixel-hud button')].find(b=>b.textContent.includes('排行榜')),...['left','right','jump'].map(a=>root.querySelector('[data-pixel-key='+a+']')),root.querySelector('[data-pixel-action=retry]')];}
 function paintHudAttacks(){
- const hud=root.querySelector('.pixel-hud'),labels=['开发者的提示','卷轴','双游排行榜'];
- for(const label of labels){const source=[...hud.querySelectorAll('button')].find(b=>b.textContent.includes(label));if(source)source.style.visibility='';}
+ const sources=hudAttackSources();for(const source of sources)if(source)source.style.visibility='';
  for(const old of objects.querySelectorAll('.pixel-hud-projectile'))old.remove();
  if(!run||!isRunning()||scenes[run.index].troll!==35)return;
- const v=cameraFor(scenes[run.index],run);
- for(const actor of run.troll.hudActors||[]){if(actor.age>=1.8)continue;const source=[...hud.querySelectorAll('button')].find(b=>b.textContent.includes(actor.label));if(!source)continue;
- const css=getComputedStyle(source),clone=document.createElement('div');clone.className='pixel-hud-projectile';clone.textContent=actor.label;Object.assign(clone.style,{font:css.font,color:css.color,background:css.backgroundColor,border:css.border,position:'absolute',left:(actor.x-v.x)/v.width*stage.clientWidth+'px',top:(actor.y-v.y)/v.height*stage.clientHeight+'px',width:actor.w/v.width*stage.clientWidth+'px',height:actor.h/v.height*stage.clientHeight+'px'});objects.append(clone);source.style.visibility='hidden';}
+ const v=cameraFor(scenes[run.index],run),stageBox=canvas.getBoundingClientRect();
+ for(const actor of run.troll.hudActors||[]){if(actor.age>=1.8)continue;const source=sources[actor.source];if(!source)continue;
+ if(!actor.measured&&!eventQueue.some(e=>e.type==='ui-size-'+actor.source)){const b=source.getBoundingClientRect();queueEvent({type:'ui-origin-'+actor.source,x:v.x+(b.left-stageBox.left)/stageBox.width*v.width,y:v.y+(b.top-stageBox.top)/stageBox.height*v.height});queueEvent({type:'ui-size-'+actor.source,x:b.width/stageBox.width*v.width,y:b.height/stageBox.height*v.height});}
+ const clone=source.cloneNode(true),originals=[source,...source.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
+ for(let i=0;i<copies.length;i++){const css=getComputedStyle(originals[i]);for(const key of css)copies[i].style.setProperty(key,css.getPropertyValue(key));copies[i].removeAttribute('id');copies[i].removeAttribute('data-pixel-action');copies[i].removeAttribute('data-pixel-key');copies[i].removeAttribute('disabled');}
+ clone.inert=true;clone.classList.add('pixel-hud-projectile');clone.setAttribute('aria-hidden','true');Object.assign(clone.style,{position:'absolute',margin:'0',visibility:'visible',pointerEvents:'none',left:(actor.x-v.x)/v.width*stage.clientWidth+'px',top:(actor.y-v.y)/v.height*stage.clientHeight+'px',width:actor.measured?actor.w/v.width*stage.clientWidth+'px':source.getBoundingClientRect().width+'px',height:actor.measured?actor.h/v.height*stage.clientHeight+'px':source.getBoundingClientRect().height+'px'});objects.append(clone);source.style.visibility='hidden';}
 }

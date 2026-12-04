@@ -4,6 +4,7 @@ import {createRun,scenes,simulate} from '../../public/assets/jiajia-pixel-world.
 export function event(r,type,x=0,y=0){if(['click','place'].includes(type)){const v=cameraFor(scenes[r.index],r);if(x<v.x||x>v.x+v.width||y<v.y||y>v.y+v.height)throw Error('Offscreen pointer target '+r.index+': '+x+','+y)}advance(r,{direction:0,jump:false,event:{type,x,y}})}
 export function solve(r){const n=r.index+1,s=scenes[r.index];
  if([2,10,18,22].includes(n)){solveOld(r);return}
+ if(n===36){navigate(r,100,160);for(let k=0;k<140;k++)advance(r,{direction:0,jump:false});}
  if(n===8)navigate(r,110,160);
 
  if(n===28)event(r,'lec');

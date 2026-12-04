@@ -1,9 +1,10 @@
+import {uiActions} from '../../public/assets/jiajia-pixel-fifty.js';
 import {scenes,simulate,legacyIndex} from '../../public/assets/jiajia-pixel-world.js';
 const recordings=new WeakMap(),observers=new WeakMap();
 export function observeInputs(run,fn){observers.set(run,fn)}
 export function recordInputs(run){const log=[];recordings.set(run,log);return log}
 export function advance(run,input){
- const log=recordings.get(run);if(log){const action=input.retry?8:input.event?({click:16,place:32,lec:64,answer:128,clear:256}[input.event.type]):(input.jump?1:0)|(input.interact?2:0),prev=log.at(-1);if(action<8&&prev&&prev[0]<1200&&prev[1]===input.direction&&prev[2]===action)prev[0]++;else log.push(input.event?[1,0,action,input.event.x||0,input.event.y||0]:[1,input.direction,action])}
+ const log=recordings.get(run);if(log){const action=input.retry?8:input.event?({click:16,place:32,lec:64,answer:128,clear:256,...uiActions}[input.event.type]):(input.jump?1:0)|(input.interact?2:0),prev=log.at(-1);if(action<8&&prev&&prev[0]<1200&&prev[1]===input.direction&&prev[2]===action)prev[0]++;else log.push(input.event?[1,0,action,input.event.x||0,input.event.y||0]:[1,input.direction,action])}
  simulate(run,input);observers.get(run)?.(run);
 }
 // Navigation searches only legal key presses. Never modifies player or puzzle state.

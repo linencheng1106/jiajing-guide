@@ -6,7 +6,7 @@ export function cameraFor(scene,run){
  const width=384,height=216;
  if(scene.number===11)return {x:-32,y:-36,width,height};
  let x=Math.max((scene.offscreenLeft||-32)-8,Math.min((scene.right||352)-width+8,p.x-width*.4));
- if(scene.number===37)x=Math.max((scene.offscreenLeft??-710)-8,Math.min(-40,-40+(p.x+32)*1.8));
+ if(scene.number===37)x=p.x<-32?Math.max((scene.offscreenLeft??-710)-8,-40+(p.x+32)*1.8):Math.max(-40,x);
  let y=Math.min(-36,p.y-Math.max(15,(p.h||17)*.65));if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
  // Keep the entire original final room and its lower landing area in view.
  if(scene.number===10){y=-36;return {x,y,width:384,height:216}}

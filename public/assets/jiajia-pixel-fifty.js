@@ -3,8 +3,9 @@ import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combina
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
+export const uiActions=Object.fromEntries(Array.from({length:9},(_,i)=>[['ui-origin-'+i,512+i*16],['ui-size-'+i,1024+i*16]]).flat());
 const titles=['先正常跳一下','头顶有点东西','草丛很无辜','出口需要礼貌','欢迎领取惊喜','地下有人吗','左边是右边','吃了就无敌','小到走不动','第一次毕业失败','先把地图背下来','远在天边，近在眼前','脚下都是我','拉一下就知道了','从天而降的礼物','可爱，但会撞你','最后一块有意见','请原路返回','板子会躲人','门先来找你','不踩板子才稳','伞架又记仇了','顶出来也不归你','天花板在松动','云今天吃坏了','它跟你一起跳','云不装了','谁最帅','谢谢游玩，先别走','大王堵在门口','上去容易下来难','门怎么越走越远','借你一具史莱姆','写着陷阱的陷阱','提示自己冲过来了','看着能跳出来','不是吧你真跳啊','云上没有地板','刚存上就没了','别停，大王来了','今天只用一个键','世界倒过来了','暂停也要加班','三块板子三个脾气','它突然不按路线走','成功早了一秒','检查点会搬家','影子替地板请假','最后一次相信云','LEC真的做完了吗'];
-const hints=['桥撑不了几步，提前起跳。后面还有抬高的落点。','头顶的砖，先碰一下再想办法。','草丛伸完懒腰才适合经过。','门也要先敲。点一下试试。','问号有时只是想把你留下。','往前骗一下，马上回来。','今天A和D换了座位。','长高很好，除非门很矮。','小小的身体，大大的通勤时间。别吃。','高处看脚下，门前别贪最后一步。','先记住落点，灯要下班了。','这块牌子拿下来，字也能垫脚。','R会留下刚才的你。多几位珈珈一起搭台阶。','拉杆碰过之后，左右就换了。','云送的礼物，别用头接。','它头顶比较软。下降时踩。','最后一次跳，试试早点起跳。','既然前面走不了，不如回头。','先把板子吓跑，再踩它停下来的位置。','门来了先躲；门走了再等。','空白也能站。最后一格可不这么想。','跳着前探，回撤，再前探。','顶出来不代表归你。别踩。','屋顶的刺也想下来散步。','左右躲，找空隙；不是所有礼物都要收。','它学动作，可没学会看地形。','云长刺的时候，先换一层。','答案就在说话的人这里。','告示牌挡着的，可能正是出口。','门上方有位子，先让大王过去。','电梯到顶是刺，提前下车。','拉杆清掉顶刺，从屋顶绕到门右边。','让它跟你跳到刺上，再借它的背。','上面写得很清楚：陷阱。','场内那个是假提示。真的我在这里。','坑能下，不一定能上。','先向左看看。右边那条路也有纪念品。','云边缘不比地面宽，别贪步子。','这面旗没打算存你的档。','别等大王，跑。','空格或点画面，天花板和地板换着用。','整个世界倒过来了，按屏幕方向走。','这里的暂停在摸鱼。把按钮搬过来。Esc才真停。','一块躲你，一块扎你，一块等你踩碎。','它会忽然掉头，头顶还是老位置。','彩纸没落完，先别庆祝。','跳到旗子后面，别追着跑。','前几块踩过就消失，别回头。最后一块会下沉，早点离开。','先过冲刺云，再过落刺，最后躲一小段弹幕。','这次真结束。先别急着信我。'];
+const hints=['桥撑不了几步，提前起跳。后面还有抬高的落点。','头顶的砖，先碰一下再想办法。','草丛伸完懒腰才适合经过。','门也要先敲。点一下试试。','问号有时只是想把你留下。','往前骗一下，马上回来。','今天A和D换了座位。','长高很好，除非门很矮。','小小的身体，大大的通勤时间。别吃。','高处看脚下，门前别贪最后一步。','先记住落点，灯要下班了。','这块牌子拿下来，字也能垫脚。','R会留下刚才的你。多几位珈珈一起搭台阶。','拉杆碰过之后，左右就换了。','云送的礼物，别用头接。','它头顶比较软。下降时踩。','最后一次跳，试试早点起跳。','既然前面走不了，不如回头。','先把板子吓跑，再踩它停下来的位置。','门来了先躲；门走了再等。','空白也能站。最后一格可不这么想。','跳着前探，回撤，再前探。','顶出来不代表归你。别踩。','屋顶的刺也想下来散步。','左右躲，找空隙；不是所有礼物都要收。','它学动作，可没学会看地形。','云长刺的时候，先换一层。','答案就在说话的人这里。','告示牌挡着的，可能正是出口。','门上方有位子，先让大王过去。','电梯到顶是刺，提前下车。','拉杆清掉顶刺，从屋顶绕到门右边。','让它跟你跳到刺上，再借它的背。','上面写得很清楚：陷阱。','场内那个是假提示。真的我在这里。','坑能下，不一定能上。','先向左看看。右边那条路也有纪念品。','云边缘不比地面宽，别贪步子。','这面旗没打算存你的档。','别等大王，跑。','空格或点画面，天花板和地板换着用。','整个世界倒过来了，按屏幕方向走。','这里的暂停在摸鱼。把暂停框搬过来垫脚，暂停时也能走。','一块躲你，一块扎你，一块等你踩碎。','它会忽然掉头，头顶还是老位置。','彩纸没落完，先别庆祝。','跳到旗子后面，别追着跑。','前几块踩过就消失，别回头。最后一块会下沉，早点离开。','先过冲刺云，再过落刺，最后躲一小段弹幕。','这次真结束。先别急着信我。'];
 export function fiftyScenes(legacy){return titles.map((name,i)=>{
  const n=i+1;if([2,10,18,22].includes(n)){const old=legacy[n===2?1:n===10?14:n===18?8:10];return {...old,name,number:n,hint:hints[i]}}
  const s={id:'troll-'+n,name,number:n,troll:n,theme:'sky',start:[10,160],exit:B(327,134,18,26),platforms:[F(-32,384)],hidden:[],traps:[],signs:[],intro:['珈珈把卷轴收好了，先看脚下。','这条路看着还挺省心。','先走两步，看看今天谁先动。','我把卷轴抱紧了。'][i%4],hint:hints[i],right:352,bottom:235};
@@ -100,7 +101,7 @@ export function trollSolids(r,s){
 export function trollHazards(r,s){
  const n=s.troll,t=r.troll,time=r.sceneTime,out=[];
  if(!t)return out;
- out.push(...comboHazards(r,s));
+ out.push(...comboHazards(r,s),...(s.spikes||[]).map(b=>({...b,type:'spike'})));
  const spike=(x,y,w,h=10)=>out.push({...B(x,y,w,h),type:'spike'});
  if(n===7){spike(15,150,14);if(t.at.restored!==undefined&&time-t.at.restored>.05)spike(449,150,12);}
  if(n===3)for(const b of bushBodies(s,r)){const age=time-(t.at['b'+b.x]??Infinity);if(age>.16&&age<.75)spike(b.x,b.y-14,b.w,14)}
@@ -123,6 +124,7 @@ export function trollHazards(r,s){
 }
 export function trollEvent(r,s,e){
  const t=r.troll,n=s.troll;if(!t||r.phase!=='playing')return;
+ if(n===35&&Object.hasOwn(uiActions,e.type)){const i=Number(e.type.split('-').at(-1)),a=t.hudActors.find(a=>a.source===i);if(a&&Number.isFinite(e.x)&&Number.isFinite(e.y)){if(e.type.startsWith('ui-origin'))a.origin={x:e.x,y:e.y};else if(e.x>0&&e.x<=384&&e.y>0&&e.y<=100){a.w=e.x;a.h=e.y;a.measured=true;}}return}
  if(e.type==='lec'&&n===28){t.open=true;return}
  if(e.type==='answer'&&n===28){r.trollDeath='四个选项都很帅，可惜开发者不同意。';return}
  if(e.type==='clear'){t.corpses=[];return}
@@ -151,6 +153,7 @@ export function trollTick(r,s,input,dt,old){
  if(n===3)for(const b of bushBodies(s))if(near(b.x,30))once(t,'b'+b.x,time);
  if(n===6&&p.x>92)once(t,'pop',time);
  if(n===39&&hit(p,B(156,143,10,17)))once(t,'fakeFlag',time);
+ if(n===36&&r.revealed.has('prison'))r.message='看起来跳得出去？顶上已经封住了。按 R 再试。';
  if(n===35)tickHudAttacks(r,s);
  if(n===37&&p.x<-40)t.secret=true;
  if([5,8,9].includes(n)&&r.revealed.has('question')){
@@ -205,7 +208,7 @@ export function trollTick(r,s,input,dt,old){
  if(n===32&&p.y>100&&p.x<t.door.x&&t.door.x-p.x<55)t.door.x+=105*dt;
  if(n===32&&(t.at.doorFell!==undefined||t.door.x+t.door.w>s.right)){t.door.x=Math.min(t.door.x,s.right-7);t.door.y=Math.min(400,t.door.y+200*dt);once(t,'doorFell',time);r.message='门掉下去了。珈珈还活着，按 R 自己重来。';}
  if(n===34&&p.x>80){once(t,'fall',time);if(n===34)t.falling.y=Math.min(143,t.falling.y+165*dt);else t.falling.x=Math.min(170,t.falling.x+230*dt)}
- if(n===37){t.progress=Math.min(100,Math.floor(Math.max(0,p.x-70)/(s.right-180)*100));if(t.progress===100)t.achievement=true}
+ if(n===37){t.progress=Math.min(100,Math.floor(Math.max(0,p.x-70)/((s.decoyFinishX||s.right-110)-70)*100));if(p.grounded&&p.x+p.w>=s.decoyFinishX-10&&Math.abs(p.y+p.h-160)<.1)t.progress=100;if(t.progress===100)t.achievement=true}
  if(n===46&&p.x>s.exit.x-60)once(t,'confetti',time);
  if(n===47){const floor=s.platforms.find(b=>t.flagBox.x>=b.x&&t.flagBox.x<b.x+b.w&&b.y===160);if(floor&&p.x<t.flagBox.x&&t.flagBox.x-p.x<35)t.flagBox.x=Math.min(floor.x+floor.w-t.flagBox.w,t.flagBox.x+70*dt);if(p.grounded&&p.x>t.flagBox.x&&hit(p,t.flagBox)){const surface=s.platforms.find(b=>on(p,b));if(surface){const safe=[p.x,surface.x+2,surface.x+surface.w-p.w-2].find(x=>!(s.combo||[]).some(h=>['roof','spike'].includes(h.kind)&&x<h.box.x+h.box.w&&x+p.w>h.box.x));if(safe!==undefined)r.checkpoint={id:'wheel',start:[safe,surface.y],flags:[]}}}}
 
@@ -225,6 +228,7 @@ function deepen(s){
  const n=s.troll;if(!n)return s;
  if(n===26){s.platforms=[F(-32,120),B(112,140,28),F(166,185),B(380,132,40),F(450,160)];s.right=610;s.exit=B(583,134,18,26);s.combo=[];s.route=[[126,140],[185,160],[310,160],[400,132],[480,160]];}
  if(n===37){
+  s.steps=Array.from({length:100},(_,k)=>[92+k*37,146-k%3*9,15]);s.right=3900;s.decoyFinishX=3800;s.platforms=[F(3790,110)];
   s.offscreenLeft=-710;s.exit=B(-674,134,18,26);s.platforms=s.platforms.filter(b=>b.x!==-32);s.platforms.push(F(-112,185),B(-158,143,28),B(-212,121,30),F(-294,52),B(-344,138,28),B(-397,117,29),F(-480,56),B(-532,140,28),B(-585,120,28),F(-690,78));
   s.secretRoute=[[-141,143],[-197,121],[-270,160],[-330,138],[-382,117],[-467,160],[-518,140],[-571,120],[-640,160]];
   s.hidden.push({...B(-153,109,16,7),id:'secret-head-1'},{...B(-337,104,14,7),id:'secret-head-2'},{...B(-354,88,14,7),id:'secret-head-stack'},{...B(-574,86,16,7),id:'secret-head-final'});
@@ -233,8 +237,17 @@ function deepen(s){
  if(n===40){s.platforms=[F(-32,185),B(180,142,32),F(236,100),B(362,122,32),B(417,145,30),F(472,155),B(654,134,32),B(708,114,32),F(765,215)];s.combo=[];s.hidden.push({...B(375,88,16,7),id:'king-head'});s.route=[[196,142],[265,160],[378,122],[432,145],[515,160],[670,134],[724,114],[810,160]];}
  if(n===45){s.checkpoints=[{id:'wild-rest',box:B(574,134,28,26),start:[586,160]}];s.platforms=[F(-32,185),B(180,139,36),F(240,140),B(405,124,40),F(470,140),B(635,138,35),F(697,180)];s.right=877;s.exit=B(850,134,18,26);s.combo=[];s.route=[[198,139],[270,160],[425,124],[500,160],[652,138],[740,160]];}
  if(n===48){s.steps=[[92,144,28],[142,126,28],[192,145,24],[240,118,30],[292,139,26],[342,155,30],[396,133,26],[448,113,30],[500,140,24],[550,121,28],[602,145,24],[650,128,32],[706,145,30]];s.platforms=[F(-32,105),F(774,95)];s.right=869;s.exit=B(842,134,18,26);s.combo=[];s.hidden.push({...B(720,111,16,7),id:'vanish-head'});}
+ if(n===30){
+ s.hidden=[{...B(330,126,14,7),id:'chase-head'},{...B(545,126,14,7),id:'chase-head-2'}];
+ s.platforms=s.platforms.filter(b=>![355,570,780].includes(b.x));s.combo=[{kind:'slide',box:B(355,136,32),dx:26,dy:0,trigger:325,delay:0},{kind:'slide',box:B(570,141,30),dx:26,dy:0,trigger:537,delay:0},{kind:'collapse',box:B(780,138,28),trigger:780,delay:.25}];
+ s.spikes=[B(294,150,10,10),B(496,150,10,10),B(704,150,10,10)];
+ s.route=[[182,140],[254,160],[367,136],[451,160],[583,141],[660,160],[794,138],[855,160]];
+ }
+ if(n===36){s.platforms=[F(-32,150),B(118,188,104,52),F(222,130)];s.hidden=[{...B(118,153,104,8),id:'prison'}];s.combo=[{kind:'slide',box:B(153,127,26,8),dx:26,dy:0,trigger:100,delay:0}];s.right=352;s.exit=B(327,134,18,26);s.checkpoints=[];delete s.identity;s.route=[[165,127],[245,160]];}
  const ambush={1:[197,106],3:[238,104],4:[282,108],6:[125,111],7:[112,106],15:[124,108],16:[116,106],20:[388,105],21:[625,94],24:[164,87],25:[232,104],26:[393,98],28:[104,107],29:[386,98],33:[109,91],34:[496,105],35:[448,78],38:[444,88],39:[110,108],42:[282,106],43:[244,126],46:[387,102],47:[555,105]};
  if(ambush[n]){const [x,y]=ambush[n];s.hidden.push({...B(x,y,14,7),id:'ambush-head-'+n});}
+ const headPositions={"ambush-head-1":[161,126],"ambush-head-3":[205,126],"ambush-head-4":[253,126],"ambush-head-6":[149,111],"ambush-head-7":[131,106],"combo-head-14":[174,106],"ambush-head-15":[145,108],"ambush-head-16":[87,126],"ambush-head-20":[352,126],"ambush-head-21":[476,103],"ambush-head-24":[130,106],"ambush-head-25":[199,126],"ambush-head-26":[351,126],"combo-head-27":[132,106],"ambush-head-28":[125,107],"ambush-head-29":[352,126],"chase-head":[330,126],"chase-head-2":[545,126],"ambush-head-34":[461,126],"ambush-head-35":[419,103],"ambush-head-38":[409,105],"ambush-head-39":[78,126],"king-head":[153,126],"ambush-head-42":[249,126],"ambush-head-43":[68,126],"ambush-head-46":[352,126],"ambush-head-47":[519,126],"vanish-head":[626,111],"ambush-head-33":[203,122]};
+ for(const h of s.hidden){const xy=headPositions[h.id];if(xy){h.x=xy[0];h.y=xy[1];h.w=14;h.h=7;}}
  return s;
 }
 function wildSlimes(s){return [
@@ -257,6 +270,6 @@ function tickAmbushCloud(r,s,dt){
 }
 function tickHudAttacks(r,s){
  const t=r.troll,time=r.sceneTime,p=r.player;
- for(const [i,label] of ['开发者的提示','卷轴','双游排行榜'].entries())if(p.x>[80,215,375][i]&&t.at['hud'+i]===undefined){const v=cameraFor(s,r);once(t,'hud'+i,time);t.hudActors.push({id:'hud-'+i,label,source:i,x:v.x+v.width*[.68,.82,.94][i],y:v.y-14,w:i===1?22:48,h:15,origin:{x:v.x+v.width*[.68,.82,.94][i],y:v.y-14},target:{x:p.x+45,y:p.y+5}});}
+ for(const [i,label] of ['关卡与倒下次数','开发者的提示','卷轴','暂停','双游排行榜','◀','▶','跳跃','重生 R'].entries())if(p.x>80+i*55&&t.at['hud'+i]===undefined){const v=cameraFor(s,r),x=v.x+v.width*(i===0?.05:i<5?.55+i*.08:.1+(i-5)*.15),y=v.y+(i<5?-14:v.height+3);once(t,'hud'+i,time);t.hudActors.push({id:'hud-'+i,label,source:i,x,y,w:i===0?85:i===2?22:48,h:15,origin:{x,y},target:{x:p.x-12,y:p.y+5}});}
  for(const a of t.hudActors){a.age=time-t.at['hud'+a.source];const q=Math.min(1,a.age/.85);a.x=a.origin.x+(a.target.x-a.origin.x)*q+(a.age>.85?(a.age-.85)*30:0);a.y=a.origin.y+(a.target.y-a.origin.y)*q*q+Math.max(0,a.age-.85)*160;}
 }

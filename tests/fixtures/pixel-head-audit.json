@@ -1,0 +1,910 @@
+[
+  {
+    "n": 1,
+    "id": "ambush-head-1",
+    "x": 161,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 123,
+      "y": 160,
+      "w": 38,
+      "h": 90
+    },
+    "to": {
+      "x": 185,
+      "y": 139,
+      "w": 30,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 3,
+    "id": "ambush-head-3",
+    "x": 205,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 145,
+      "y": 160,
+      "w": 60,
+      "h": 90
+    },
+    "to": {
+      "x": 225,
+      "y": 137,
+      "w": 29,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 4,
+    "id": "ambush-head-4",
+    "x": 253,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 211,
+      "y": 160,
+      "w": 42,
+      "h": 90
+    },
+    "to": {
+      "x": 272,
+      "y": 142,
+      "w": 26,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 6,
+    "id": "ambush-head-6",
+    "x": 149,
+    "y": 111,
+    "earlyOffset": 22,
+    "from": {
+      "x": 119,
+      "y": 145,
+      "w": 30,
+      "h": 8
+    },
+    "to": {
+      "x": 174,
+      "y": 125,
+      "w": 28,
+      "h": 8,
+      "id": "combo-0",
+      "crack": false
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 7,
+    "id": "ambush-head-7",
+    "x": 131,
+    "y": 106,
+    "earlyOffset": 22,
+    "from": {
+      "x": 102,
+      "y": 140,
+      "w": 29,
+      "h": 8
+    },
+    "to": {
+      "x": 154,
+      "y": 121,
+      "w": 29,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 14,
+    "id": "combo-head-14",
+    "x": 174,
+    "y": 106,
+    "earlyOffset": 22,
+    "from": {
+      "x": 144,
+      "y": 140,
+      "w": 30,
+      "h": 8,
+      "id": "combo-0",
+      "crack": false
+    },
+    "to": {
+      "x": 197,
+      "y": 121,
+      "w": 29,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 15,
+    "id": "ambush-head-15",
+    "x": 145,
+    "y": 108,
+    "earlyOffset": 22,
+    "from": {
+      "x": 113,
+      "y": 142,
+      "w": 32,
+      "h": 8
+    },
+    "to": {
+      "x": 166,
+      "y": 124,
+      "w": 29,
+      "h": 8,
+      "id": "combo-0",
+      "crack": false
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 16,
+    "id": "ambush-head-16",
+    "x": 87,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": -32,
+      "y": 160,
+      "w": 119,
+      "h": 90
+    },
+    "to": {
+      "x": 107,
+      "y": 140,
+      "w": 28,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 20,
+    "id": "ambush-head-20",
+    "x": 352,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 288,
+      "y": 160,
+      "w": 64,
+      "h": 90
+    },
+    "to": {
+      "x": 376,
+      "y": 139,
+      "w": 30,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 21,
+    "id": "ambush-head-21",
+    "x": 476,
+    "y": 103,
+    "earlyOffset": 22,
+    "from": {
+      "x": 455,
+      "y": 137,
+      "w": 21,
+      "h": 9,
+      "id": "p7",
+      "oneway": true,
+      "cloud": false,
+      "crack": false
+    },
+    "to": {
+      "x": 503,
+      "y": 128,
+      "w": 21,
+      "h": 9,
+      "id": "p8",
+      "oneway": true,
+      "cloud": false,
+      "crack": false
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 24,
+    "id": "ambush-head-24",
+    "x": 130,
+    "y": 106,
+    "earlyOffset": 22,
+    "from": {
+      "x": 100,
+      "y": 140,
+      "w": 30,
+      "h": 8
+    },
+    "to": {
+      "x": 154,
+      "y": 120,
+      "w": 29,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 25,
+    "id": "ambush-head-25",
+    "x": 199,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 149,
+      "y": 160,
+      "w": 50,
+      "h": 90
+    },
+    "to": {
+      "x": 223,
+      "y": 138,
+      "w": 32,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 26,
+    "id": "ambush-head-26",
+    "x": 351,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 166,
+      "y": 160,
+      "w": 185,
+      "h": 80
+    },
+    "to": {
+      "x": 380,
+      "y": 132,
+      "w": 40,
+      "h": 9
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 27,
+    "id": "combo-head-27",
+    "x": 132,
+    "y": 106,
+    "earlyOffset": 22,
+    "from": {
+      "x": 102,
+      "y": 140,
+      "w": 30,
+      "h": 8
+    },
+    "to": {
+      "x": 154,
+      "y": 119,
+      "w": 29,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 28,
+    "id": "ambush-head-28",
+    "x": 125,
+    "y": 107,
+    "earlyOffset": 22,
+    "from": {
+      "x": 95,
+      "y": 141,
+      "w": 30,
+      "h": 8
+    },
+    "to": {
+      "x": 147,
+      "y": 121,
+      "w": 28,
+      "h": 8,
+      "id": "combo-0",
+      "crack": false
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 29,
+    "id": "ambush-head-29",
+    "x": 352,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 322,
+      "y": 160,
+      "w": 30,
+      "h": 90
+    },
+    "to": {
+      "x": 374,
+      "y": 132,
+      "w": 42,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 30,
+    "id": "chase-head",
+    "x": 330,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 220,
+      "y": 160,
+      "w": 110,
+      "h": 80
+    },
+    "to": {
+      "x": 355,
+      "y": 136,
+      "w": 32,
+      "h": 9,
+      "id": "combo-0",
+      "moving": true
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 30,
+    "id": "chase-head-2",
+    "x": 545,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 480,
+      "y": 160,
+      "w": 65,
+      "h": 80
+    },
+    "to": {
+      "x": 570,
+      "y": 141,
+      "w": 30,
+      "h": 9,
+      "id": "combo-1",
+      "moving": true
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 34,
+    "id": "ambush-head-34",
+    "x": 461,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 375,
+      "y": 160,
+      "w": 86,
+      "h": 90
+    },
+    "to": {
+      "x": 485,
+      "y": 139,
+      "w": 30,
+      "h": 8,
+      "id": "combo-2",
+      "crack": false
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 35,
+    "id": "ambush-head-35",
+    "x": 419,
+    "y": 103,
+    "earlyOffset": 22,
+    "from": {
+      "x": 375,
+      "y": 137,
+      "w": 44,
+      "h": 8
+    },
+    "to": {
+      "x": 438,
+      "y": 112,
+      "w": 42,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 38,
+    "id": "ambush-head-38",
+    "x": 409,
+    "y": 105,
+    "earlyOffset": 22,
+    "from": {
+      "x": 365,
+      "y": 139,
+      "w": 44,
+      "h": 9,
+      "id": "p4",
+      "oneway": true,
+      "cloud": true,
+      "crack": false
+    },
+    "to": {
+      "x": 431,
+      "y": 122,
+      "w": 54,
+      "h": 9,
+      "id": "p5",
+      "oneway": true,
+      "cloud": true,
+      "crack": false
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 39,
+    "id": "ambush-head-39",
+    "x": 78,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": -32,
+      "y": 160,
+      "w": 110,
+      "h": 90
+    },
+    "to": {
+      "x": 99,
+      "y": 141,
+      "w": 30,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 40,
+    "id": "king-head",
+    "x": 153,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": -32,
+      "y": 160,
+      "w": 185,
+      "h": 80
+    },
+    "to": {
+      "x": 180,
+      "y": 142,
+      "w": 32,
+      "h": 9
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 42,
+    "id": "ambush-head-42",
+    "x": 249,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 205,
+      "y": 160,
+      "w": 44,
+      "h": 90
+    },
+    "to": {
+      "x": 272,
+      "y": 140,
+      "w": 29,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 43,
+    "id": "ambush-head-43",
+    "x": 68,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": -32,
+      "y": 160,
+      "w": 100,
+      "h": 80
+    },
+    "to": {
+      "x": 100,
+      "y": 130,
+      "w": 100,
+      "h": 30,
+      "id": "sign",
+      "oneway": true
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 46,
+    "id": "ambush-head-46",
+    "x": 352,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 324,
+      "y": 160,
+      "w": 28,
+      "h": 90
+    },
+    "to": {
+      "x": 375,
+      "y": 136,
+      "w": 39,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 47,
+    "id": "ambush-head-47",
+    "x": 519,
+    "y": 126,
+    "earlyOffset": 22,
+    "from": {
+      "x": 477,
+      "y": 160,
+      "w": 42,
+      "h": 90
+    },
+    "to": {
+      "x": 542,
+      "y": 139,
+      "w": 27,
+      "h": 8
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  },
+  {
+    "n": 48,
+    "id": "vanish-head",
+    "x": 626,
+    "y": 111,
+    "earlyOffset": 22,
+    "from": {
+      "x": 602,
+      "y": 145,
+      "w": 24,
+      "h": 9,
+      "id": "p10",
+      "oneway": true,
+      "cloud": false,
+      "crack": false
+    },
+    "to": {
+      "x": 650,
+      "y": 128,
+      "w": 32,
+      "h": 9,
+      "id": "p11",
+      "oneway": true,
+      "cloud": false,
+      "crack": false
+    },
+    "baseline": {
+      "land": true,
+      "hit": false
+    },
+    "late": {
+      "land": false,
+      "hit": true
+    },
+    "early": {
+      "land": true,
+      "hit": false
+    }
+  }
+]
