@@ -49,7 +49,7 @@ function jiajiaGamesView(progress:PlayState){
   <section class="jiajia-game-card">${jiajiaGame==='beat'?jiajiaBeatView(progress):jiajiaGame==='walk'?jiajiaWalkView(progress):jiajiaGame==='memory'?jiajiaMemoryView():jiajiaStopwatchView()}</section>
   <a class="jiajia-pixel-entry" href="/games/leaderboards"><span aria-hidden="true">🏆</span><span><strong>双游排行榜</strong><small>首次游玩 · 历史最佳 · 看看你排第几</small></span><span aria-hidden="true">›</span></a>
   <a class="jiajia-pixel-entry" href="/games/jiajia-pixel"><span aria-hidden="true">▦</span>
-   <span><strong>关于珈珈转生到像素异世界的这档事</strong><small>40 关 · 四章校园谜题 · 首通解锁新贴纸「地图改写者」</small></span><span aria-hidden="true">›</span></a>
+   <span><strong>关于珈珈转生到像素异世界的这档事</strong><small>50 关 · 五章操作陷阱 · 云、史莱姆和出口都不太老实</small></span><span aria-hidden="true">›</span></a>
   <a class="jiajia-pixel-entry" href="/games/jiajia-doodle"><span aria-hidden="true">✎</span><span><strong>珈珈的云端涂鸦</strong><small>倾斜操控 · 点击射击 · 一次赠送复活</small></span><span aria-hidden="true">›</span></a>`;
 }
 function jiajiaStopwatchView(){

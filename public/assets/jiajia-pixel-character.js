@@ -5,7 +5,7 @@ export const characterReady=sprite?sprite.decode().catch(()=>{}):Promise.resolve
 export function drawSprite(ctx,p,pose,time){
  if(!sprite?.complete||!sprite.naturalWidth)return false;
  const index=pose==='hurt'?6:pose==='win'?7:pose==='jump'?4:pose==='fall'?5:pose==='run'?2+Math.floor(time*10)%2:time%4>3.75?1:0;
- const f=frames[index],scale=27/frames[0].h,w=f.w*scale,h=f.h*scale;
+ const f=frames[index],scale=(27*(p.h||17)/17)/frames[0].h,w=f.w*scale,h=f.h*scale;
  ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h);if(p.facing<0)ctx.scale(-1,1);ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,f.x,f.y,f.w,f.h,-w/2,-h,w,h);ctx.restore();return true;
 }
 

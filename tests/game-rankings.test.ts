@@ -9,6 +9,7 @@ import {makeRun,step,developerRevive} from '../public/assets/jiajia-doodle-world
 import {createRun,scenes} from '../public/assets/jiajia-pixel-world.js';
 import {recordInputs,solveOld,solvePuzzle} from './helpers/campaign-pilot.ts';
 
+import {solve} from './helpers/fifty-pilot.ts';
 function finish(seed:number,revive=false){
  const r=makeRun(seed),log:any[]=[];
  for(let i=0;i<20000;i++){
@@ -52,18 +53,18 @@ test('First record is immutable, best improves, ties share ranks, retries are id
  assert.equal((await createGameRankings(null)).board instanceof Function,true);
  assert.equal((await (await createGameRankings(null)).board('doodle','best')).available,false);
  const campaign=createRun(),campaignLog=recordInputs(campaign);
- for(let i=0;i<40;i++){if(scenes[i].puzzle)solvePuzzle(campaign);else solveOld(campaign)}
+ for(let i=0;i<50;i++)solve(campaign);
  const pixelSubmit=async(user:number,log:any[])=>{
   const t=await ranks.begin(user,'pixel');await db.query('UPDATE jiajing.game_runs SET created=? WHERE id=?',Date.now()-3600000,t.id);return ranks.settle(user,t.id,log);
  };
- const weaker=await pixelSubmit(1,[[1,0,8],...campaignLog]);assert.equal(weaker.deaths,1);
- const improved=await pixelSubmit(1,campaignLog);assert.equal(improved.fresh,true);assert.equal(improved.best.deaths,0);assert.equal(improved.first.deaths,1);
+ const weaker=await pixelSubmit(1,[[1,0,8],...campaignLog]);assert.equal(weaker.deaths,campaign.deaths+1);
+ const improved=await pixelSubmit(1,campaignLog);assert.equal(improved.fresh,true);assert.equal(improved.best.deaths,campaign.deaths);assert.equal(improved.first.deaths,campaign.deaths+1);
  const tied=await pixelSubmit(2,campaignLog);assert.equal(tied.best.rank,1);assert.equal(improved.best.rank,1);
  const slow=await pixelSubmit(1,[[120,0,0],...campaignLog]);assert.equal(slow.fresh,false);
  assert.equal(slow.best.duration,improved.duration);
  await db.query('INSERT INTO jiajing.game_runs(id,user_id,game,version,seed,created,settled,score,duration,deaths,revived) VALUES(?,?,?,?,?,?,?,?,?,?,?)','legacy-fixture',1,'pixel','pixel-40-v1',1,1,2,-7,500000,7,0);
  await db.query('INSERT INTO jiajing.game_records(user_id,game,version,first_id,best_id) VALUES(?,?,?,?,?)',1,'pixel','pixel-40-v1','legacy-fixture','legacy-fixture');
  const legacy=await ranks.board('pixel','best',1,'pixel-40-v1');assert.equal(legacy.mine.deaths,7);
- assert.equal((await ranks.board('pixel','best',1)).mine.deaths,0);
- assert.equal((await ranks.board('pixel','first',1)).mine.deaths,1);
+ assert.equal((await ranks.board('pixel','best',1)).mine.deaths,campaign.deaths);
+ assert.equal((await ranks.board('pixel','first',1)).mine.deaths,campaign.deaths+1);
 });

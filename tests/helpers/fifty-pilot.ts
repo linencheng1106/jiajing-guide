@@ -1,0 +1,18 @@
+import {createRun,scenes,simulate} from '../../public/assets/jiajia-pixel-world.js';import {navigate,advance,solveOld} from './campaign-pilot.ts';
+export function event(r,type,x=0,y=0){advance(r,{direction:0,jump:false,event:{type,x,y}})}
+export function solve(r){const n=r.index+1,s=scenes[r.index];
+ if([2,10,18,22].includes(n)){solveOld(r);return}
+ if(n===4)event(r,'click',333,145);
+ if(n===28)event(r,'lec');
+ if(n===29){event(r,'click',320,110);event(r,'place',180,50)}
+ if(n===12||n===50){event(r,'click',160,40);event(r,'place',180,148)}
+ if(n===50){navigate(r,160,130);navigate(r,160,70);}
+ if(n===43){event(r,'click',150,50);event(r,'click',150,100);event(r,'place',150,145)}
+ if(n===13){for(let i=0;i<5;i++){navigate(r,252,205-i*7);advance(r,{direction:0,jump:false,retry:true})}navigate(r,252,170);}
+ if(n===33){navigate(r,110,125);advance(r,{direction:1,jump:true});for(let i=0;i<32;i++)advance(r,{direction:1,jump:false});navigate(r,183,148);navigate(r,191,148);navigate(r,257,160);}
+ if(n===32){navigate(r,80);navigate(r,160,130);navigate(r,155,70);navigate(r,170,-15);navigate(r,300,-15);navigate(r,337,160,true);return;}
+ if(n===30||n===40){for(const x of [180,300,420,520,680,790,860])navigate(r,x,160);if(n===30)navigate(r,910,125)}
+ if([11,17,19,21,37,38,44,48,49].includes(n)){if(n===37){navigate(r,-24,160,true);return}for(let x=105,k=0;x<s.right-110;x+=48,k++)navigate(r,x+(n===21&&x+48<s.right-110?27:0),146-(k%3)*9)}
+ navigate(r,s.exit.x,s.exit.y+26,true);
+}
+if(false)for(let n=1;n<=50;n++){const r=createRun(n-1);try{solve(r);console.log(n,r.index!==n-1||r.phase==='won'?'PASS':'NOT CLEARED')}catch(e){console.log(n,'FAIL',e.message.slice(0,140))}}

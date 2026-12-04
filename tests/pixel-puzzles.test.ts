@@ -1,35 +1,15 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {createRun,scenes,simulate,startScene} from '../public/assets/jiajia-pixel-world.js';
-import {actionSolids} from '../public/assets/jiajia-pixel-remaster.js';
-import {navigate,advance,solvePuzzle} from './helpers/campaign-pilot.ts';
-const make=key=>createRun(scenes.findIndex(s=>s.puzzle===key));
-test('All 25 replacement rooms complete using normal movement and physical interactions',()=>{
- const rooms=scenes.filter(s=>s.remastered);assert.equal(rooms.length,25);assert.equal(new Set(scenes.map(s=>s.id)).size,40);
- for(const scene of rooms){const r=createRun(scene.number-1);solvePuzzle(r);assert.equal(r.deaths,0,scene.name);assert.ok(r.index!==scene.number-1||r.phase==='won',scene.name)}
-});
-test('The book weight punishes a blind charge, but a bait and retreat has a safe route',()=>{
- const blind=make('book');for(let i=0;i<300&&blind.phase==='playing';i++)simulate(blind,{direction:1,jump:false});assert.equal(blind.phase,'dead');
- const safe=make('book');solvePuzzle(safe);assert.equal(safe.deaths,0);
-});
-test('A moving parcel carries a standing character horizontally with the visible body',()=>{
- const r=make('parcel'),s=scenes[r.index];navigate(r,138,148);const before=r.player.x,platform=actionSolids(r,s)[0].x;
- for(let i=0;i<60;i++)advance(r,{direction:0,jump:false});
- assert.ok(Math.abs(r.player.x-before)>3);assert.ok(Math.abs((r.player.x-before)-(actionSolids(r,s)[0].x-platform))<.01);assert.equal(r.deaths,0);
-});
-test('Lamp and mirror change real collision surfaces, and retries reset the objects',()=>{
- for(const key of ['shadow','mirror']){const r=make(key),s=scenes[r.index],before=actionSolids(r,s).map(p=>p.id).join();if(key==='shadow')navigate(r,64);advance(r,{direction:0,jump:false,interact:true});assert.notEqual(actionSolids(r,s).map(p=>p.id).join(),before);startScene(r);assert.equal(actionSolids(r,s).map(p=>p.id).join(),before)}
-});
-test('The no-jump room reacts to actual ceiling contact, not a global jump detector',()=>{
- const r=make('flow');for(let i=0;i<30;i++)advance(r,{direction:0,jump:i===0});
- assert.equal(r.phase,'playing');assert.equal(r.action.mode,0);
- for(let i=0;i<70;i++)advance(r,{direction:0,jump:false});navigate(r,114,155);
- for(let i=0;i<25&&r.action.mode===0;i++)advance(r,{direction:0,jump:i===0});
- assert.equal(r.action.mode,1);
-});
-test('A magnet used from the left bank brings an out-of-reach plate back',()=>{
- const r=make('magnet'),s=scenes[r.index];advance(r,{direction:0,jump:false,interact:true});
- for(let i=0;i<240;i++)advance(r,{direction:0,jump:false});
- assert.ok(actionSolids(r,s)[0].x<110);assert.equal(r.deaths,0);
-});
-
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createRun,scenes,simulate,retryRun} from '../public/assets/jiajia-pixel-world.js';
+import {trollEvent,trollSolids,trollHazards} from '../public/assets/jiajia-pixel-fifty.js';
+import {cameraFor} from '../public/assets/jiajia-pixel-detail.js';
+const idle=r=>simulate(r,{direction:0,jump:false});
+test('50 unique rooms, five chapters, each has a developer hint',()=>{assert.equal(scenes.length,50);assert.equal(new Set(scenes.map(s=>s.id)).size,50);for(const s of scenes)assert.ok(s.hint.length>5)});
+test('R counts once alive, never counts a dead player twice; corpses survive R but clear explicitly',()=>{const r=createRun(12);r.player.x=250;r.player.y=188;retryRun(r);assert.equal(r.deaths,1);assert.equal(r.troll.corpses.length,1);assert.equal(r.troll.corpses[0].x,250);r.phase='dead';retryRun(r);assert.equal(r.deaths,1);assert.equal(r.troll.corpses.length,1);trollEvent(r,scenes[12],{type:'clear'});assert.equal(r.troll.corpses.length,0)});
+test('Drag sign rejects embedding the character and bounds placement; hint LEC is the only correct answer',()=>{const r=createRun(11),s=scenes[11];trollEvent(r,s,{type:'click',x:160,y:40});trollEvent(r,s,{type:'place',x:r.player.x,y:r.player.y});assert.equal(r.troll.drag.y,35);trollEvent(r,s,{type:'click',x:160,y:40});trollEvent(r,s,{type:'place',x:180,y:145});assert.equal(r.troll.drag.y,145);const q=createRun(27);trollEvent(q,scenes[27],{type:'answer'});idle(q);assert.equal(q.phase,'dead');retryRun(q);trollEvent(q,scenes[27],{type:'lec'});assert.equal(q.troll.open,true)});
+test('Question blocks require head contact; big and small mushrooms must physically touch',()=>{for(const n of [8,9]){const r=createRun(n-1),s=scenes[n-1];idle(r);assert.equal(r.troll.mushroom,undefined);r.revealed.add('question');idle(r);assert.ok(r.troll.mushroom);Object.assign(r.player,{x:r.troll.mushroom.x,y:r.troll.mushroom.y});idle(r);assert.equal(r.troll.size,n===8?'big':'small');assert.equal(r.player.h,n===8?35:7);retryRun(r);assert.equal(r.player.h,17)}});
+test('Fake pause is replayable geometry; real input physics remains live',()=>{const r=createRun(42),s=scenes[42];assert.equal(r.troll.drag,null);trollEvent(r,s,{type:'click',x:150,y:50});assert.ok(trollSolids(r,s).some(b=>b.id==='sign'));const x=r.player.x;simulate(r,{direction:1,jump:false});assert.ok(r.player.x>x)});
+test('Gravity input toggles once per edge and inversion preserves real collision',()=>{const r=createRun(40);simulate(r,{direction:0,jump:true});assert.equal(r.troll.gravity,-1);for(let i=0;i<90;i++)idle(r);assert.equal(r.phase,'playing');assert.ok(r.player.y<50);simulate(r,{direction:0,jump:true});assert.equal(r.troll.gravity,1)});
+test('Bush, underground attack and cloud barrage expose actual harmful bodies',()=>{for(const [n,x,steps] of [[3,65,30],[6,100,30],[25,80,100]]){const r=createRun(n-1);r.player.x=x;for(let i=0;i<steps;i++)idle(r);assert.ok(trollHazards(r,scenes[n-1]).length,n+' missing visible body')}});
+test('Cameras keep the player visible along the cliff and show the old final ground',()=>{const r=createRun(17),s=scenes[17];for(const x of [0,70,120,160]){r.player.x=x;const v=cameraFor(s,r);assert.ok(x>=v.x&&x+12<=v.x+v.width)}const f=createRun(9),v=cameraFor(scenes[9],f);assert.ok(v.y<=30&&v.y+v.height>=180)});
+import {navigate} from './helpers/campaign-pilot.ts';
+test('The entire right-hand decoy route grants its 100 percent achievement but never clears level 37',()=>{const r=createRun(36);for(let x=100,k=0;x<1210;x+=37,k++)navigate(r,x,146-(k%3)*9);navigate(r,1230,160);assert.equal(r.index,36);assert.equal(r.phase,'playing');assert.equal(r.troll.progress,100);assert.equal(r.troll.achievement,true)});

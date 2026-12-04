@@ -158,3 +158,7 @@ node tests/browser-check.mjs
 ## 像素世界重制版
 
 当前版本为 `pixel-remaster-2026-12-04`。重绘珈珈八状态造型与四章场景，重做二十五个动作关卡。参阅 [四十关布局与解法](docs/remaster/level-cards.md)、[画面与验收记录](docs/remaster/art-and-qa.md)、[关卡参考](docs/remaster/references.md)。新版排行榜规则与旧版历史成绩分别保存。
+
+## 当前像素冒险：五十关操作陷阱版
+
+当前规则 `pixel-50-troll-v3`。参阅 [版本与验收](docs/fifty/README.md)、[五十关剧透手册](docs/fifty/levels.md)、[用户点子逐项清单](docs/fifty/coverage.md)。四十关资料和成绩保留为历史。

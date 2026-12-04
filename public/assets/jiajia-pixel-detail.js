@@ -1,10 +1,13 @@
 import {drawSprite} from './jiajia-pixel-character.js';
 export const artSize={width:960,height:540};
 export function cameraFor(scene,run){
- const width=288,height=162,p=run?.player||{x:scene.start[0],y:scene.start[1]-17};
- let x=Math.max(-32,Math.min((scene.right||352)-width,p.x-width*.37));
- if(scene.lookAcross&&!run?.flags.has('entered'))x=-32+Math.max(0,Math.min(1,(p.x-scene.lookAcross.from)/(scene.lookAcross.to-scene.lookAcross.from)))*((scene.right||352)-width+32);
- let y=Math.max(-36,Math.min((scene.bottom||180)-height,p.y-83));if(scene.theme==='notice'&&p.x>85&&p.x<210)y=Math.max(y,34);
+ const p=run?.player||{x:scene.start[0],y:scene.start[1]-17};
+ const width=384,height=216;
+ let x=Math.max(scene.offscreenLeft||-32,Math.min((scene.right||352)-width,p.x-width*.4));
+ let y=Math.min(-36,p.y-15);if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
+ // Keep the entire original final room and its lower landing area in view.
+ if(scene.number===10){y=-36;return {x,y,width:384,height:216}}
+ if(scene.number===18&&!run?.flags.has('entered'))y=-36;
  return {x,y,width,height};
 }
 export function detailTile(rect,b,crack=0){
@@ -26,33 +29,13 @@ export function detailTile(rect,b,crack=0){
  if(brick){rect('#ffe3a0',x+w/2-3,y+3,6,.7);rect('#ffe3a0',x+w/2-.7,y+3.7,1.4,3)}
  if(crack){const mid=x+w*.55;rect('#203e39',mid,y+1,.6,3);rect('#203e39',mid-1.7,y+3,2.2,.6);rect('#203e39',mid-1.7,y+3,.6,2.5)}
 }
-export function drawCampus(rect,scene,view){
- const chapter=Math.floor(((scene.number??1)-1)/10),pal=[['#dbe8dc','#b3cbbd','#718f84'],['#e4d9d6','#c5b8b9','#948989'],['#d8dfe6','#afbdc7','#7d919f'],['#d9dae2','#b1b8c7','#8392a9']][Math.min(3,chapter)];
- rect(pal[0],view.x,view.y,view.width,view.height);
- if(view.y>140){rect(pal[1],view.x,view.y,view.width,view.height);for(let y=Math.floor(view.y/15)*15;y<view.y+view.height;y+=15){rect(pal[0],view.x,y,view.width,.4);for(let x=Math.floor(view.x/27)*27;x<view.x+view.width;x+=27)rect(pal[0],x+(y%2)*12,y,.4,15)}return}
- // Calm architectural bands organize the unused sky without hiding game geometry.
- const base=126;rect(pal[1],view.x,base,view.width,54);
- const first=Math.floor(view.x/80)*80;
- if(chapter===2){
-  for(let x=first;x<view.x+view.width+80;x+=80){
-   rect(pal[1],x+10,63,58,65);rect(pal[2],x+10,63,58,1);
-   for(let row=0;row<3;row++){rect(pal[2],x+14,82+row*17,50,.5);for(let n=0;n<8;n++){const top=68+row*17+(n%3);rect(n%2?pal[0]:pal[2],x+17+n*5.5,top,3.5,13-(n%3))}}
-  }
- }else if(chapter===3){
-  for(let x=first;x<view.x+view.width+80;x+=80){
-   const top=86+(Math.abs(Math.floor(x/80))%3)*5;
-   rect(pal[1],x+12,top,55,41);rect(pal[2],x+9,top-2,61,1.5);rect(pal[1],x+19,top-6,41,4);
-   for(let n=0;n<4;n++){rect(pal[0],x+20+n*10,top+8,5,12);rect(pal[2],x+19+n*10,top+21,7,.4)}
-   rect(pal[1],x+38,top-21,4,15);rect(pal[2],x+36,top-23,8,2);
-  }
- }else for(let x=first;x<view.x+view.width+80;x+=80){
-  rect(pal[1],x+9,64,58,63);rect(pal[2],x+6,61,64,2);
-  rect(pal[1],x+11,57,54,4);rect(pal[2],x+14,56,48,.5);
-  for(let n=0;n<3;n++){rect(pal[2],x+17+n*15,79,10,31);rect(pal[0],x+18+n*15,80,8,28);rect(pal[1],x+22+n*15,80,.5,28);rect(pal[1],x+18+n*15,96,8,.5)}
-  rect(pal[2],x+12,121,52,1);
-  if(chapter===1){for(let n=0;n<4;n++){rect('#d5c0c1',x+5+n*20,69+(n%2)*3,10,4);rect('#c9b2b6',x+9+n*20,72+(n%2)*3,5,2)}rect(pal[2],x+5,128,65,.4)}
- }
- rect(pal[1],view.x,147,view.width,.4);
+export function drawCampus(rect,scene,view,time=0){
+ const c=Math.min(4,Math.floor(((scene.number||1)-1)/10)),sky=['#dff3fa','#ffeadc','#182d4c','#e6f7ff','#f2eafa'][c];
+ rect(sky,view.x,view.y,view.width,view.height);
+ for(let k=0;k<5;k++){const x=((k*109+time*2)%650)-90,y=2+k%3*19;rect(c===2?'#526a8b':'#ffffff',x,y+5,40,8);rect(c===2?'#526a8b':'#ffffff',x+8,y,21,18);}
+ rect(c===2?'#d8e5c4':'#ffd988',view.x+view.width-45,-12,12,12);
+ for(let x=Math.floor(view.x/4)*4;x<view.x+view.width;x+=4){const y=155+Math.sin(x/90)*7;rect(c===2?'#294a57':'#c7dfcf',x,y,4,30);const z=163+Math.sin(x/53)*5;rect(c===2?'#355765':'#aecaaf',x,z,4,25)}
+ const x=40-Math.floor(view.x*.08);rect('#9caa9b',x,135,1,18);rect('#f5d99b',x-3,132,7,4);rect('#c4b698',x+34,149,20,2);rect('#ad9b82',x+36,151,1,5);rect('#ad9b82',x+50,151,1,5);
 }
 export function drawCharacter(rect,p,pose,time,ctx){if(ctx)drawSprite(ctx,p,pose,time)}
 export function drawProp(rect,o,time=0){

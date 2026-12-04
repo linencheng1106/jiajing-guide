@@ -1,16 +1,2 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {createRun,scenes} from '../public/assets/jiajia-pixel-world.js';
-import {recordInputs,solveOld,solvePuzzle} from './helpers/campaign-pilot.ts';
-import {replayGame} from '../lib/game-rankings.ts';
-test('A single 40-stage campaign completes through normal inputs and validates on the server',()=>{
- const run=createRun(),log=recordInputs(run),visited=[];
- for(let i=0;i<40;i++){
-  assert.equal(run.index,i);const scene=scenes[i];visited.push(scene.id);
-  if(scene.puzzle)solvePuzzle(run);else solveOld(run);
-  assert.equal(run.deaths,0,scene.name);
-  assert.ok(run.index===i+1||i===39&&run.phase==='won',scene.name);
- }
- assert.equal(new Set(visited).size,40);assert.equal(run.phase,'won');
- const result=replayGame('pixel',0,log);assert.equal(result.deaths,0);assert.equal(result.duration,Math.round(run.elapsed*1000));
-});
+import test from 'node:test';import assert from 'node:assert/strict';import {createRun,scenes} from '../public/assets/jiajia-pixel-world.js';import {recordInputs} from './helpers/campaign-pilot.ts';import {solve} from './helpers/fifty-pilot.ts';import {replayGame} from '../lib/game-rankings.ts';
+test('50 action rooms complete with recorded legal inputs and server replay',()=>{const r=createRun(),log=recordInputs(r);for(let i=0;i<50;i++){assert.equal(r.index,i);solve(r);assert.ok(r.index===i+1||r.phase==='won',String(i+1))}assert.equal(r.phase,'won');assert.equal(new Set(scenes.map(s=>s.id)).size,50);const result=replayGame('pixel',0,log);assert.equal(result.deaths,r.deaths);assert.equal(result.duration,Math.round(r.elapsed*1000));});

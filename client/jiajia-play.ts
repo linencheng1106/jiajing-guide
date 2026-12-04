@@ -54,6 +54,8 @@ const jiajiaStickers=[
  {id:'rover',label:'校园漫游家',symbol:'游',rule:'保存 3 张不同的漫游卡'},
  {id:'memory',label:'卷轴记忆',symbol:'忆',rule:'一次记对 5 个卷轴符号'},
  {id:'stopwatch',label:'分秒不差',symbol:'秒',rule:'在掐秒挑战中，停表成绩精确命中目标'},
+ {id:'pixel50',label:'开发者也服了',symbol:'50',rule:'走完五十关操作陷阱冒险'},
+ {id:'actually-jumped',label:'不是吧你真跳啊',symbol:'100%',rule:'完成第37关右侧全部小平台路线'},
  {id:'pixel40',label:'地图改写者',symbol:'40',rule:'走完四十关，替珈珈改写校园地图'},
  {id:'pixel',label:'像素珈珈',symbol:'珈',rule:'从像素异世界的真正出口回来'},
  {id:'doodle-cloud',label:'云端珈珈',symbol:'☁',rule:'云端涂鸦首次达到 400 米'},
@@ -309,3 +311,6 @@ document.addEventListener('click',event=>{
  }
  repaintJiajiaPlay(act||'',id);
 });
+
+document.addEventListener('jiajia:pixel50-cleared',event=>{const p=jiajiaPlayState();if(!p.earned.includes('pixel50')){p.earned.push('pixel50');if(!persistJiajiaPlay(p))event.preventDefault()}});
+document.addEventListener('jiajia:actually-jumped',event=>{const p=jiajiaPlayState();if(!p.earned.includes('actually-jumped')){p.earned.push('actually-jumped');if(!persistJiajiaPlay(p))event.preventDefault()}});
