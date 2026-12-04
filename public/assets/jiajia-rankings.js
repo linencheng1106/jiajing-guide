@@ -7,13 +7,13 @@ async function api(path,body){
  }catch(e){if(controller.signal.aborted)throw Error('连接超时，可稍后重试');throw e}finally{clearTimeout(timer)}
 }
 export function createChallenge(game){
- let ticket=null,log=[],overflow=false,bytes=0,frames=0;
+ let ticket=null,log=[],overflow=false,bytes=0,frames=0,lastResult=null;
  const status=document.createElement('p');status.className='ranking-status';status.setAttribute('role','status');
  const pendingKey='jiajia.pending-'+game;
  return {
   status,
   async begin(official){
-   ticket=null;log=[];overflow=false;bytes=0;frames=0;
+   ticket=null;log=[];overflow=false;bytes=0;frames=0;lastResult=null;
    if(!official){status.textContent='练习局 · 成绩保留在本机';return null}
    try{ticket=await api('start',{game});status.textContent='正式挑战 · 首次有效结算进入首次榜，之后只更新最佳';return ticket}
    catch(e){status.innerHTML=escape(e.message)+' · <a href="/login?next='+encodeURIComponent(location.pathname)+'">登录后再开正式挑战</a>';return null}
@@ -29,14 +29,14 @@ export function createChallenge(game){
   },
   async finish(target){
    const box=document.createElement('section');box.className='ranking-result';box.setAttribute('aria-live','polite');target.append(box);
-   if(!ticket||overflow){box.textContent='本机成绩 · 正式入榜需登录并从开局选择正式挑战。';return}
+   if(!ticket||overflow){if(lastResult){box.innerHTML=lastResult;return}box.textContent='本机成绩 · 正式入榜需登录并从开局选择正式挑战。';return}
    const payload={id:ticket.id,log};ticket=null;
    try{localStorage.setItem(pendingKey,JSON.stringify(payload))}catch{}
    const submit=async()=>{
     box.textContent='核对中：服务端正在重放本局操作…';
     try{
      const r=await api('settle',payload);try{localStorage.removeItem(pendingKey)}catch{}
-     box.innerHTML='<h3>已入榜</h3><p>首次游玩第 '+escape(r.first.rank)+' 名 · 历史最佳第 '+escape(r.best.rank)+' 名</p><p>本局超过 '+r.exceeded+' 个历史最佳成绩 · '+(r.fresh?'刷新最佳':'本局未刷新最佳')+(r.revived?' · 已复活一次':'')+'</p><small>名次为本次查询结果，并列同名次。</small>';
+     box.innerHTML='<h3>已入榜</h3><p>首次游玩第 '+escape(r.first.rank)+' 名 · 历史最佳第 '+escape(r.best.rank)+' 名</p><p>本局超过 '+r.exceeded+' 个历史最佳成绩 · '+(r.fresh?'刷新最佳':'本局未刷新最佳')+(r.revived?' · 已复活一次':'')+'</p><small>名次为本次查询结果，并列同名次。</small>';lastResult=box.innerHTML;
     }catch(e){box.textContent='本机成绩已保留，暂未入榜：'+e.message+' ';const b=document.createElement('button');b.textContent='重试提交';b.onclick=submit;box.append(b)}
    };await submit();
   },
