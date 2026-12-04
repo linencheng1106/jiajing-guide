@@ -104,6 +104,7 @@ export function drawWorld(ctx,scene,run,reduced){
  const p=run?.player;
  const view=cameraFor(scene,run),{x,y}=view;
  ctx.save();
+ if(scene.flipped){ctx.translate(ctx.canvas.width,ctx.canvas.height);ctx.rotate(Math.PI)}
  ctx.scale(ctx.canvas.width/view.width,ctx.canvas.height/view.height);
  ctx.translate(-x,-y);
  ctx.imageSmoothingEnabled=false;
