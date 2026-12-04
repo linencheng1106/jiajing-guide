@@ -326,7 +326,7 @@ canvas.addEventListener('pointerdown',e=>{if(!isRunning()||e.button!==0)return;e
 canvas.addEventListener('pointerup',e=>{if(dragging){queueEvent({type:'place',...worldPoint(e)});dragging=false}});
 canvas.addEventListener('pointercancel',()=>{dragging=false});
 
-function hudAttackSources(){return [root.querySelector('.pixel-hud > div'),...['hint','notes','pause'].map(a=>root.querySelector('[data-pixel-action='+a+']')),root.querySelector('.pixel-hud [data-ranking-open]')||[...root.querySelectorAll('.pixel-hud button')].find(b=>b.textContent.includes('排行榜')),...['left','right','jump'].map(a=>root.querySelector('[data-pixel-key='+a+']')),root.querySelector('[data-pixel-action=retry]')];}
+function hudAttackSources(){return [root.querySelector('.pixel-hud > div'),...['hint','notes','pause'].map(a=>root.querySelector('[data-pixel-action='+a+']')),root.querySelector('.pixel-hud [data-ranking-open]')||[...root.querySelectorAll('.pixel-hud button')].find(b=>b.textContent.includes('排行榜')),...['left','right','jump'].map(a=>root.querySelector('[data-pixel-key='+a+']')),root.querySelector('.pixel-controls [data-pixel-action=retry]')];}
 function paintHudAttacks(){
  const sources=hudAttackSources();for(const source of sources)if(source)source.style.visibility='';
  for(const old of objects.querySelectorAll('.pixel-hud-projectile'))old.remove();
