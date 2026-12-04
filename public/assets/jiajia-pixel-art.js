@@ -159,7 +159,7 @@ export function drawWorld(ctx,scene,run,reduced){
  else if(scene.puzzle&&run){for(const box of puzzleSolids(run,scene))tiles(rect,box)}
  if(run){
   const p=run.player;
-  const pose=run.phase==='dead'?'hurt':run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):run.direction?'run':'idle';
+  const pose=run.phase==='dead'?(run.troll?.at.doorFell!==undefined?'idle':'hurt'):run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):run.direction?'run':'idle';
   jiajia(ctx,rect,p,pose,reduced?0:time);
  }else jiajia(ctx,rect,{x:scene.start[0],y:143,w:12,h:17,facing:1},'idle',0);
  if(scene.troll===11&&run)drawDarkness(ctx,scene,run,view);

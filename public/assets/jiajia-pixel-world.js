@@ -376,13 +376,13 @@ export function simulate(run,input,dt=stepTime){
 export function retryRun(r,clear=false){
  const s=scenes[r.index];if(r.phase==='won')return;
  if(s.troll===37&&r.troll?.achievement)r.checkpoint=null;
- if(s.troll===13&&r.phase==='playing'&&!clear){r.troll.corpses.push({x:r.player.x,y:r.player.y+Math.max(0,r.player.h-7),w:23,h:7});r.troll.corpses=r.troll.corpses.slice(-18)}
+ if(s.troll===13&&r.phase==='playing'&&!clear){r.troll.corpses.push({x:r.player.x,y:r.player.y+Math.max(0,r.player.h-9),w:27,h:9});r.troll.corpses=r.troll.corpses.slice(-18)}
  if(clear&&r.troll)r.troll.corpses=[];if(r.phase==='playing')r.deaths++;startScene(r,true);
 }
 function simulateTroll(r,s,input,dt){
  const p=r.player,old={...p},oldSol=trollSolids(r,s),ride=oldSol.find(b=>p.grounded&&Math.abs(p.y+p.h-b.y)<.1&&p.x<b.x+b.w&&p.x+p.w>b.x);
  r.sceneTime+=dt;
- if(ride){const b=trollSolids(r,s).find(b=>b.id===ride.id);if(b){p.x+=b.x-ride.x;p.y+=b.y-ride.y}}
+ if(ride?.id){const b=trollSolids(r,s).find(b=>b.id===ride.id);if(b&&Math.abs(b.x-ride.x)<4&&Math.abs(b.y-ride.y)<4){const moved={...p,x:p.x+b.x-ride.x,y:p.y+b.y-ride.y};const blocked=[...s.platforms,...oldSol.filter(a=>!a.oneway&&a.id!==ride.id)].some(a=>overlaps(moved,a));if(!blocked){p.x=moved.x;p.y=moved.y}}}
  const c=trollBefore(r,s,input,dt),solids=[...s.platforms,...trollSolids(r,s),...s.hidden.filter(b=>r.revealed.has(b.id)&&!(s.troll===23&&r.troll.broken.includes('head')))];
  r.direction=c.direction;const dx=c.direction*c.speed*dt;p.x=Math.max(-32,Math.min(s.right-p.w,p.x+dx));if(dx)p.facing=Math.sign(dx);
  for(const b of solids)if(!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&p.y<b.y+b.h&&p.y+p.h>b.y)p.x=dx>0?b.x-p.w:dx<0?b.x+b.w:p.x;
@@ -393,6 +393,6 @@ function simulateTroll(r,s,input,dt){
  else{const hidden=[...s.hidden.filter(b=>!r.revealed.has(b.id)),...(r.troll.head?[r.troll.head]:[])];const b=[...solids,...hidden].filter(b=>!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.05&&p.y<=b.y+b.h).sort((a,b)=>b.y-a.y)[0];if(b){p.y=b.y+b.h;p.vy=0;p.grounded=c.gravity<0;if(b.id)r.revealed.add(b.id);r.event='bump'}}
  trollTick(r,s,input,dt,old);
  for(const point of s.checkpoints||[])if(p.grounded&&p.x>point.box.x&&p.x<point.box.x+point.box.w)checkpoint(r,point.start,point.id);
- if(r.trollDeath||p.y>s.bottom||p.y<-85){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id);r.message=message;return}
+ if(r.trollDeath||p.y>s.bottom||p.y<-85){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id);if(s.troll===32&&r.troll.at.doorFell!==undefined)r.event='failure';r.message=message;return}
  if(trollExit(r,s)){if(r.index===scenes.length-1){r.phase='won';r.event='win'}else{r.index++;startScene(r);r.event='stage'}}
 }

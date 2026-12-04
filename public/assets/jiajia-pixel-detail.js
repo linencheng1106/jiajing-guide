@@ -10,6 +10,7 @@ export function cameraFor(scene,run){
  // Keep the entire original final room and its lower landing area in view.
  if(scene.number===10){y=-36;return {x,y,width:384,height:216}}
  if(scene.number===18&&!run?.flags.has('entered'))y=-36;
+ if(scene.number===23&&p.y+(p.h||17)<=198)y=-18;
  return {x,y,width,height};
 }
 export function detailTile(rect,b,crack=0){
@@ -100,3 +101,7 @@ export function drawProp(rect,o,time=0){
  if(type==='clock'){rect(c,x+2,y,w-4,h);rect(c,x,y+2,w,h-4);rect(cream,x+1,y+3,w-2,h-6);rect(cream,x+3,y+1,w-6,h-2);rect(c,x+w/2,y+3,.6,h/2-2);rect(c,x+w/2,y+h/2,w/3-1,.6);rect(gold,x+1,y-1,3,2);rect(gold,x+w-4,y-1,3,2);rect(c,x+1,y+h-1,2,2);rect(c,x+w-3,y+h-1,2,2);return}
  rect(c,x,y,w,h);rect(cream,x+1,y+1,w-2,h-2);rect(gold,x+3,y+3,w-6,1);rect(gold,x+3,y+6,w-6,.5);
 }
+
+export function signScreenBox(d,v,width,height){return {left:(d.x+d.w/2-v.x)/v.width*width,top:(d.y+d.h/2-v.y)/v.height*height,width:Math.max(72,d.w/v.width*width),height:Math.max(44,d.h/v.height*height),visible:d.x+d.w>=v.x&&d.x<=v.x+v.width&&d.y+d.h>=v.y&&d.y<=v.y+v.height};}
+
+export function dragSignTo(box,start,point){return {...box,x:box.x+point.x-start.x,y:box.y+point.y-start.y};}

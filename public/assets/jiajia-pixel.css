@@ -56,3 +56,7 @@
 .pixel-sign-caption{position:absolute;transform:translate(-50%,-50%);max-width:min(260px,85%);min-height:44px!important;font:600 13px/1.4 system-ui!important;background:#fff0cc!important;color:#26483e!important;border:1px solid #9b8157!important;pointer-events:auto;touch-action:none;cursor:grab}.pixel-object-ui [hidden]{display:none!important}
 
 .pixel-sign-caption{box-sizing:border-box}
+
+.pixel-object-ui{overflow:hidden}.pixel-sign-caption{max-width:none;cursor:grab;user-select:none;box-shadow:0 2px 0 #705b40;font-size:clamp(13px,1.15vw,18px)!important}.pixel-sign-caption.is-dragging{cursor:grabbing;opacity:.85}
+
+.pixel-sign-caption{display:flex;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere}
