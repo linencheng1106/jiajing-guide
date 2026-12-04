@@ -1,25 +1,28 @@
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js';
 import {trollSolids,trollHazards,bushBodies} from './jiajia-pixel-fifty.js';
 import {drawSprite} from './jiajia-pixel-character.js';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
- const cloud=b=>{rect('#628e9b',b.x,b.y+3,b.w,b.h-3);rect('#628e9b',b.x+5,b.y,b.w-10,b.h);rect('#f5fbff',b.x+1,b.y+4,b.w-2,b.h-5);rect('#f5fbff',b.x+6,b.y+1,b.w-12,b.h-2);if(b.w>80)for(let x=b.x+7;x<b.x+b.w-15;x+=24){rect('#628e9b',x,b.y-2,15,4);rect('#f5fbff',x+1,b.y-1,13,5)}};
+ const cloud=b=>drawSkyCloud(rect,b,s);
 
+ if(s.troll===27&&t.ambushCloud&&['dormant','warning'].includes(t.ambushCloud.phase))cloud(t.ambushCloud);
  if(s.troll===21){for(let x=92,k=0;x<s.right-110;x+=48,k++){const age=r.sceneTime-(t.at['fakefall'+k]??Infinity);const b={x,y:146-(k%3)*9+(age>0?Math.min(120,age*110):0),w:27,h:8};if(!t.broken.includes(k))tile(rect,b)}}
  if(s.troll===15){const x=120,y=8;rect('#fffdf6',x,y+5,38,7);rect('#fffdf6',x+7,y,22,16);rect('#fffdf6',x+29,y+7,8,5);}else if([25,38,49].includes(s.troll))cloud({x:[38,49].includes(s.troll)?Math.max(30,r.player.x-70):25,y:8,w:190,h:14});
  for(const b of trollSolids(r,s)){if(b.corpse||b.id==='slime-corpse'||b.id==='last-head'||b===t.drag||b.id==='sign'||s.troll===21&&b.w===21)continue;if(b.cloud)cloud(b);else tile(rect,b,b.crack?.75:0)}
  if(s.billboard){const b=s.billboard;rect('#806448',b.x,b.y,b.w,b.h);rect('#fff2cc',b.x+1,b.y+1,b.w-2,b.h-2);text(b.text,b);}
  // Draggable signs have one world-anchored DOM surface, shared with their pointer target.
- for(const b of t.corpses){ctx.save();ctx.translate(b.x+b.w,b.y+b.h/2);ctx.scale(b.w/27,b.h/17);ctx.rotate(-Math.PI/2);drawSprite(ctx,{x:-6,y:-17,w:12,h:17,facing:1},'hurt',0);ctx.restore()}
+ for(const b of t.corpses){ctx.save();ctx.translate(b.x+b.w,b.y+b.h/2);ctx.scale(b.w/27,b.w/27);ctx.rotate(-Math.PI/2);drawSprite(ctx,{x:-6,y:-17,w:12,h:17,facing:1},'hurt',0);ctx.restore()}
  if(t.mushroom&&!t.mushroomTaken){const b=t.mushroom;rect('#fff4dd',b.x+4,b.y+5,5,7);rect(s.troll===8?'#e16e74':'#8f91d5',b.x,b.y,b.w,7);rect('#fff6e9',b.x+2,b.y+1,3,2)}
  for(const b of s.hidden)if(b.id==='question')questionBlock(rect,b,r.revealed.has(b.id),r.sceneTime);
  if(t.head&&r.revealed.has(t.head.id))tile(rect,t.head);
  for(const b of trollHazards(r,s)){
+  if(b.type==='ui')continue;
   if(b.type==='slime'||b.type==='king'){rect('#619f89',b.x,b.y+4,b.w,b.h-4);rect('#a4ddae',b.x+1,b.y+2,b.w-2,b.h-4);rect('#a4ddae',b.x+4,b.y,b.w-8,b.h-2);rect('#c9efc4',b.x+5,b.y+1,Math.max(3,b.w*.3),1);rect('#264c51',b.x+b.w*.25,b.y+b.h*.4,2,3);rect('#264c51',b.x+b.w*.65,b.y+b.h*.4,2,3);rect('#e99b9f',b.x+2,b.y+b.h*.65,3,1);rect('#42675b',b.x+b.w*.5-1,b.y+b.h*.72,3,1);rect('#effbce',b.x+b.w*.25,b.y+b.h*.4,1,1)}
   else if(b.type==='confetti'){rect('#d990a6',b.x,b.y,b.w,b.h);rect('#ffe3a4',b.x+1,b.y+1,b.w-2,2);rect('#f8f1da',b.x+2,b.y+4,b.w-4,2)}
   else if(b.type==='poop'){rect('#9d735c',b.x,b.y+4,b.w,b.h-4);rect('#c39a6b',b.x+2,b.y+1,b.w-4,5);rect('#73513f',b.x+b.w/2,b.y,2,3)}
-  else if(b.type==='cloud'){cloud(b);for(let x=b.x;x<b.x+b.w;x+=6)rect('#dd7d88',x,b.y+b.h-3,2,7)}
+  else if(b.type==='cloud')drawSkyCloud(rect,b,s,true);
   else if(b.type==='door')portal(rect,b);
   else if(b.type==='sign'){rect('#f6d6a0',b.x,b.y,b.w,b.h);text(t.falling.text,b)}
   else if(b.type==='flag'){rect('#bd8777',b.x,b.y,2,b.h);rect('#f6d695',b.x+2,b.y,10,6)}
@@ -29,7 +32,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  if(s.troll===3)for(const b of bushBodies(s,r)){rect('#547c65',b.x,b.y-5,b.w,5);rect('#7ca47c',b.x+2,b.y-8,b.w-4,7)}
  if(s.troll===14){rect('#906e58',96,145,10,15);rect('#d8c190',100,136,2,12)}
  if(s.troll===32){rect('#705d48',72,155,14,5);rect('#d2b384',77,146,3,10);rect('#805c4a',t.flag?80:74,140,3,10);rect('#e4a65d',t.flag?79:73,138,5,4);}
- if(s.troll===43){rect('#fff1c6',135,45,60,14);text('暂停',{x:135,y:45,w:60,h:14})}
+ if(s.troll===39&&!(t.at.fakeFlag!==undefined&&r.sceneTime-t.at.fakeFlag>.1))drawCheckpointFlag(rect,156,160,false);
  if(t.flagBox){rect('#9b8666',t.flagBox.x,t.flagBox.y,2,20);rect('#d2de93',t.flagBox.x+2,t.flagBox.y,10,6)}
  if(t.fake){portal(rect,t.fake);text('☺',t.fake)}
  if((s.troll!==20||t.open)&&!(s.troll===29&&t.drag.x<t.door.x+t.door.w&&t.drag.x+t.drag.w>t.door.x&&t.drag.y<t.door.y+t.door.h&&t.drag.y+t.drag.h>t.door.y)){if(s.troll===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);else portal(rect,t.door);}

@@ -29,7 +29,7 @@ test('Mirroring slimes keep the same horizontal speed as their player',()=>{
  for(const n of [26,33]){const r=createRun(n-1),m=r.troll.monsters[0],p=r.player;const gap=m.x-p.x;for(let k=0;k<25;k++)tick(r,1);assert.ok(Math.abs(m.x-p.x-gap)<.01,n+' changed gap');}
 });
 test('The retreating door falls before failure, while the player remains alive',()=>{
- const r=createRun(31),s=scenes[31];r.troll.door.x=s.right-18;Object.assign(r.player,{x:s.right-44,y:143,grounded:true});tick(r);assert.ok(r.troll.at.doorFell!==undefined);assert.equal(r.phase,'playing');assert.ok(r.troll.door.y>s.exit.y);for(let k=0;k<85&&r.phase==='playing';k++)tick(r);assert.equal(r.phase,'dead');assert.ok(r.message.includes('门掉下去'));
+ const r=createRun(31),s=scenes[31];r.troll.door.x=s.right-18;Object.assign(r.player,{x:s.right-44,y:143,grounded:true});tick(r);assert.ok(r.troll.at.doorFell!==undefined);assert.equal(r.phase,'playing');assert.ok(r.troll.door.y>s.exit.y);for(let k=0;k<1200;k++)tick(r);assert.equal(r.phase,'playing');assert.equal(r.deaths,0);assert.ok(r.message.includes('按 R'));retryRun(r);assert.equal(r.deaths,1);assert.equal(r.troll.at.doorFell,undefined);
 });
 test('World signs scroll offscreen rather than clamping to the screen edge',()=>{
  const d={x:520,y:80,w:48,h:80},v={x:-32,y:-36,width:384,height:216},a=signScreenBox(d,v,960,540);assert.equal(a.visible,false);assert.ok(a.left>960);const b=signScreenBox(d,{...v,x:300},960,540);assert.equal(b.visible,true);assert.equal(a.left-b.left,332/384*960);assert.equal(signScreenBox({x:138,y:35,w:125,h:12},v,960,540).width,312.5);

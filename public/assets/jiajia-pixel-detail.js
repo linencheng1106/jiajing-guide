@@ -6,6 +6,7 @@ export function cameraFor(scene,run){
  const width=384,height=216;
  if(scene.number===11)return {x:-32,y:-36,width,height};
  let x=Math.max((scene.offscreenLeft||-32)-8,Math.min((scene.right||352)-width+8,p.x-width*.4));
+ if(scene.number===37)x=Math.max((scene.offscreenLeft??-710)-8,Math.min(-40,-40+(p.x+32)*1.8));
  let y=Math.min(-36,p.y-Math.max(15,(p.h||17)*.65));if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
  // Keep the entire original final room and its lower landing area in view.
  if(scene.number===10){y=-36;return {x,y,width:384,height:216}}
@@ -46,6 +47,12 @@ export function drawCampus(rect,scene,view,time=0){
   if((i+scene.number)%3===0){rect(wood,x,142,1.3,17);rect(leaf,x-6,132,13,12);rect(leaf,x-4,128,9,7)}
   else if((i+scene.number)%3===1){rect(wood,x,148,18,1.5);rect(wood,x+2,150,1,9);rect(wood,x+15,150,1,9);rect(wood,x,144,18,1)}
   else{rect(wood,x,136,1,23);rect(c===2?'#b9bd94':'#ddd0a7',x-2,133,5,3);rect(leaf,x+23,155,8,3);rect(wood,x+24,158,6,2)}
+ }
+ if(scene.number===37&&view.x<-100){
+  rect('#233e43',-710,-70,598,330);rect('#385258',-710,-20,598,3);
+  for(let y=0;y<250;y+=20)rect('#2b484c',-710,y,598,.4);
+  for(let x=-700;x<-120;x+=50){rect('#2c484c',x,10,7,230);rect('#435958',x+1,10,1,230);rect('#9b8159',x+2,65,4,2);rect('#efd79a',x+2,68,4,5);}
+  rect('#66766a',-116,90,4,70);rect('#a1ad8d',-120,88,8,3);
  }
  if(scene.number===18){rect('#a4b4ad',view.x,184,view.width,Math.max(0,view.y+view.height-184));for(let y=192;y<view.y+view.height;y+=18)rect('#96a8a0',view.x,y,view.width,.4);for(let x=Math.floor(view.x/72)*72;x<view.x+view.width;x+=72){rect('#c2cdc2',x+12,204,1,38);rect('#8b9e96',x+13,204,12,1);rect('#dce0ba',x+13,240,5,2)}}
 }
@@ -105,3 +112,10 @@ export function drawProp(rect,o,time=0){
 export function signScreenBox(d,v,width,height){return {left:(d.x+d.w/2-v.x)/v.width*width,top:(d.y+d.h/2-v.y)/v.height*height,width:Math.max(72,d.w/v.width*width),height:Math.max(44,d.h/v.height*height),visible:d.x+d.w>=v.x&&d.x<=v.x+v.width&&d.y+d.h>=v.y&&d.y<=v.y+v.height};}
 
 export function dragSignTo(box,start,point){return {...box,x:box.x+point.x-start.x,y:box.y+point.y-start.y};}
+export function drawSkyCloud(rect,b,scene,spiked=false){
+ const ink=Math.floor(((scene.number||1)-1)/10)===2?'#536b87':'#fffdf6';
+ const one=(x,y,w=38)=>{const sx=w/38;rect(ink,x,y+5,w,7);rect(ink,x+7*sx,y,22*sx,16);rect(ink,x+29*sx,y+7,8*sx,5);};
+ if(b.w>80){for(let x=0;x<b.w-20;x+=27)one(b.x+x,b.y+(Math.floor(x/27)%2)*2,Math.min(38,b.w-x));}else one(b.x,b.y,b.w);
+ if(spiked)for(let x=b.x+3;x<b.x+b.w-2;x+=6){rect('#b9506c',x,b.y-3,3,5);rect('#ffd3b6',x+1,b.y-5,1,4);rect('#b9506c',x,b.y+13,3,6);}
+}
+export function drawCheckpointFlag(rect,x,y,active=false){rect(active?'#eee3a2':'#80bda9',x,y-17,3,17);rect('#bedfc1',x+3,y-17,7,5);}

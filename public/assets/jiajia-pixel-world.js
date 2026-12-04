@@ -384,7 +384,7 @@ function simulateTroll(r,s,input,dt){
  r.sceneTime+=dt;
  if(ride?.id){const b=trollSolids(r,s).find(b=>b.id===ride.id);if(b&&Math.abs(b.x-ride.x)<4&&Math.abs(b.y-ride.y)<4){const moved={...p,x:p.x+b.x-ride.x,y:p.y+b.y-ride.y};const blocked=[...s.platforms,...oldSol.filter(a=>!a.oneway&&a.id!==ride.id)].some(a=>overlaps(moved,a));if(!blocked){p.x=moved.x;p.y=moved.y}}}
  const c=trollBefore(r,s,input,dt),solids=[...s.platforms,...trollSolids(r,s),...s.hidden.filter(b=>r.revealed.has(b.id)&&!(s.troll===23&&r.troll.broken.includes('head')))];
- r.direction=c.direction;const dx=c.direction*c.speed*dt;p.x=Math.max(-32,Math.min(s.right-p.w,p.x+dx));if(dx)p.facing=Math.sign(dx);
+ r.direction=c.direction;const dx=c.direction*c.speed*dt;p.x=Math.max(s.offscreenLeft??-32,Math.min(s.right-p.w,p.x+dx));if(dx)p.facing=Math.sign(dx);
  for(const b of solids)if(!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&p.y<b.y+b.h&&p.y+p.h>b.y)p.x=dx>0?b.x-p.w:dx<0?b.x+b.w:p.x;
  if(c.jump)p.buffer=.1;else p.buffer=Math.max(0,p.buffer-dt);p.coyote=p.grounded?.09:Math.max(0,p.coyote-dt);
  if(p.buffer>0&&p.coyote>0){p.vy=-225*c.gravity;p.buffer=0;p.coyote=0;p.grounded=false;r.event='jump'}

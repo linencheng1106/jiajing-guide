@@ -1,3 +1,4 @@
+import {cameraFor} from './jiajia-pixel-detail.js';
 import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
@@ -37,7 +38,7 @@ export function fiftyScenes(legacy){return titles.map((name,i)=>{
  if(n===42)s.flipped=true;
  if(n===37){s.exit.x=-27;}
  if(n===43)s.platforms=[F(-32,100),F(230,122)];
- return compose(s);
+ return deepen(compose(s));
  })}
 export const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 export const on=(p,b)=>p.x<b.x+b.w&&p.x+p.w>b.x&&Math.abs(p.y+p.h-b.y)<.1;
@@ -51,8 +52,14 @@ export function resetTroll(r,s,preserve=false){
  for(const m of t.monsters){const floor=[...s.platforms,...comboSolids(r,s)].filter(b=>m.x<b.x+b.w&&m.x+m.w>b.x).sort((a,b)=>a.y-b.y)[0];if(floor){m.x=Math.max(floor.x,Math.min(floor.x+floor.w-m.w,m.x));m.y=floor.y-m.h;m.grounded=true;m.left=floor.x;m.right=floor.x+floor.w-m.w;}}
  if(n===30||n===40||n===50)t.king={...B(-90,128,58,32),vx:n===40?66:58};
  if(n===20||n===50)t.fake={...s.exit,smile:true};
- if(n===34||n===35)t.falling={...B(n===34?140:-90,n===34?20:100,n===34?90:65,17),text:n===34?'陷阱':'开发者的提示'};
+ if(n===34)t.falling={...B(n===34?140:-90,n===34?20:100,n===34?90:65,17),text:n===34?'陷阱':'开发者的提示'};
  if(n===43)t.drag=null;
+ if(n===50){t.drag.meta=true;t.drag.y=-32;}
+ if(n===26)t.monsters=[{...B(230,148,18,12),vx:0,vy:0,alive:true,copy:true,left:166,right:333,grounded:true}];
+ if(n===37)t.monsters=[{...B(-282,148,18,12),vx:25,vy:0,alive:true,left:-294,right:-260,grounded:true}];
+ if(n===45)t.monsters=wildSlimes(s);
+ if(n===48)t.monsters=[{...B(520,90,18,12),alive:true,flight:true,home:520,vy:0}];
+ t.hudActors=[];
  if(n===47)t.flagBox=B(175,140,12,20);
 }
 function once(t,key,time){if(t.at[key]===undefined)t.at[key]=time;return time-t.at[key]}
@@ -60,7 +67,7 @@ export function trollSolids(r,s){
  const n=s.troll,t=r.troll,time=r.sceneTime,p=r.player,out=[];
  if(!t)return out;
  out.push(...comboSolids(r,s));
- if(t.drag)out.push({...t.drag,oneway:true});
+ if(t.drag&&!t.drag.meta)out.push({...t.drag,oneway:true});
  for(const [i,b] of t.corpses.entries())out.push({...b,id:'corpse-'+i,corpse:true,oneway:true});
  for(const m of t.monsters)if(!m.alive&&n===33)out.push({...m,id:'slime-corpse',y:m.y+m.h-4,h:4,oneway:true});
  if([11,17,19,21,37,38,44,48,49].includes(n)){
@@ -72,7 +79,7 @@ export function trollSolids(r,s){
    if(n===48&&k===stepBodies(s).length-1)y+=Math.min(22,Math.max(0,time-(t.at['land'+k]??Infinity)-.12)*100);
    if(n===21){if(x+48<end){if(x+96>=end)continue;xx=x+27;w=21}else w=27}
    if(t.broken.includes(k))continue;
-   out.push({...B(xx,y,w),id:'p'+k,oneway:true,cloud:[38,49].includes(n),crack:age>0});
+   out.push({...B(xx,y,w),id:'p'+k,oneway:true,cloud:[38,49].includes(n),crack:n===17?k!==5&&t.at['step'+k]!==undefined:age>0});
   }
  }
  if(t.head&&r.revealed.has(t.head.id))out.push(t.head);
@@ -84,7 +91,7 @@ export function trollSolids(r,s){
  if(n===26)out.push({...B(130,120,35),id:'copy-low'},{...B(210,97,28),id:'copy-high'});
  if(n===33)out.push({...B(98,125,28),id:'slime-step'});
  if(n===34&&t.at.fall!==undefined&&t.falling.y>=143)out.push({...t.falling,id:'fallen-sign',oneway:true});
- if(n===35&&t.falling.x>=170)out.push({...t.falling,oneway:true});
+
  if(n===36&&r.revealed.has('prison'))out.push(s.hidden[0]);
  if(n===41){}
  if(n===46&&t.at.confetti!==undefined&&time-t.at.confetti>3)t.open=true;
@@ -102,7 +109,9 @@ export function trollHazards(r,s){
  if(n===31||n===32||n===50){if(!t.flag)spike(132,-7,83,11)}
  if(n===33)spike(124,156,120,10);
  if(n===41){for(let k=0;k<5;k++){spike(75+k*50,k%2?20:148,18,12)}}
- if(n===39)out.push({...B(145,140,13,20),type:'flag'});
+ if(n===39&&t.at.fakeFlag!==undefined&&time-t.at.fakeFlag>.1)spike(154,150,18,10);
+ if(n===37)spike(-446,150,12,10);
+ for(const a of t.hudActors||[])if(a.age<1.8)out.push({...a,type:'ui'});
  if(n===44){for(let k=0;k<10;k++){const a=time-(t.at['spikestep'+k]??Infinity);if(k%3===1&&a>.3&&a<1.2){const b=trollSolids(r,s).find(b=>b.id==='p'+k);if(b)spike(b.x,b.y-10,b.w,10)}}}
  for(const b of t.shots)out.push({...b,type:b.kind||'poop'});
  for(const m of t.monsters)if(m.alive)out.push({...m,type:'slime',ref:m});
@@ -121,10 +130,10 @@ export function trollEvent(r,s,e){
   if(n===41){t.gravity*=-1;r.player.vy=0;return}
   if(n===4&&hit(B(e.x,e.y,1,1),t.door)){t.open=true;t.openAt??=r.sceneTime;return}
   if(n===32&&hit(B(e.x,e.y,1,1),B(70,145,18,15))){t.flag=true;return}
-  if(n===43&&hit(B(e.x,e.y,1,1),B(135,45,60,14))){t.drag={...B(140,95,65,12),id:'sign',text:'继续游戏'};return}
+  if(n===43&&hit(B(e.x,e.y,1,1),B(135,45,60,14))){if(t.drag?.pausePanel){t.selected='sign';return}t.drag={...B(120,55,100,30),id:'sign',text:'游戏暂停',pausePanel:true};t.selected='sign';return}
   if(t.drag&&hit(B(e.x,e.y,1,1),t.drag)){t.selected='sign';return}
  }
- if(e.type==='place'&&t.drag&&t.selected){const b={...t.drag,x:Math.max(-25,Math.min(s.right-t.drag.w,e.x-t.drag.w/2)),y:Math.max(-25,Math.min(200,e.y))};if(!hit(r.player,b)&&![...s.platforms,...trollSolids(r,s).filter(a=>a.id!=='sign'),...s.hidden.filter(a=>r.revealed.has(a.id))].some(a=>hit(a,b))){Object.assign(t.drag,b);t.selected=null;r.message='牌子放好了。';}else r.message='这里放不下。再拖一次，或点击一块空位放置。';}
+ if(e.type==='place'&&t.drag&&t.selected){const b={...t.drag,x:Math.max(-25,Math.min(s.right-t.drag.w,e.x-t.drag.w/2)),y:Math.max(-25,Math.min(200,e.y))};if(!hit(r.player,b)&&![...s.platforms,...trollSolids(r,s).filter(a=>a.id!=='sign'),...s.hidden.filter(a=>r.revealed.has(a.id))].some(a=>hit(a,b))){Object.assign(t.drag,b,{meta:false});t.selected=null;r.message='牌子放好了。';}else r.message='这里放不下。再拖一次，或点击一块空位放置。';}
 }
 export function trollBefore(r,s,input,dt){
  const t=r.troll,n=s.troll,p=r.player,time=r.sceneTime;
@@ -141,6 +150,9 @@ export function trollTick(r,s,input,dt,old){
  comboTick(r,s,old);
  if(n===3)for(const b of bushBodies(s))if(near(b.x,30))once(t,'b'+b.x,time);
  if(n===6&&p.x>92)once(t,'pop',time);
+ if(n===39&&hit(p,B(156,143,10,17)))once(t,'fakeFlag',time);
+ if(n===35)tickHudAttacks(r,s);
+ if(n===37&&p.x<-40)t.secret=true;
  if([5,8,9].includes(n)&&r.revealed.has('question')){
   const age=once(t,'question',time);
   if(n===5&&!t.cage){t.cage={x:p.x-6,y:p.y-13,w:p.w+12,h:p.h+17};r.message='谢谢光临，包间已经锁好了。R 可以重新排队。';}
@@ -155,6 +167,8 @@ export function trollTick(r,s,input,dt,old){
   const k=Number(b.id.slice(1));if(Math.abs(p.x-b.x)<38)once(t,b.id,time);
   if(n===21&&on(p,b)&&b.w===27&&b.x+48<s.right-110)t.broken.push(k);
   if(n===48&&on(p,b))once(t,'land'+k,time);
+  if(n===48&&k%4===2&&on(p,b)&&time-(t.at['land'+k]??time)>.26)t.broken.push(k);
+  if(n===17&&k!==5&&on(p,b)){if(once(t,'step'+k,time)>.34)t.broken.push(k);}
   if(n===48&&k<stepBodies(s).length-1&&t.at['land'+k]!==undefined&&!on(p,b)&&time-t.at['land'+k]>.18)t.broken.push(k);
   if(n===44&&k%3===1&&on(p,b))once(t,'spikestep'+k,time);
   if(n===44&&k%3===2&&on(p,b)){const a=once(t,'step'+k,time);if(a>.18)t.broken.push(k)}
@@ -164,13 +178,18 @@ export function trollTick(r,s,input,dt,old){
  if(n===23&&r.revealed.has('fragile-head')&&on(p,s.hidden[0])){const age=once(t,'fragileStep',time);if(age>.045){t.broken.push('head');r.message='这块砖顶得出来，站不住。';}}
  if(n===24||n===40||n===49)for(let k=0;k<(n===49?2:4);k++)if(p.x>(n===49?300+k*115:64+k*60))once(t,'roof'+k,time);
  if(n===15&&p.x>95&&t.at.poop===undefined){once(t,'poop',time);t.shots.push({...B(130,25,13,14),vx:0,vy:185})}
- if(n===25||n===38||n===49||n===41||n===50&&t.at.finale!==undefined||n===46&&t.at.confetti!==undefined){if(p.x>(n===49?430:65)){const a=once(t,'rain',time);if(a<([38,49].includes(n)?12:4)&&Math.floor(a*6)>Math.floor((a-dt)*6)){const k=Math.floor(a*6);t.shots.push({...B(([38,49,50].includes(n)?Math.max(30,p.x-70):30)+(k*71)%180,20,8,9),vx:(k%3-1)*15,vy:55+k%4*9,kind:[46,50].includes(n)?'confetti':'poop'})}}}
+ if(n===25||n===38||n===49||n===41||n===50&&t.at.finale!==undefined||n===46&&t.at.confetti!==undefined){if(p.x>(n===49?430:65)){const a=once(t,'rain',time);if(a<([38,49].includes(n)?12:4)&&Math.floor(a*6)>Math.floor((a-dt)*6)){const k=Math.floor(a*6);t.shots.push({...B((n===46?s.exit.x-45:([38,49,50].includes(n)?Math.max(30,p.x-70):30))+(k*71)%(n===46?85:180),n===46?cameraFor(s,r).y+5:20,8,9),vx:(k%3-1)*15,vy:n===46?155+k%4*16:55+k%4*9,kind:[46,50].includes(n)?'confetti':'poop'})}}}
  for(const b of t.shots){b.x+=b.vx*dt;b.y+=b.vy*dt}t.shots=t.shots.filter(b=>b.y<230);
- if(n===27||n===49){if(p.x>85){const a=once(t,'cloud',time);t.cloud={...B(305-a*105,(n===49?60:105)+Math.sin(a*4)*18,43,18)};if(a>3)t.cloud=null}}
+ if(n===27)tickAmbushCloud(r,s,dt);
+ if(n===49&&p.x>85){const a=once(t,'cloud',time);t.cloud=a>3?null:{...B(305-a*105,60+Math.sin(a*4)*18,43,18)};}
  for(const m of t.monsters)if(m.alive){
+  if(m.flight){m.x=m.home+Math.sin(time*2.6)*36;m.y=80+Math.sin(time*3.1)*22;if(hit(p,m)&&old.y+old.h<=m.y+3&&p.vy>=0){m.alive=false;p.vy=-160;}continue;}
+  if(n===45&&m.behaviour==='jump'&&m.grounded&&near(m.x,80)&&time-(m.lastHop??-2)>.95){m.vy=m.power||-235;m.lastHop=time;}
+  if(n===45&&m.behaviour==='dash'&&near(m.x,75)&&!m.dashed){m.vx=Math.sign(p.x-m.x)*132;m.dashed=true;}
   if(t.size==='big'&&hit(p,m)){m.alive=false;m.knock=1;continue}
   if(n===45&&Math.abs(p.x-m.x)<55&&!m.changed){m.vx*=-2;m.changed=true}
   m.x+=(m.copy?r.direction*86:m.vx)*dt;
+  if(m.copy&&n===26)m.x=Math.max(m.left,Math.min(m.right,m.x));
   if(!m.copy&&(m.x<m.left||m.x>m.right)){m.x=Math.max(m.left,Math.min(m.right,m.x));m.vx*=-1;}
   if(m.copy&&input.jump&&old.grounded&&m.grounded)m.vy=-225;
   const priorY=m.y;m.vy+=630*dt;m.y+=m.vy*dt;m.grounded=false;
@@ -184,8 +203,8 @@ export function trollTick(r,s,input,dt,old){
  if(t.fake){if(p.x>t.fake.x-65){const a=once(t,'charge',time);t.fake.x-=210*dt;if(a>1.5)t.open=true}}
  if(n===20&&!t.open)t.door.y=-80;else if(n===20&&t.door.y<s.exit.y)t.door.y=Math.min(s.exit.y,t.door.y+110*dt);
  if(n===32&&p.y>100&&p.x<t.door.x&&t.door.x-p.x<55)t.door.x+=105*dt;
- if(n===32&&(t.at.doorFell!==undefined||t.door.x+t.door.w>s.right)){t.door.x=Math.min(t.door.x,s.right-7);t.door.y+=200*dt;const age=once(t,'doorFell',time);r.message='门自己跑下悬崖了。';if(age>.65)r.trollDeath='门掉下去了，这次没赶上。';}
- if((n===34||n===35)&&p.x>80){once(t,'fall',time);if(n===34)t.falling.y=Math.min(143,t.falling.y+165*dt);else t.falling.x=Math.min(170,t.falling.x+230*dt)}
+ if(n===32&&(t.at.doorFell!==undefined||t.door.x+t.door.w>s.right)){t.door.x=Math.min(t.door.x,s.right-7);t.door.y=Math.min(400,t.door.y+200*dt);once(t,'doorFell',time);r.message='门掉下去了。珈珈还活着，按 R 自己重来。';}
+ if(n===34&&p.x>80){once(t,'fall',time);if(n===34)t.falling.y=Math.min(143,t.falling.y+165*dt);else t.falling.x=Math.min(170,t.falling.x+230*dt)}
  if(n===37){t.progress=Math.min(100,Math.floor(Math.max(0,p.x-70)/(s.right-180)*100));if(t.progress===100)t.achievement=true}
  if(n===46&&p.x>s.exit.x-60)once(t,'confetti',time);
  if(n===47){const floor=s.platforms.find(b=>t.flagBox.x>=b.x&&t.flagBox.x<b.x+b.w&&b.y===160);if(floor&&p.x<t.flagBox.x&&t.flagBox.x-p.x<35)t.flagBox.x=Math.min(floor.x+floor.w-t.flagBox.w,t.flagBox.x+70*dt);if(p.grounded&&p.x>t.flagBox.x&&hit(p,t.flagBox)){const surface=s.platforms.find(b=>on(p,b));if(surface){const safe=[p.x,surface.x+2,surface.x+surface.w-p.w-2].find(x=>!(s.combo||[]).some(h=>['roof','spike'].includes(h.kind)&&x<h.box.x+h.box.w&&x+p.w>h.box.x));if(safe!==undefined)r.checkpoint={id:'wheel',start:[safe,surface.y],flags:[]}}}}
@@ -202,3 +221,42 @@ export function bushBodies(s,r){const surfaces=[...s.platforms,...(r?comboSolids
 export function visibleHidden(s,r,b){return r?.revealed.has(b.id)&&!(s.troll===23&&b.id==='fragile-head'&&r.troll?.broken.includes('head'))}
 
 export function stepBodies(s){if(s.steps)return s.steps.map(([x,y,w])=>B(x,y,w));const out=[];for(let x=92,k=0;x<s.right-110;x+=s.troll===37?37:48,k++)out.push(B(x,146-(k%3)*9,s.troll===37?15:27));return out;}
+function deepen(s){
+ const n=s.troll;if(!n)return s;
+ if(n===26){s.platforms=[F(-32,120),B(112,140,28),F(166,185),B(380,132,40),F(450,160)];s.right=610;s.exit=B(583,134,18,26);s.combo=[];s.route=[[126,140],[185,160],[310,160],[400,132],[480,160]];}
+ if(n===37){
+  s.offscreenLeft=-710;s.exit=B(-674,134,18,26);s.platforms=s.platforms.filter(b=>b.x!==-32);s.platforms.push(F(-112,185),B(-158,143,28),B(-212,121,30),F(-294,52),B(-344,138,28),B(-397,117,29),F(-480,56),B(-532,140,28),B(-585,120,28),F(-690,78));
+  s.secretRoute=[[-141,143],[-197,121],[-270,160],[-330,138],[-382,117],[-467,160],[-518,140],[-571,120],[-640,160]];
+  s.hidden.push({...B(-153,109,16,7),id:'secret-head-1'},{...B(-337,104,14,7),id:'secret-head-2'},{...B(-354,88,14,7),id:'secret-head-stack'},{...B(-574,86,16,7),id:'secret-head-final'});
+  s.checkpoints.push({id:'secret-rest',box:B(-477,134,25,26),start:[-470,160]});s.hint='左边不是终点，是入口。里面的砖还会一层接一层。';
+ }
+ if(n===40){s.platforms=[F(-32,185),B(180,142,32),F(236,100),B(362,122,32),B(417,145,30),F(472,155),B(654,134,32),B(708,114,32),F(765,215)];s.combo=[];s.hidden.push({...B(375,88,16,7),id:'king-head'});s.route=[[196,142],[265,160],[378,122],[432,145],[515,160],[670,134],[724,114],[810,160]];}
+ if(n===45){s.checkpoints=[{id:'wild-rest',box:B(574,134,28,26),start:[586,160]}];s.platforms=[F(-32,185),B(180,139,36),F(240,140),B(405,124,40),F(470,140),B(635,138,35),F(697,180)];s.right=877;s.exit=B(850,134,18,26);s.combo=[];s.route=[[198,139],[270,160],[425,124],[500,160],[652,138],[740,160]];}
+ if(n===48){s.steps=[[92,144,28],[142,126,28],[192,145,24],[240,118,30],[292,139,26],[342,155,30],[396,133,26],[448,113,30],[500,140,24],[550,121,28],[602,145,24],[650,128,32],[706,145,30]];s.platforms=[F(-32,105),F(774,95)];s.right=869;s.exit=B(842,134,18,26);s.combo=[];s.hidden.push({...B(720,111,16,7),id:'vanish-head'});}
+ const ambush={1:[197,106],3:[238,104],4:[282,108],6:[125,111],7:[112,106],15:[124,108],16:[116,106],20:[388,105],21:[625,94],24:[164,87],25:[232,104],26:[393,98],28:[104,107],29:[386,98],33:[109,91],34:[496,105],35:[448,78],38:[444,88],39:[110,108],42:[282,106],43:[244,126],46:[387,102],47:[555,105]};
+ if(ambush[n]){const [x,y]=ambush[n];s.hidden.push({...B(x,y,14,7),id:'ambush-head-'+n});}
+ return s;
+}
+function wildSlimes(s){return [
+ {...B(95,148,18,12),vx:25,behaviour:'feint'},
+ {...B(266,148,18,12),vx:22,behaviour:'jump'},
+ {...B(334,148,18,12),vx:-20,behaviour:'dash'},
+ {...B(420,80,18,12),flight:true,home:420},
+ {...B(520,148,18,12),vx:-27,behaviour:'jump',power:-285},
+ {...B(760,148,18,12),vx:30,behaviour:'dash'}
+ ].map(m=>{const floor=s.platforms.find(b=>m.x>=b.x&&m.x+m.w<=b.x+b.w);return {...m,alive:true,vy:0,grounded:!m.flight,left:floor?.x??m.x-30,right:floor?floor.x+floor.w-m.w:m.x+30};});}
+function tickAmbushCloud(r,s,dt){
+ const t=r.troll,p=r.player;let c=t.ambushCloud;
+ if(!c)c=t.ambushCloud={...B(224,53,38,16),phase:'dormant',spent:false};
+ if(c.phase==='dormant'&&Math.hypot(p.x+p.w/2-c.x-19,p.y+p.h/2-c.y-8)<85){c.phase='warning';c.trigger=r.sceneTime;}
+ if(c.phase==='warning'&&r.sceneTime-c.trigger>.18){c.phase='chase';c.vx=Math.sign(p.x+p.w/2-c.x-19)*102;c.vy=Math.max(-45,Math.min(55,(p.y-c.y)*.8));}
+ if(c.phase==='chase'){
+  c.x+=c.vx*dt;c.y+=c.vy*dt;
+  if(r.sceneTime-c.trigger>6.5){c.phase='spent';c.spent=true;t.cloud=null;}else t.cloud={...c};
+ }
+}
+function tickHudAttacks(r,s){
+ const t=r.troll,time=r.sceneTime,p=r.player;
+ for(const [i,label] of ['开发者的提示','卷轴','双游排行榜'].entries())if(p.x>[80,215,375][i]&&t.at['hud'+i]===undefined){const v=cameraFor(s,r);once(t,'hud'+i,time);t.hudActors.push({id:'hud-'+i,label,source:i,x:v.x+v.width*[.68,.82,.94][i],y:v.y-14,w:i===1?22:48,h:15,origin:{x:v.x+v.width*[.68,.82,.94][i],y:v.y-14},target:{x:p.x+45,y:p.y+5}});}
+ for(const a of t.hudActors){a.age=time-t.at['hud'+a.source];const q=Math.min(1,a.age/.85);a.x=a.origin.x+(a.target.x-a.origin.x)*q+(a.age>.85?(a.age-.85)*30:0);a.y=a.origin.y+(a.target.y-a.origin.y)*q*q+Math.max(0,a.age-.85)*160;}
+}

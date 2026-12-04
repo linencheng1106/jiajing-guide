@@ -90,19 +90,21 @@ const secondsLabel=value=>{
  return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');
 };
 const button=(action,label,primary=false)=>`<button type="button" ${primary?'class="pixel-primary" ':''}data-pixel-action="${action}">${label}</button>`;
+function isRunning(){return mode==='play'||mode==='fake-pause'}
 function setOverlay(next,focus=true){
  mode=next;
- overlay.hidden=next==='play';
+ overlay.hidden=next==='play';stage.classList.toggle('fake-paused',next==='fake-pause');overlay.classList.toggle('fake-pause',next==='fake-pause');
  pauseButton.disabled=next==='intro'||next==='won';
  pauseButton.textContent=next==='play'||next==='intro'?'暂停':'继续';
  notesButton.disabled=next==='intro'||next==='won';
- for(const control of controls)control.disabled=next!=='play';
+ for(const control of controls)control.disabled=next!=='play'&&next!=='fake-pause';
  if(next!=='play')clearInput();
  root.querySelector('[data-pixel-action=hint]').disabled=next==='intro'||next==='won';
  if(next==='hint'){overlay.innerHTML=`<div class="pixel-dialog"><p><button type="button" data-pixel-action="lec" class="lec-name">LEC</button>小声说：${trollHint(scenes[run.index])}</p>${button('resume','知道啦，继续',true)}${scenes[run.index].troll===13?button('clear','清空本关重来'):''}</div>`;}
  else if(next==='intro'){
   overlay.innerHTML=`<div class="pixel-dialog"><h2>卷轴里有个传送阵</h2><p>我写的是新生指南，谁在最后一页加了传送阵？</p>
   <div class="pixel-actions">${savedRun?button('continue','继续第 '+(savedRun.index+1)+' 关',true):''}${button('official','正式挑战 · 50 关入榜',true)}${button('start',savedRun?'从第 1 关练习':'练习模式')}</div><details><summary>选关练习（不入榜）</summary><label>关卡 <select id="pixel-practice-level">${scenes.map((s,i)=>`<option value="${i}">${i+1} · ${s.name}</option>`).join('')}</select></label>${button('practice','练这一关')}</details><details><summary>旧版进度（历史）</summary>${historicalProgress()||'<p>本机暂无旧版进度。</p>'}</details></div>`;
+ }else if(next==='fake-pause'){overlay.innerHTML='';
  }else if(next==='pause'){
   overlay.innerHTML=`<div class="pixel-dialog"><h2>游戏暂停</h2><div class="pixel-actions">${button('resume','继续',true)}${button('retry','重试本关')}${button('notes','看卷轴')}</div></div>`;
  }else if(next==='notes'){
@@ -118,7 +120,8 @@ function setOverlay(next,focus=true){
    <p>${savedPrize?'首通贴纸「像素珈珈」与「开发者也服了」已加入贴纸册。':'已通关。当前浏览器无法保存贴纸。'}</p>
    <div class="pixel-actions">${button('official','再开正式挑战',true)}${button('start','再练习一局')}<a href="/assistant?scroll=games">回珈珈的卷轴</a><a href="/assistant?scroll=stickers">去贴纸册</a></div></div>`;
  }
- if(focus)(next==='play'?stage:overlay.querySelector('button'))?.focus({preventScroll:true});
+ if(next!=='play'&&next!=='fake-pause'&&run)root.querySelectorAll('.pixel-object-ui .pixel-sign-caption,.pixel-hud-projectile').forEach(e=>e.remove());
+ if(focus)(next==='play'||next==='fake-pause'?stage:overlay.querySelector('button'))?.focus({preventScroll:true});
 }
 function soundFor(event,clearedStage){
  if(!sound||!audio||audio.state!=='running')return;
@@ -145,7 +148,7 @@ function paint(){
  const deaths='倒下 '+(run?.deaths||0)+' 次';
  if(deathsLabel.textContent!==deaths)deathsLabel.textContent=deaths;
  const prompt=run?(scene.remastered?actionPrompt(run,scene):scene.puzzle?puzzlePrompt(run,scene):''):'';
- const label=root.querySelector('.pixel-world-label');const caption=run&&scene.remastered?actionCaption(run,scene):'';label.hidden=!(prompt||caption)||mode!=='play';label.textContent=prompt?'E / 互动 · '+prompt:caption;
+ const label=root.querySelector('.pixel-world-label');const caption=run&&scene.remastered?actionCaption(run,scene):'';label.hidden=!(prompt||caption)||!isRunning();label.textContent=prompt?'E / 互动 · '+prompt:caption;
  root.querySelector('[data-pixel-key="interact"]').hidden=!prompt;
  if((prompt||caption)&&run){const view=cameraFor(scene,run),width=stage.clientWidth,height=stage.clientHeight,half=label.offsetWidth/2,top=label.offsetHeight;label.style.left=Math.max(half+8,Math.min(width-half-8,(run.player.x-view.x+6)/view.width*width))+'px';label.style.top=Math.max(top+8,Math.min(height-8,(run.player.y-view.y-12)/view.height*height))+'px';}
  const speech=run?.message||'';
@@ -157,9 +160,9 @@ function paint(){
 function frame(now){
  const incoming=previous===null?0:Math.min(.10,(now-previous)/1000);
  previous=now;
- if(mode==='play'){
+ if(isRunning()){
   accumulator+=incoming;
-  while(accumulator>=stepTime&&mode==='play'){
+  while(accumulator>=stepTime&&isRunning()){
    accumulator-=stepTime;
    const active=[...held.values()];
    const direction=Number(active.includes('right'))-Number(active.includes('left'));
@@ -169,7 +172,7 @@ function frame(now){
    pendingJump=false;pendingInteract=false;
    if(run.event){
     soundFor(run.event,run.event==='stage'?run.index-1:run.index);
-    if(run.event==='stage'||run.event==='win')storeProgress();
+    if(run.event==='stage'||run.event==='win'){storeProgress();if(run.event==='stage'&&mode==='fake-pause')setOverlay('play');}
     run.event='';
    }
    if(run.phase==='won'){
@@ -212,7 +215,7 @@ root.addEventListener('click',event=>{
  else if(action==='hint'&&run)setOverlay('hint');
  else if(action==='lec'&&run){queueEvent({type:'lec'});setOverlay('play')}
  else if(action==='clear'&&run){challenge.record(0,256,{x:0,y:0});simulate(run,{direction:0,jump:false,event:{type:'clear'}});retry();}
- else if(action==='pause'&&run)setOverlay(mode==='play'?'pause':'play');
+ else if(action==='pause'&&run){if(mode==='fake-pause'){setOverlay('play');}else if(isRunning()&&scenes[run.index].troll===43){setOverlay('fake-pause');queueEvent({type:'click',x:150,y:50});}else setOverlay(isRunning()?'pause':'play');}
  else if(action==='resume'&&run)setOverlay('play');
  else if(action==='notes'&&run)setOverlay('notes');
 });
@@ -228,7 +231,7 @@ root.addEventListener('change',async event=>{
 });
 for(const control of controls){
  control.addEventListener('pointerdown',event=>{
-  if(mode!=='play'||event.button!==0)return;
+  if(!isRunning()||event.button!==0)return;
   event.preventDefault();
   stage.focus({preventScroll:true});
   control.setPointerCapture(event.pointerId);
@@ -241,17 +244,17 @@ for(const control of controls){
  };
  for(const type of ['pointerup','pointercancel','lostpointercapture'])control.addEventListener(type,release);
  control.addEventListener('click',event=>{
-  if(event.detail===0&&mode==='play'){if(control.dataset.pixelKey==='jump')pendingJump=true;if(control.dataset.pixelKey==='interact')pendingInteract=true;}
+  if(event.detail===0&&isRunning()){if(control.dataset.pixelKey==='jump')pendingJump=true;if(control.dataset.pixelKey==='interact')pendingInteract=true;}
  });
 }
 document.addEventListener('keydown',event=>{
  if(!run||mode==='won'||!root.contains(document.activeElement)||event.altKey||event.ctrlKey||event.metaKey)return;
  if(event.code==='Escape'){
   event.preventDefault();
-  if(!event.repeat)setOverlay(mode==='play'?'pause':'play');
+  if(!event.repeat)setOverlay(isRunning()?'pause':'play');
   return;
  }
- if(mode!=='play')return;
+ if(!isRunning())return;
  if(event.code==='KeyR'){
   event.preventDefault();if(!event.repeat)retry();
   return;
@@ -264,7 +267,7 @@ document.addEventListener('keydown',event=>{
 document.addEventListener('keyup',event=>held.delete(event.code));
 const pauseWhenAway=()=>{
  clearInput();
- if(mode==='play')setOverlay('pause',false);
+ if(isRunning())setOverlay('pause',false);
 };
 root.addEventListener('jiajia:game-pause',pauseWhenAway);
 window.addEventListener('blur',pauseWhenAway);window.addEventListener('resize',pauseWhenAway);
@@ -279,40 +282,52 @@ requestAnimationFrame(()=>{paint();requestAnimationFrame(frame)});
 characterReady.then(()=>{root.querySelector('.pixel-character-status').textContent=characterLoaded()?'':'角色图片暂未载入，请刷新重试。'});
 
 const objects=document.createElement('div');objects.className='pixel-object-ui';stage.append(objects);
-let uiScene=-1,achievementSent=false,signGesture=null;
+let uiScene=-1,achievementSent=false,signGesture=null,suppressSignClick=false;
 function paintObjects(scene){
- if(!run||mode!=='play'){objects.replaceChildren();uiScene=-1;return}
- if(uiScene!==run.index){objects.replaceChildren();signGesture=null;uiScene=run.index;if(scene.troll===28){for(const name of ['吴彦祖','彭于晏','玩家自己','陈冠希']){const b=document.createElement('button');b.textContent=name;b.dataset.quiz='1';b.onclick=()=>queueEvent({type:'answer'});objects.append(b)}}}
+ if(!run||!isRunning()){paintHudAttacks();root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();uiScene=-1;return}
+ if(uiScene!==run.index){root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();signGesture=null;uiScene=run.index;if(scene.troll===28){for(const name of ['吴彦祖','彭于晏','玩家自己','陈冠希']){const b=document.createElement('button');b.textContent=name;b.dataset.quiz='1';b.onclick=()=>queueEvent({type:'answer'});objects.append(b)}}}
+ paintHudAttacks();
  for(const b of objects.querySelectorAll('[data-quiz]'))b.hidden=run.player.x<scene.exit.x-160||run.troll.open;
  let notice=objects.querySelector('.pixel-notice');if(scene.billboard){if(!notice){notice=document.createElement('p');notice.className='pixel-notice troll-status';objects.append(notice)}notice.textContent=scene.billboard.text;notice.style.top='8px';notice.hidden=run.player.x>210;}else notice?.remove();
- const drag=run.troll?.drag;let caption=objects.querySelector('.pixel-sign-caption');
+ const drag=run.troll?.drag;let caption=root.querySelector('.pixel-sign-caption');
  if(drag){
   if(!caption){
-   caption=document.createElement('button');caption.className='pixel-sign-caption';objects.append(caption);
+   caption=document.createElement(drag.pausePanel?'div':'button');caption.className='pixel-sign-caption';if(drag.pausePanel){caption.classList.add('pixel-pause-platform');caption.innerHTML='<h2>游戏暂停</h2><div class="pixel-actions">'+button('resume','继续',true)+button('retry','重试本关')+button('notes','看卷轴')+'</div>';}objects.append(caption);
    caption.addEventListener('pointerdown',e=>{
-    if(mode!=='play'||e.button!==0)return;e.preventDefault();e.stopPropagation();clearInput();
-    const d=run.troll.drag;signGesture={pointer:e.pointerId,start:worldPoint(e),box:{...d},preview:null};
+    if(!isRunning()||e.button!==0)return;e.preventDefault();e.stopPropagation();clearInput();stage.focus({preventScroll:true});
+    const d=run.troll.drag;signGesture={pointer:e.pointerId,start:worldPoint(e),box:{...d},preview:null,action:e.target.closest('[data-pixel-action]')?.dataset.pixelAction};
     queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2});caption.setPointerCapture(e.pointerId);
    });
    caption.addEventListener('pointermove',e=>{if(!signGesture||e.pointerId!==signGesture.pointer)return;const p=worldPoint(e),g=signGesture;g.preview=dragSignTo(g.box,g.start,p);paintObjects(scenes[run.index]);});
-   caption.addEventListener('pointerup',e=>{if(!signGesture)return;const g=signGesture;signGesture=null;if(g.preview)queueEvent({type:'place',x:g.preview.x+g.box.w/2,y:g.preview.y});paintObjects(scenes[run.index]);});
+   caption.addEventListener('pointerup',e=>{if(!signGesture)return;const g=signGesture;signGesture=null;if(g.preview&&Math.hypot(g.preview.x-g.box.x,g.preview.y-g.box.y)>1.5){suppressSignClick=true;queueEvent({type:'place',x:g.preview.x+g.box.w/2,y:g.preview.y});setTimeout(()=>{suppressSignClick=false},0);}else if(g.action){suppressSignClick=true;if(g.action==='resume')setOverlay('play');else if(g.action==='retry')retry();else if(g.action==='notes')setOverlay('notes');setTimeout(()=>{suppressSignClick=false},0);}paintObjects(scenes[run.index]);});
    caption.addEventListener('pointercancel',()=>{signGesture=null;paintObjects(scenes[run.index]);});
-   caption.addEventListener('click',e=>{if(e.detail===0){const d=run.troll.drag;queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2})}});
+   caption.addEventListener('click',e=>{if(!run?.troll?.drag){e.stopPropagation();return}if(suppressSignClick){e.preventDefault();e.stopPropagation();return}if(run.troll.drag.pausePanel)return;if(e.detail===0){const d=run.troll.drag;queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2})}});
   }
   const d=signGesture?.preview||drag,v=cameraFor(scene,run),box=signScreenBox(d,v,stage.clientWidth,stage.clientHeight);
-  caption.textContent=drag.text;caption.setAttribute('aria-label',drag.text+'，拖动移动，或点选后点击空位放置');
+  if(!drag.pausePanel)caption.textContent=drag.text;caption.setAttribute('aria-label',drag.text+'，拖动移动，或点选后点击空位放置');
   caption.style.width=box.width+'px';caption.style.setProperty('min-height',box.height+'px','important');
   caption.style.left=box.left+'px';caption.style.top=box.top+'px';
   caption.hidden=!box.visible;
+  const meta=drag.meta&&!signGesture?.preview;caption.classList.toggle('pixel-meta-sign',!!meta);if(meta){root.querySelector('.pixel-hud').insertBefore(caption,root.querySelector('[data-pixel-action=hint]'));caption.hidden=false;}else if(caption.parentElement!==objects)objects.append(caption);
   caption.classList.toggle('is-dragging',!!signGesture);
  }else{caption?.remove();signGesture=null;}
  let status=objects.querySelector('.troll-status:not(.pixel-notice)');if(!status){status=document.createElement('p');status.className='troll-status';objects.append(status)}
  if(run.troll?.achievement&&!achievementSent){achievementSent=document.dispatchEvent(new Event('jiajia:actually-jumped',{cancelable:true}));}
- status.textContent=scene.troll===32&&run.troll.at.doorFell!==undefined?'门掉下去了！本关失败，重新来过。':scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===50&&run.troll.at.finale!==undefined&&run.sceneTime-run.troll.at.finale<2?'通关！？先等等……':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
+ status.textContent=scene.troll===32&&run.troll.at.doorFell!==undefined?'门掉下去了。珈珈还活着，按 R 自己重来。':scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===50&&run.troll.at.finale!==undefined&&run.sceneTime-run.troll.at.finale<2?'通关！？先等等……':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
  for(const b of root.querySelectorAll('[data-pixel-key=left],[data-pixel-key=right],[data-pixel-key=jump]'))b.hidden=scene.troll===41;
 }
 function worldPoint(e){const b=canvas.getBoundingClientRect(),s=scenes[run.index],v=cameraFor(s,run);let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(s.flipped){x=1-x;y=1-y}return {x:v.x+x*v.width,y:v.y+y*v.height}}
 let dragging=false;
-canvas.addEventListener('pointerdown',e=>{if(mode!=='play'||e.button!==0)return;e.preventDefault();stage.focus({preventScroll:true});const p=worldPoint(e),t=run.troll;if(t?.selected){queueEvent({type:'place',...p});return}queueEvent({type:'click',...p});dragging=!!(t?.drag&&p.x>=t.drag.x&&p.x<=t.drag.x+t.drag.w&&p.y>=t.drag.y&&p.y<=t.drag.y+t.drag.h);if(dragging)canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerdown',e=>{if(!isRunning()||e.button!==0)return;e.preventDefault();stage.focus({preventScroll:true});const p=worldPoint(e),t=run.troll;if(t?.selected){queueEvent({type:'place',...p});return}queueEvent({type:'click',...p});dragging=!!(t?.drag&&p.x>=t.drag.x&&p.x<=t.drag.x+t.drag.w&&p.y>=t.drag.y&&p.y<=t.drag.y+t.drag.h);if(dragging)canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointerup',e=>{if(dragging){queueEvent({type:'place',...worldPoint(e)});dragging=false}});
 canvas.addEventListener('pointercancel',()=>{dragging=false});
+
+function paintHudAttacks(){
+ const hud=root.querySelector('.pixel-hud'),labels=['开发者的提示','卷轴','双游排行榜'];
+ for(const label of labels){const source=[...hud.querySelectorAll('button')].find(b=>b.textContent.includes(label));if(source)source.style.visibility='';}
+ for(const old of objects.querySelectorAll('.pixel-hud-projectile'))old.remove();
+ if(!run||!isRunning()||scenes[run.index].troll!==35)return;
+ const v=cameraFor(scenes[run.index],run);
+ for(const actor of run.troll.hudActors||[]){if(actor.age>=1.8)continue;const source=[...hud.querySelectorAll('button')].find(b=>b.textContent.includes(actor.label));if(!source)continue;
+ const css=getComputedStyle(source),clone=document.createElement('div');clone.className='pixel-hud-projectile';clone.textContent=actor.label;Object.assign(clone.style,{font:css.font,color:css.color,background:css.backgroundColor,border:css.border,position:'absolute',left:(actor.x-v.x)/v.width*stage.clientWidth+'px',top:(actor.y-v.y)/v.height*stage.clientHeight+'px',width:actor.w/v.width*stage.clientWidth+'px',height:actor.h/v.height*stage.clientHeight+'px'});objects.append(clone);source.style.visibility='hidden';}
+}

@@ -1,5 +1,5 @@
 import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js';
-import {cameraFor,detailTile,drawCampus,drawCharacter,drawProp} from './jiajia-pixel-detail.js';
+import {cameraFor,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js';
 import {visibleHidden} from './jiajia-pixel-fifty.js';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js';
@@ -124,8 +124,7 @@ export function drawWorld(ctx,scene,run,reduced){
  }
  for(const point of scene.checkpoints||[]){
   const [x,y]=point.start;
-  rect(run?.checkpoint?.id===point.id?'#eee3a2':'#80bda9',x,y-17,3,17);
-  rect('#bedfc1',x+3,y-17,7,5);
+  drawCheckpointFlag(rect,x,y,run?.checkpoint?.id===point.id);
  }
  if(run)for(const device of scene.devices||[])drawDevice(ctx,rect,deviceView(device,run));
  for(const trap of traps){
