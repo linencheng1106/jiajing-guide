@@ -1,0 +1,16 @@
+{
+  "release": "pixel-audit-2026-12-04",
+  "rooms": 50,
+  "checkpoint17": [
+    340,
+    128
+  ],
+  "checkpoint37": [
+    389,
+    128
+  ],
+  "rankingRule": "pixel-50-audit-v5",
+  "rankingsAvailable": true,
+  "signCaption": true,
+  "errors": []
+}
