@@ -61,4 +61,9 @@ test('First record is immutable, best improves, ties share ranks, retries are id
  const tied=await pixelSubmit(2,campaignLog);assert.equal(tied.best.rank,1);assert.equal(improved.best.rank,1);
  const slow=await pixelSubmit(1,[[120,0,0],...campaignLog]);assert.equal(slow.fresh,false);
  assert.equal(slow.best.duration,improved.duration);
+ await db.query('INSERT INTO jiajing.game_runs(id,user_id,game,version,seed,created,settled,score,duration,deaths,revived) VALUES(?,?,?,?,?,?,?,?,?,?,?)','legacy-fixture',1,'pixel','pixel-40-v1',1,1,2,-7,500000,7,0);
+ await db.query('INSERT INTO jiajing.game_records(user_id,game,version,first_id,best_id) VALUES(?,?,?,?,?)',1,'pixel','pixel-40-v1','legacy-fixture','legacy-fixture');
+ const legacy=await ranks.board('pixel','best',1,'pixel-40-v1');assert.equal(legacy.mine.deaths,7);
+ assert.equal((await ranks.board('pixel','best',1)).mine.deaths,0);
+ assert.equal((await ranks.board('pixel','first',1)).mine.deaths,1);
 });

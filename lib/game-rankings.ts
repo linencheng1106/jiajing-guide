@@ -5,7 +5,7 @@ import {makeRun,step,developerRevive} from '../public/assets/jiajia-doodle-world
 import {shoot} from '../public/assets/jiajia-doodle-combat.js';
 import {createRun,simulate,startScene} from '../public/assets/jiajia-pixel-world.js';
 
-export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-40-v1'};
+export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-40-remaster-v2'};
 export function replayGame(game:string,seed:number,log:any[]){
  if(!Object.hasOwn(gameRules,game))fail(400,'未知游戏。');
  if(!Array.isArray(log)||!log.length||log.length>18000)fail(400,'操作记录长度无效。');
@@ -42,8 +42,8 @@ export async function createGameRankings(db:Database|null){
   await db.query(`CREATE TABLE IF NOT EXISTS jiajing.game_records(user_id INTEGER NOT NULL REFERENCES jiajing.users(id),game TEXT NOT NULL,version TEXT NOT NULL,first_id TEXT NOT NULL,best_id TEXT NOT NULL,PRIMARY KEY(user_id,game,version))`);
  }
  const check=(game:string)=>{if(!Object.hasOwn(gameRules,game))fail(400,'未知游戏。');return gameRules[game as keyof typeof gameRules]};
- async function board(game:string,kind:string,userId?:number){
-  const version=check(game);if(!['first','best'].includes(kind))fail(400,'未知榜单。');
+ async function board(game:string,kind:string,userId?:number,requestedVersion?:string){
+  const current=check(game),version=requestedVersion||current;if(version!==current&&!(game==='pixel'&&version==='pixel-40-v1'))fail(400,'未知规则版本。');if(!['first','best'].includes(kind))fail(400,'未知榜单。');
   if(!db)return {available:false,rows:[],mine:null,version};
   const field=kind==='first'?'first_id':'best_id';
   const cte=`WITH ranked AS (SELECT u.id AS player,u.nickname,r.score,r.duration,r.deaths,r.revived,RANK() OVER(ORDER BY r.score DESC,r.duration ASC) AS rank FROM jiajing.game_records g JOIN jiajing.game_runs r ON r.id=g.${field} JOIN jiajing.users u ON u.id=g.user_id WHERE g.game=? AND g.version=?)`;

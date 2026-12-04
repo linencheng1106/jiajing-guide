@@ -1,3 +1,5 @@
+import {cameraFor,detailTile,drawCampus,drawCharacter,drawProp} from './jiajia-pixel-detail.js';
+import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js';
 import {deviceView,worldFrame} from './jiajia-pixel-world.js';
 
@@ -22,14 +24,10 @@ const tilePalette={
 
 function painter(ctx){
  return (color,x,y,w,h)=>{
-  ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);
+  const m=ctx.getTransform(),px=Math.round(x*m.a+m.e),py=Math.round(y*m.d+m.f);ctx.fillStyle=color;ctx.fillRect((px-m.e)/m.a,(py-m.f)/m.d,(Math.round((x+w)*m.a+m.e)-px)/m.a,(Math.round((y+h)*m.d+m.f)-py)/m.d);
  };
 }
-function backdrop(rect,theme,view){
- const [sky,lower]=palettes[theme];
- rect(sky,view.x,view.y,worldFrame.width,worldFrame.height);
- rect(lower,view.x,148,worldFrame.width,Math.max(0,view.y+worldFrame.height-148));
-}
+function backdrop(rect,theme,view,scene){drawCampus(rect,scene,view)}
 function contiguousTerrain(boxes){
  const merged=[];
  for(const box of [...boxes].sort((a,b)=>a.y-b.y||a.x-b.x)){
@@ -40,26 +38,7 @@ function contiguousTerrain(boxes){
  }
  return merged;
 }
-function tiles(rect,box,crack=0){
- const {x,y,w,h,kind}=box;
- const [top,dark,fill,light]=tilePalette[kind];
- rect(dark,x,y,w,h);rect(fill,x,y+3,w,Math.max(0,h-3));rect(top,x,y,w,3);
- for(let i=0;i<w;i+=16){
-  if(w-i>3)rect(light,x+i+2,y+1,Math.min(8,w-i-3),1);
-  if(i>0)rect(dark,x+i,y+4,1,Math.max(0,h-4));
-  if(h>=14)rect(dark,x+i,y+11,Math.min(15,w-i),1);
- }
- if(kind==='brick'){
-  const middle=x+Math.round(w/2);
-  rect(light,middle-4,y+4,8,1);rect(light,middle-2,y+5,4,3);
- }
- if(crack>0){
-  for(let i=0;i<w-6;i+=9){
-   rect(dark,x+i+4,y+1,1,4);rect(dark,x+i+5,y+4,3,1);
-   if(crack>.5)rect(dark,x+i+8,y+5,1,4);
-  }
- }
-}
+function tiles(rect,box,crack=0){detailTile(rect,box,crack)}
 function portal(rect,box){
  const {x,y,w,h}=box;
  const shadow='#263d46';
@@ -118,44 +97,16 @@ function drawDevice(ctx,rect,device){
  }else if(type==='static')spikes(rect,box);
 }
 const hair='#29263c',hairLight='#4f4969',face='#f3c29d',cream='#f2e4bf',green='#4c8069',gold='#efbd67',rose='#d48683';
-function jiajia(rect,p,pose,time){
- const frame=Math.floor(time*12)%2,flip=p.facing<0;
- const x=Math.round(p.x+p.w/2)-12,y=Math.round(p.y+p.h)-24;
- const ink=(color,px,py,w,h)=>rect(color,x+(flip?24-px-w:px),y+py,w,h);
- const stride=pose==='run'&&frame===0;
- ink(hair,6,2,10,5);ink(hairLight,9,1,6,4);ink(green,7,5,9,2);
- ink(hair,4,6,15,11);ink(hairLight,5,6,11,3);ink(hairLight,7,9,4,3);
- ink(gold,2,7,8,2);ink(gold,2,6,3,4);ink(rose,3,9,2,4);
- ink(face,9,10,10,6);ink(face,11,15,6,2);ink(hair,9,9,5,2);ink(hair,14,8,4,2);
- if(pose==='hurt'){ink('#9d4657',13,12,2,1);ink('#9d4657',17,12,2,1);ink('#813c54',15,15,2,1)}
- else if(pose==='win'||(pose==='idle'&&time%3.5>3.39)){
-  ink('#4c3032',13,12,2,1);ink('#4c3032',17,12,2,1);ink(rose,15,15,2,1);
- }else{
-  ink('#4c3032',13,11,2,3);ink('#4c3032',17,11,1,3);ink(rose,10,14,2,1);ink(rose,15,15,2,pose==='fall'?2:1);
- }
- ink(hair,6,17,12,6);ink(green,8,16,8,6);ink(cream,7,17,4,4);ink(cream,13,17,4,3);
- ink(cream,8,22,3,1);ink(cream,14,22,3,1);ink(hair,7-(stride?1:0),23,4,1);ink(hair,14+(stride?1:0),23,4,1);
- const raised=pose==='jump'||pose==='win';
- const scrollY=raised?13:pose==='fall'?16:17;
- ink(rose,11,19,2,3);ink('#795448',17,scrollY,5,5);ink(gold,18,scrollY+1,3,4);
- ink(face,16,scrollY+2,2,2);
-}
+function jiajia(ctx,rect,p,pose,time){drawCharacter(rect,p,pose,time,ctx)}
 export function drawWorld(ctx,scene,run,reduced){
  const rect=painter(ctx),time=run?.sceneTime||0;
  const p=run?.player;
- const right=scene.right?scene.right-worldFrame.width:worldFrame.x;
- const playerX=p?.x||0;
- let cameraX=playerX-worldFrame.width/2+6;
- if(scene.lookAcross&&!run?.flags.has('entered')){
-  const {from,to}=scene.lookAcross;
-  cameraX=worldFrame.x+(right-worldFrame.x)*(playerX-from)/(to-from);
- }
- const x=Math.round(Math.max(worldFrame.x,Math.min(right,cameraX)));
- const y=Math.round(Math.max(worldFrame.y,Math.min((scene.bottom||180)-worldFrame.height,(p?.y||0)-122)));
+ const view=cameraFor(scene,run),{x,y}=view;
  ctx.save();
+ ctx.scale(ctx.canvas.width/view.width,ctx.canvas.height/view.height);
  ctx.translate(-x,-y);
  ctx.imageSmoothingEnabled=false;
- backdrop(rect,scene.theme,{x,y});
+ backdrop(rect,scene.theme,view,scene);
  const traps=run?.traps||scene.traps;
  const falseFloors=traps.filter(trap=>trap.type==='vanish'&&trap.remaining==null).map(trap=>trap.box);
  for(const box of contiguousTerrain([...scene.platforms,...falseFloors]))tiles(rect,box);
@@ -186,7 +137,7 @@ export function drawWorld(ctx,scene,run,reduced){
    if(started&&trap.remaining>0){
     rect('#e69683',x,trap.end+h-2,w,2);
    }
-   rect('#324654',x+2,y,w-4,h);rect('#b57670',x,y+3,w,h-5);rect('#f2c488',x+2,y+4,w-4,2);
+   drawProp(rect,{type:'weight',x,y,w,h},time);
    if(trap.feint&&trap.fallStep===1&&trap.remaining===null)rect('#d9847f',x+2,y,w-4,2);
   }else if(trap.type==='spike'&&started){
    const {x,y,w,h}=trap.box;
@@ -200,11 +151,12 @@ export function drawWorld(ctx,scene,run,reduced){
  if(scene.falseDoor&&traps.some(t=>t.id===(scene.falseDoorTrap||'false-door')&&t.remaining==null))portal(rect,scene.falseDoor);
  if(scene.decoy)portal(rect,scene.decoy);
  portal(rect,scene.exit);
- if(scene.puzzle&&run){for(const box of puzzleSolids(run,scene))tiles(rect,box);drawPuzzle(ctx,run,scene)}
+ if(scene.remastered&&run){for(const box of actionSolids(run,scene))tiles(rect,box,box.crack||0);for(const object of actionVisuals(run,scene)){if(object.type==='ghost'){ctx.save();ctx.globalAlpha=.38;drawCharacter(rect,{...object,facing:1},'idle',0,ctx);ctx.restore()}else drawProp(rect,object,reduced?0:time)}}
+ else if(scene.puzzle&&run){for(const box of puzzleSolids(run,scene))tiles(rect,box)}
  if(run){
   const p=run.player;
   const pose=run.phase==='dead'?'hurt':run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):run.direction?'run':'idle';
-  if(p.y<y+worldFrame.height-7)jiajia(rect,p,pose,reduced?0:time);
- }else jiajia(rect,{x:scene.start[0],y:143,w:12,h:17,facing:1},'idle',0);
+  if(p.y<y+worldFrame.height-7)jiajia(ctx,rect,p,pose,reduced?0:time);
+ }else jiajia(ctx,rect,{x:scene.start[0],y:143,w:12,h:17,facing:1},'idle',0);
  ctx.restore();
 }

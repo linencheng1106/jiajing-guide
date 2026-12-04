@@ -154,3 +154,7 @@ node tests/browser-check.mjs
 ## 珈珈双游：排行榜与四十关
 
 详见 [操作、计分、四十关解法与测试说明](docs/games-40-release.md)。正式排行榜需要当前站点账号和数据库，自动建立 `game_runs` 与 `game_records` 两张表。云端支持手机倾斜及一次赠送复活；像素冒险现在共四十关，旧存档保留为练习进度。
+
+## 像素世界重制版
+
+当前版本为 `pixel-remaster-2026-12-04`。重绘珈珈八状态造型与四章场景，重做二十五个动作关卡。参阅 [四十关布局与解法](docs/remaster/level-cards.md)、[画面与验收记录](docs/remaster/art-and-qa.md)、[关卡参考](docs/remaster/references.md)。新版排行榜规则与旧版历史成绩分别保存。

@@ -1,3 +1,4 @@
+import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js';
 import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js';
 
@@ -79,10 +80,11 @@ export const legacyScenes=[...scenesAtOriginalSize.map(scene=>({
 
 const order=[1,2,'imprint',3,'book',4,6,'wind',5,15,7,8,'shadow',10,'bucket',12,'parcel',9,'bells',14,'clip',11,'magnet',13,'erase','echo','plane','mirror','phase','library','ticket','laststep','footprints','lights','blank','noise','bus','delay','flow','rewrite'];
 legacyScenes.forEach((s,i)=>s.id='old-'+(i+1));
-export const scenes=order.map(id=>typeof id==='number'?legacyScenes[id-1]:puzzleScenes.find(s=>s.puzzle===id));
+export const scenes=order.map(id=>typeof id==='number'?legacyScenes[id-1]:puzzleScenes.find(s=>s.puzzle===id)).map(s=>remasterScenes.find(r=>r.id===s.id)||s).map((s,i)=>({...s,number:i+1}));
 export const legacyIndex=old=>scenes.findIndex(s=>s.id==='old-'+old);
 export const notes={
  ...Object.fromEntries(puzzleScenes.map(s=>[s.id,[s.intro,puzzleSolutions[s.puzzle]]])),
+ ...Object.fromEntries(remasterScenes.flatMap(s=>(s.devices||[]).map(d=>[d.id,['碰到地刺了，下一次提前起跳。',puzzleSolutions[s.puzzle]]]))),
  ...extraNotes,
  brick:['这砖刚刚还没来上班吧？','走到悬崖边的高石头右边，在边缘前原地顶砖。回到高石头上，再跳上显形的砖。'],
  banner:['欢迎横幅刚才是不是砸下来了？','看到横幅就提前起跳，或触发落物后马上向左退。'],
@@ -120,9 +122,10 @@ export function startScene(run,keepCheckpoint=false){
  run.pressed=new Set();
  run.traps=scene.traps.map(trap=>({...trap,remaining:null,y:trap.box.y,fallStep:0}));
  run.revealed=new Set();
- run.puzzleFailure=false;
+ run.puzzleFailure=false;run.failureCause='';
  run.sceneTime=0;
  resetPuzzle(run);
+ resetAction(run);
  run.direction=0;
  run.deathTime=0;
  run.lastThreat='';
@@ -227,7 +230,7 @@ export function deviceView(device,run){
  }
 }
 function solidsFor(run,scene){
- return [...scene.platforms,...(scene.puzzle?puzzleSolids(run,scene):[]),...scene.hidden.filter(b=>run.revealed.has(b.id)),
+ return [...scene.platforms,...(scene.remastered?actionSolids(run,scene):scene.puzzle?puzzleSolids(run,scene):[]),...scene.hidden.filter(b=>run.revealed.has(b.id)),
   ...run.traps.filter(t=>breaksUnderfoot(t)&&(t.remaining===null||t.remaining>0)).map(t=>t.box),
   ...run.traps.filter(t=>t.feint&&t.fallStep===1&&t.remaining===null).map(t=>({...t.box,y:t.y})),
   ...(scene.devices||[]).map(d=>deviceView(d,run)).filter(d=>d.type==='lift'&&d.visible||d.type==='gate'&&!d.open).map(d=>d.box)];
@@ -284,11 +287,14 @@ export function simulate(run,input,dt=stepTime){
  const lifts=(scene.devices||[]).filter(d=>d.type==='lift'&&active(d,run));
  const lift=lifts.find(d=>p.grounded&&feetOn(p,deviceView(d,run).box));
  const previousHeight=lift?deviceView(lift,run).box.y:0;
+ const oldMoving=scene.remastered?actionSolids(run,scene):[];
+ const riding=oldMoving.find(b=>p.grounded&&feetOn(p,b));
  run.sceneTime+=dt;
+ if(riding){const moved=actionSolids(run,scene).find(b=>b.id===riding.id);if(moved){p.x+=moved.x-riding.x;p.y+=moved.y-riding.y}}
  if(lift)p.y+=deviceView(lift,run).box.y-previousHeight;
  const solids=solidsFor(run,scene);
  const belt=p.grounded&&solids.find(b=>b.belt&&feetOn(p,b))?.belt||0;
- const carry=scene.puzzle==='bucket'&&run.puzzle.stage===2&&!run.flags.has('puzzle-done')?.65:1;
+ const carry=1;
  const dx=(input.direction*86*carry+belt)*dt;
  run.direction=input.direction;
  if(dx)p.facing=Math.sign(dx);
@@ -312,6 +318,7 @@ export function simulate(run,input,dt=stepTime){
   const hit=ceilings.filter(b=>!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.01&&p.y<=b.y+b.h)
    .sort((a,b)=>b.y+b.h-a.y-a.h)[0];
   if(hit){
+   if(hit.id==='flow-ceiling'){run.action.mode=1;run.message='顶头砖把桥收走了。下一次沿台阶走下去。';}
    if(scene.hidden.some(brick=>brick.id===hit.id)&&!run.revealed.has(hit.id)){
     run.revealed.add(hit.id);run.lastThreat=hit.id;find(run,hit.id);
    }
@@ -342,7 +349,8 @@ export function simulate(run,input,dt=stepTime){
   if(threat&&breaksUnderfoot(threat)&&!feetOn(p,threat.box)&&p.y+p.h<=160&&p.x>=threat.box.x+threat.box.w)run.lastThreat='';
   if(run.lastThreat==='brick'&&p.x>=scene.platforms[1].x)run.lastThreat='';
  }
- if(scene.puzzle){puzzleTick(run,scene,dt,input);if(run.puzzleFailure){die(run,scene.id);return}}
+ if(scene.remastered){const before=actionSolids(run,scene),ride=before.find(b=>p.grounded&&feetOn(p,b));actionTick(run,scene,dt,input);if(ride){const after=actionSolids(run,scene).find(b=>b.id===ride.id);if(after){p.x+=after.x-ride.x;p.y+=after.y-ride.y}}if(run.puzzleFailure){const cause=run.failureCause;die(run,scene.id);if(cause)run.message=cause;return}}
+ else if(scene.puzzle){puzzleTick(run,scene,dt,input);if(run.puzzleFailure){die(run,scene.id);return}}
  applyDevices(run,scene,p);
  if(run.phase==='dead')return;
  const bottom=scene.upperVoid&&!run.flags.has('entered')?scene.upperVoid:scene.bottom||180;

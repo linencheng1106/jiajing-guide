@@ -101,7 +101,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    const url=new URL(request.url),path=url.pathname;
    const cookie=request.headers.get('cookie')||'';
    if(request.method==='GET'){
-    if(path==='/api/games/rankings')return json(await rankings.board(url.searchParams.get('game')||'doodle',url.searchParams.get('kind')||'best',(await session(cookie))?.id));
+    if(path==='/api/games/rankings')return json(await rankings.board(url.searchParams.get('game')||'doodle',url.searchParams.get('kind')||'best',(await session(cookie))?.id,url.searchParams.get('version')||undefined));
     if(path==='/api/health')return json(status,status.ok?200:503);
     if(path==='/api/bootstrap')return json({name,subtitle,user:await session(cookie),authMode,modelReady,entries:await entries(),checklist});
     if(path==='/api/search'){

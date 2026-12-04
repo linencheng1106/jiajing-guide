@@ -44,3 +44,7 @@
  .pixel-dialog .pixel-actions { gap: 4px; }
  .pixel-dialog :is(button,a) { padding-inline: 6px; font-size: .79rem; }
 }
+.pixel-world-label{position:absolute;transform:translate(-50%,-100%);max-width:min(280px,80%);padding:7px 10px;border:1px solid #b5d0b3;border-radius:7px;background:#fff9e8;color:#23463c;font:600 15px/1.4 system-ui;pointer-events:none;box-shadow:0 2px 8px #102c3422}.pixel-world-label[hidden]{display:none}.pixel-speech{font:15px/1.5 system-ui;min-height:1.5em}.pixel-stage{overflow:hidden}.pixel-stage canvas{image-rendering:auto}
+.pixel-stage canvas{image-rendering:pixelated}
+.pixel-hud{flex-wrap:wrap}.pixel-hud>div{flex:1 1 220px;min-width:0}.pixel-hud strong{overflow-wrap:anywhere}.pixel-pad [hidden]{display:none}
+@media(max-width:520px){.pixel-hud>div{flex-basis:100%}.pixel-hud>button{flex:1}.pixel-hud strong{font-size:.91rem;line-height:1.35}}

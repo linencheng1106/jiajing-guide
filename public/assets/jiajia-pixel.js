@@ -1,3 +1,6 @@
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js';
+import {artSize,cameraFor} from './jiajia-pixel-detail.js';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js';
 import {createChallenge,mountRankings} from './jiajia-rankings.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js';
 import {createRun,legacyIndex,notes,scenes,simulate,startScene,stepTime,worldFrame} from './jiajia-pixel-world.js';
@@ -11,8 +14,8 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
   <button type="button" data-pixel-action="pause" disabled>暂停</button>
  </div>
  <div class="pixel-stage" tabindex="0" role="region" aria-label="游戏区" aria-describedby="pixel-controls-help">
-  <canvas width="${worldFrame.width}" height="${worldFrame.height}" aria-hidden="true">珈珈的像素异世界</canvas>
-  <div class="pixel-overlay" hidden></div>
+  <canvas width="${artSize.width}" height="${artSize.height}" aria-hidden="true">珈珈的像素异世界</canvas>
+  <div class="pixel-world-label" hidden></div><div class="pixel-overlay" hidden></div>
  </div>
  <p class="pixel-speech" role="status" aria-live="polite" aria-atomic="true"></p>
  <div class="pixel-controls"><div class="pixel-pad" aria-label="游戏方向和跳跃">
@@ -24,12 +27,13 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
   <label><input type="checkbox" data-pixel-option="sound"> 音效</label>
   <label><input type="checkbox" data-pixel-option="motion"> 减少动画</label>
  </div></div>
- <p class="pixel-help" id="pixel-controls-help">方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。</p>
+ <span class="pixel-character-status" role="status">珈珈正在换上冒险装…</span><p class="pixel-help" id="pixel-controls-help">方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。</p>
 </section>`;
 
 root.querySelector('#pixel-loading').outerHTML=canvasPanel;
 const challenge=createChallenge('pixel');root.querySelector('.pixel-settings').append(challenge.status);mountRankings(root.querySelector('.pixel-hud'),'pixel');challenge.retryPending();
 const canvas=root.querySelector('canvas');
+const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=artSize.width*dpr;canvas.height=artSize.height*dpr;
 const ctx=canvas.getContext('2d',{alpha:false});
 const stage=root.querySelector('.pixel-stage');
 const overlay=root.querySelector('.pixel-overlay');
@@ -42,11 +46,12 @@ let run=null, mode='intro', sound=false, audio=null, previous=null, accumulator=
 const playingTones=new Set();
 function stopSounds(){for(const o of playingTones){try{o.stop()}catch{}}playingTones.clear()}
 let savedPrize=false, pendingJump=false,pendingInteract=false;
-const progressKey='jiajia.pixel.campaign-40';
+const progressKey='jiajia.pixel.campaign-40-r2';
 let savedRun=readProgress();
 function readProgress(){
  try{
   let saved=JSON.parse(localStorage.getItem(progressKey)||'null');
+  if(!saved){const prior=JSON.parse(localStorage.getItem('jiajia.pixel.campaign-40')||'null');if(prior&&!prior.finished&&Number.isInteger(prior.index)&&prior.index>=0&&prior.index<40)saved=prior;}
   if(!saved){const old=JSON.parse(localStorage.getItem('jiajia.pixel.campaign-15')||'null');if(old&&!old.finished&&Number.isInteger(old.index)&&old.index>=0&&old.index<15)saved={...old,index:legacyIndex(old.index+1)}}
   if(!saved||saved.finished||!Number.isInteger(saved.index)||saved.index<1||saved.index>=scenes.length)return null;
   if(!Number.isFinite(saved.elapsed)||saved.elapsed<0||!Number.isInteger(saved.deaths)||saved.deaths<0)return null;
@@ -133,8 +138,12 @@ function paint(){
  if(sceneLabel.textContent!==sceneName)sceneLabel.textContent=sceneName;
  const deaths='倒下 '+(run?.deaths||0)+' 次';
  if(deathsLabel.textContent!==deaths)deathsLabel.textContent=deaths;
- const prompt=run&&scene.puzzle?puzzlePrompt(run,scene):'';
- const speech=(run?.message||'')+(prompt?' · E / 互动：'+prompt:'');
+ const prompt=run?(scene.remastered?actionPrompt(run,scene):scene.puzzle?puzzlePrompt(run,scene):''):'';
+ const label=root.querySelector('.pixel-world-label');const caption=run&&scene.remastered?actionCaption(run,scene):'';label.hidden=!(prompt||caption)||mode!=='play';label.textContent=prompt?'E / 互动 · '+prompt:caption;
+ root.querySelector('[data-pixel-key="interact"]').hidden=!prompt;
+ if((prompt||caption)&&run){const view=cameraFor(scene,run),width=stage.clientWidth,height=stage.clientHeight,half=label.offsetWidth/2,top=label.offsetHeight;label.style.left=Math.max(half+8,Math.min(width-half-8,(run.player.x-view.x+6)/view.width*width))+'px';label.style.top=Math.max(top+8,Math.min(height-8,(run.player.y-view.y-12)/view.height*height))+'px';}
+ const speech=run?.message||'';
+ root.querySelector('[data-pixel-key="interact"]').setAttribute('aria-label',prompt?'互动：'+prompt:'互动');
  if(message.textContent!==speech)message.textContent=speech;
  drawWorld(ctx,scene,run,motion.checked);
 }
@@ -246,7 +255,7 @@ const pauseWhenAway=()=>{
  if(mode==='play')setOverlay('pause',false);
 };
 root.addEventListener('jiajia:game-pause',pauseWhenAway);
-window.addEventListener('blur',pauseWhenAway);
+window.addEventListener('blur',pauseWhenAway);window.addEventListener('resize',pauseWhenAway);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseWhenAway()});
 root.addEventListener('focusout',event=>{
  if(event.relatedTarget&&!root.contains(event.relatedTarget))pauseWhenAway();
@@ -255,3 +264,5 @@ root.addEventListener('focusout',event=>{
 setOverlay('intro',false);
 paint();
 requestAnimationFrame(frame);
+
+characterReady.then(()=>{root.querySelector('.pixel-character-status').textContent=characterLoaded()?'':'角色图片暂未载入，请刷新重试。'});
