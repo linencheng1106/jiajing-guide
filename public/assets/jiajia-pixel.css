@@ -52,3 +52,7 @@
 .pixel-object-ui{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.pixel-object-ui button{pointer-events:auto;padding:12px}.troll-status{position:absolute;top:0;left:15px;color:#193c48;background:#fff8df;padding:4px 8px;font:15px system-ui}.troll-status:empty{display:none}.lec-name{border:2px solid #bd9760!important;min-width:44px;min-height:44px}.pixel-stage canvas{touch-action:none}
 
 .pixel-overlay{z-index:10}.pixel-object-ui{z-index:2}.pixel-controls{flex-wrap:wrap}.pixel-settings{flex-wrap:wrap}
+
+.pixel-sign-caption{position:absolute;transform:translate(-50%,-50%);max-width:min(260px,85%);min-height:44px!important;font:600 13px/1.4 system-ui!important;background:#fff0cc!important;color:#26483e!important;border:1px solid #9b8157!important;pointer-events:auto;touch-action:none;cursor:grab}.pixel-object-ui [hidden]{display:none!important}
+
+.pixel-sign-caption{box-sizing:border-box}

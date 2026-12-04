@@ -375,6 +375,7 @@ export function simulate(run,input,dt=stepTime){
 
 export function retryRun(r,clear=false){
  const s=scenes[r.index];if(r.phase==='won')return;
+ if(s.troll===37&&r.troll?.achievement)r.checkpoint=null;
  if(s.troll===13&&r.phase==='playing'&&!clear){r.troll.corpses.push({x:r.player.x,y:r.player.y+Math.max(0,r.player.h-7),w:23,h:7});r.troll.corpses=r.troll.corpses.slice(-18)}
  if(clear&&r.troll)r.troll.corpses=[];if(r.phase==='playing')r.deaths++;startScene(r,true);
 }

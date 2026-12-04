@@ -1,0 +1,29 @@
+{
+  "results": [
+    {
+      "n": 12,
+      "left": false,
+      "inside": true,
+      "font": "13px"
+    },
+    {
+      "n": 12,
+      "left": true,
+      "inside": true,
+      "font": "13px"
+    },
+    {
+      "n": 29,
+      "left": false,
+      "inside": true,
+      "font": "13px"
+    },
+    {
+      "n": 50,
+      "left": false,
+      "inside": true,
+      "font": "13px"
+    }
+  ],
+  "errors": []
+}

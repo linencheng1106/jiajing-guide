@@ -1,10 +1,11 @@
+const skyGradientCache=new Map();
 import {drawSprite} from './jiajia-pixel-character.js';
 export const artSize={width:960,height:540};
 export function cameraFor(scene,run){
  const p=run?.player||{x:scene.start[0],y:scene.start[1]-17};
  const width=384,height=216;
- let x=Math.max(scene.offscreenLeft||-32,Math.min((scene.right||352)-width,p.x-width*.4));
- let y=Math.min(-36,p.y-15);if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
+ let x=Math.max((scene.offscreenLeft||-32)-8,Math.min((scene.right||352)-width+8,p.x-width*.4));
+ let y=Math.min(-36,p.y-Math.max(15,(p.h||17)*.65));if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
  // Keep the entire original final room and its lower landing area in view.
  if(scene.number===10){y=-36;return {x,y,width:384,height:216}}
  if(scene.number===18&&!run?.flags.has('entered'))y=-36;
@@ -30,12 +31,21 @@ export function detailTile(rect,b,crack=0){
  if(crack){const mid=x+w*.55;rect('#203e39',mid,y+1,.6,3);rect('#203e39',mid-1.7,y+3,2.2,.6);rect('#203e39',mid-1.7,y+3,.6,2.5)}
 }
 export function drawCampus(rect,scene,view,time=0){
- const c=Math.min(4,Math.floor(((scene.number||1)-1)/10)),sky=['#dff3fa','#ffeadc','#182d4c','#e6f7ff','#f2eafa'][c];
- rect(sky,view.x,view.y,view.width,view.height);
- for(let k=0;k<5;k++){const x=((k*109+time*2)%650)-90,y=2+k%3*19;rect(c===2?'#526a8b':'#ffffff',x,y+5,40,8);rect(c===2?'#526a8b':'#ffffff',x+8,y,21,18);}
- rect(c===2?'#d8e5c4':'#ffd988',view.x+view.width-45,-12,12,12);
+ const c=Math.min(4,Math.floor(((scene.number||1)-1)/10));
+ const skies=[['#def1f6','#edf8fa'],['#f9e6d9','#fff0de'],['#1c304a','#273d58'],['#e2f2f7','#f0f9fa'],['#eae4f4','#f5eef8']][c];
+ rect(skies[0],view.x,view.y,view.width,view.height);if(!skyGradientCache.has(c)){const a=parseInt(skies[0].slice(1),16),b=parseInt(skies[1].slice(1),16);skyGradientCache.set(c,Array.from({length:18},(_,i)=>'#'+[16,8,0].map(k=>Math.round(((a>>k)&255)*(1-i/17)+((b>>k)&255)*i/17).toString(16).padStart(2,'0')).join('')))}for(const [i,color]of skyGradientCache.get(c).entries())rect(color,view.x,-36+i*12,view.width,12);
+ const base=Math.floor((view.x*.25-time*.8)/118);
+ for(let k=-1;k<5;k++){const id=base+k,x=id*118+time*.8+view.x*.75,y=2+((id%3+3)%3)*17;const ink=c===2?'#536b87':'#fffdf6';rect(ink,x,y+5,38,7);rect(ink,x+7,y,22,16);rect(ink,x+29,y+7,8,5)}
+ const sun=view.x+view.width-45;rect(c===2?'#e6e8c9':'#f3d69a',sun,-12,12,12);if(c===2){rect(skies[0],sun+5,-13,8,9);for(let k=0;k<9;k++)rect('#b4c3d2',view.x+25+k*43,15+(k*19)%51,.6,.6)}
  for(let x=Math.floor(view.x/4)*4;x<view.x+view.width;x+=4){const y=155+Math.sin(x/90)*7;rect(c===2?'#294a57':'#c7dfcf',x,y,4,30);const z=163+Math.sin(x/53)*5;rect(c===2?'#355765':'#aecaaf',x,z,4,25)}
- const x=40-Math.floor(view.x*.08);rect('#9caa9b',x,135,1,18);rect('#f5d99b',x-3,132,7,4);rect('#c4b698',x+34,149,20,2);rect('#ad9b82',x+36,151,1,5);rect('#ad9b82',x+50,151,1,5);
+ // Decorations are tied to wide ground surfaces, never suspended over a gap.
+ for(const [i,p] of scene.platforms.filter(p=>p.h>=30&&p.w>=70&&p.y===160).entries()){
+  const x=p.x+22;const wood=c===2?'#617577':'#a9b9a7',leaf=c===2?'#3c6663':'#b4cba7';
+  if((i+scene.number)%3===0){rect(wood,x,142,1.3,17);rect(leaf,x-6,132,13,12);rect(leaf,x-4,128,9,7)}
+  else if((i+scene.number)%3===1){rect(wood,x,148,18,1.5);rect(wood,x+2,150,1,9);rect(wood,x+15,150,1,9);rect(wood,x,144,18,1)}
+  else{rect(wood,x,136,1,23);rect(c===2?'#b9bd94':'#ddd0a7',x-2,133,5,3);rect(leaf,x+23,155,8,3);rect(wood,x+24,158,6,2)}
+ }
+ if(scene.number===18){rect('#a4b4ad',view.x,184,view.width,Math.max(0,view.y+view.height-184));for(let y=192;y<view.y+view.height;y+=18)rect('#96a8a0',view.x,y,view.width,.4);for(let x=Math.floor(view.x/72)*72;x<view.x+view.width;x+=72){rect('#c2cdc2',x+12,204,1,38);rect('#8b9e96',x+13,204,12,1);rect('#dce0ba',x+13,240,5,2)}}
 }
 export function drawCharacter(rect,p,pose,time,ctx){if(ctx)drawSprite(ctx,p,pose,time)}
 export function drawProp(rect,o,time=0){

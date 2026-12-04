@@ -1,0 +1,6 @@
+{
+  "renderSamples": 240,
+  "medianMs": 0.9000000059604645,
+  "p95Ms": 1.800000011920929,
+  "context": "960x540 offscreen desktop Chromium; rendering only, not physical phone FPS"
+}

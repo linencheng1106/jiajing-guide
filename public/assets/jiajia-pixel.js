@@ -77,7 +77,7 @@ const keys=new Map([
 motion.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function clearInput(){
- held.clear();
+ held.clear();eventQueue.length=0;
  pendingJump=false;pendingInteract=false;
  for(const button of controls)button.classList.remove('is-held');
 }
@@ -198,6 +198,7 @@ async function start(saved=null,official=false){
  accumulator=0;setOverlay('play');paint();
 }
 function retry(){
+ clearInput();
  stopSounds();
  challenge.record(0,8);retryRun(run);accumulator=0;setOverlay('play');paint();
 }
@@ -210,7 +211,7 @@ root.addEventListener('click',event=>{
  else if(action==='retry'&&run)retry();
  else if(action==='hint'&&run)setOverlay('hint');
  else if(action==='lec'&&run){queueEvent({type:'lec'});setOverlay('play')}
- else if(action==='clear'&&run){queueEvent({type:'clear'});retry();}
+ else if(action==='clear'&&run){challenge.record(0,256,{x:0,y:0});simulate(run,{direction:0,jump:false,event:{type:'clear'}});retry();}
  else if(action==='pause'&&run)setOverlay(mode==='play'?'pause':'play');
  else if(action==='resume'&&run)setOverlay('play');
  else if(action==='notes'&&run)setOverlay('notes');
@@ -281,10 +282,15 @@ const objects=document.createElement('div');objects.className='pixel-object-ui';
 let uiScene=-1,achievementSent=false;
 function paintObjects(scene){
  if(!run||mode!=='play'){objects.replaceChildren();uiScene=-1;return}
- if(uiScene!==run.index){objects.replaceChildren();uiScene=run.index;if(scene.troll===28){for(const name of ['吴彦祖','彭于晏','玩家自己','陈冠希']){const b=document.createElement('button');b.textContent=name;b.onclick=()=>queueEvent({type:'answer'});objects.append(b)}}}
+ if(uiScene!==run.index){objects.replaceChildren();uiScene=run.index;if(scene.troll===28){for(const name of ['吴彦祖','彭于晏','玩家自己','陈冠希']){const b=document.createElement('button');b.textContent=name;b.dataset.quiz='1';b.onclick=()=>queueEvent({type:'answer'});objects.append(b)}}}
+ for(const b of objects.querySelectorAll('[data-quiz]'))b.hidden=run.player.x<scene.exit.x-160||run.troll.open;
+ const drag=run.troll?.drag;let caption=objects.querySelector('.pixel-sign-caption');
+ if(drag){if(!caption){caption=document.createElement('button');caption.className='pixel-sign-caption';caption.setAttribute('aria-label','拖动场景牌子');objects.append(caption);let down=null;caption.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();e.stopPropagation();const d=run.troll.drag;down={x:e.clientX,y:e.clientY,wx:d.x+d.w/2,wy:d.y};queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2});caption.setPointerCapture(e.pointerId)});caption.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)queueEvent({type:'place',...worldPoint(e)});down=null});caption.addEventListener('pointercancel',()=>{if(down)queueEvent({type:'place',x:down.wx,y:down.wy});down=null});caption.addEventListener('click',e=>{if(e.detail===0){const d=run.troll.drag;queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2})}});}
+ const v=cameraFor(scene,run),x=(drag.x+drag.w/2-v.x)/v.width*stage.clientWidth,y=(drag.y+drag.h/2-v.y)/v.height*stage.clientHeight;if(caption._stageWidth!==stage.clientWidth||caption.textContent!==drag.text){caption.style.width=Math.min(stage.clientWidth-12,Math.max(96,Math.min(260,drag.text.length*13+16)))+'px';caption.textContent=drag.text;caption.setAttribute('aria-label',drag.text+'，可拖动或点选后放置');caption._stageWidth=stage.clientWidth;caption._half=caption.offsetWidth/2;caption._height=caption.offsetHeight/2;}const half=caption._half,h=caption._height;caption.style.left=Math.max(half+4,Math.min(stage.clientWidth-half-4,x))+'px';caption.style.top=Math.max(h+4,Math.min(stage.clientHeight-h-4,y))+'px';
+ }else caption?.remove();
  let status=objects.querySelector('.troll-status');if(!status){status=document.createElement('p');status.className='troll-status';objects.append(status)}
  if(run.troll?.achievement&&!achievementSent){achievementSent=document.dispatchEvent(new Event('jiajia:actually-jumped',{cancelable:true}));}
- status.textContent=scene.troll===50&&run.troll.at.finale!==undefined&&run.sceneTime-run.troll.at.finale<2?'通关！？先等等……':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
+ status.textContent=scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===50&&run.troll.at.finale!==undefined&&run.sceneTime-run.troll.at.finale<2?'通关！？先等等……':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
  for(const b of root.querySelectorAll('[data-pixel-key=left],[data-pixel-key=right],[data-pixel-key=jump]'))b.hidden=scene.troll===41;
 }
 function worldPoint(e){const b=canvas.getBoundingClientRect(),s=scenes[run.index],v=cameraFor(s,run);let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(s.flipped){x=1-x;y=1-y}return {x:v.x+x*v.width,y:v.y+y*v.height}}

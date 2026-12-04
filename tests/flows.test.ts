@@ -27,7 +27,7 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
  const companionCss=await fetch(origin+'/companion.css');
  assert.match(companionCss.headers.get('content-type')||'',/text\/css/);
  assert.match(await companionCss.text(),/companion-layout/);
- assert.equal((await (await fetch(origin+'/release.json')).json()).version,'pixel-combinations-2026-12-04');
+ assert.equal((await (await fetch(origin+'/release.json')).json()).version,'pixel-audit-2026-12-04');
  const boot=(await req('bootstrap')).data;
  assert.ok(boot.entries.length>=34);assert.equal(boot.checklist.length,4);assert.equal(boot.authMode,'password');
  const chsi=boot.entries.filter((e:any)=>e.slug==='chsi'||e.slug.startsWith('chsi-'));

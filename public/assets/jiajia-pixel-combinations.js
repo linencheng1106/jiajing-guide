@@ -83,7 +83,7 @@ function longRoute(s,n){
  // Last old floor becomes the resting ledge before a second traversal.
  s.platforms=s.platforms.map(p=>p.x+p.w>=352?{...p,w:Math.min(p.w,352-p.x)}:p);
  const heights=[[139,119,160,139],[145,145,125,145],[130,145,160,137],[144,126,142,122]][n%4];
- const additions=[b(375,heights[0],30),b(427,heights[1],30),f(481,40,heights[2]),b(544,heights[3],30),f(597,finish-565)];
+ const additions=[b(375,heights[0],30),b(427,heights[1],30),f(481,40,heights[2]),b(544,heights[3],30),f(597,finish-549)];
  s.platforms.push(...additions);s.right=finish+48;s.exit.x=s.right-28;
  s.combo.push(trap('collapse',427,heights[1],30,427,.22),trap('roof',500,45,12,475,.16),trap('spike',625,150,12,602,.18));
  if(n%2===0){const plate=s.platforms.find(p=>p.x===544);s.platforms=s.platforms.filter(p=>p!==plate);s.combo.push({kind:'slide',box:plate,dx:n%4===0?-7:7,dy:0,trigger:514,delay:0});}

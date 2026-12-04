@@ -166,3 +166,7 @@ node tests/browser-check.mjs
 ## 五十关连环机关更新
 
 当前规则 `pixel-50-combo-v4`。本次重排短场景、增加滚动长路线，复用顶头砖、塌板、移动板、突刺和落物，保留原特殊点子。见 [当前路线及组合](docs/combinations/levels.md) 与 [验收方式](docs/combinations/README.md)。旧版进度可练习续玩，旧成绩保留历史榜。
+
+## 五十关完整巡检版
+
+当前规则 `pixel-50-audit-v5`。[问题、修复与验证记录](docs/pixel-audit/README.md)包括复活点、史莱姆真实落脚、动态地刺、拖拽碰撞、手机牌子、镜头及背景等修复；旧版成绩继续保留。

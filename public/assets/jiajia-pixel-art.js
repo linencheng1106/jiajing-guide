@@ -1,5 +1,6 @@
 import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js';
 import {cameraFor,detailTile,drawCampus,drawCharacter,drawProp} from './jiajia-pixel-detail.js';
+import {visibleHidden} from './jiajia-pixel-fifty.js';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js';
 import {deviceView,worldFrame} from './jiajia-pixel-world.js';
@@ -149,7 +150,7 @@ export function drawWorld(ctx,scene,run,reduced){
    }
   }
  }
- for(const box of scene.hidden)if(run?.revealed.has(box.id))tiles(rect,box);
+ for(const box of scene.hidden)if(visibleHidden(scene,run,box))tiles(rect,box);
  if(scene.falseDoor&&traps.some(t=>t.id===(scene.falseDoorTrap||'false-door')&&t.remaining==null))portal(rect,scene.falseDoor);
  if(scene.decoy)portal(rect,scene.decoy);
  if(!scene.troll)portal(rect,scene.exit);
