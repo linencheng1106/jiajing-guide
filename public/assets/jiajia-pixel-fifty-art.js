@@ -1,3 +1,4 @@
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js';
 import {trollSolids,trollHazards} from './jiajia-pixel-fifty.js';
 import {drawSprite} from './jiajia-pixel-character.js';
 export function drawTroll(ctx,rect,s,r,tile,portal){
@@ -10,7 +11,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  if(t.drag){rect('#7e6850',t.drag.x,t.drag.y,t.drag.w,t.drag.h);rect('#fff2cc',t.drag.x+1,t.drag.y+1,t.drag.w-2,t.drag.h-2);text(t.drag.text,t.drag)}
  for(const b of t.corpses){ctx.save();ctx.translate(b.x+b.w/2,b.y+b.h);ctx.rotate(-Math.PI/2);drawSprite(ctx,{x:-6,y:-17,w:12,h:17,facing:1},'hurt',0);ctx.restore()}
  if(t.mushroom&&!t.mushroomTaken){const b=t.mushroom;rect('#fff4dd',b.x+4,b.y+5,5,7);rect(s.troll===8?'#e16e74':'#8f91d5',b.x,b.y,b.w,7);rect('#fff6e9',b.x+2,b.y+1,3,2)}
- for(const b of s.hidden)if(b.id==='question'){rect('#e8b960',b.x,b.y,b.w,b.h);text(r.revealed.has(b.id)?'…':'?',b)}
+ for(const b of s.hidden)if(b.id==='question')questionBlock(rect,b,r.revealed.has(b.id),r.sceneTime);
  if(t.head&&r.revealed.has(t.head.id))tile(rect,t.head);
  for(const b of trollHazards(r,s)){
   if(b.type==='slime'||b.type==='king'){rect('#619f89',b.x,b.y+4,b.w,b.h-4);rect('#a4ddae',b.x+2,b.y,b.w-4,b.h-2);rect('#264c51',b.x+b.w*.25,b.y+b.h*.4,2,3);rect('#264c51',b.x+b.w*.65,b.y+b.h*.4,2,3);rect('#e99b9f',b.x+2,b.y+b.h*.65,3,1)}
@@ -28,6 +29,6 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  if(s.troll===43){rect('#fff1c6',135,45,60,14);text('暂停',{x:135,y:45,w:60,h:14})}
  if(t.flagBox){rect('#9b8666',t.flagBox.x,t.flagBox.y,2,20);rect('#d2de93',t.flagBox.x+2,t.flagBox.y,10,6)}
  if(t.fake){portal(rect,t.fake);text('☺',t.fake)}
- if((s.troll!==20||t.open)&&!(s.troll===29&&t.drag.x<t.door.x+t.door.w&&t.drag.x+t.drag.w>t.door.x&&t.drag.y<t.door.y+t.door.h&&t.drag.y+t.drag.h>t.door.y))portal(rect,t.door);
+ if((s.troll!==20||t.open)&&!(s.troll===29&&t.drag.x<t.door.x+t.door.w&&t.drag.x+t.drag.w>t.door.x&&t.drag.y<t.door.y+t.door.h&&t.drag.y+t.drag.h>t.door.y)){if(s.troll===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);else portal(rect,t.door);}
 }
 export function drawDarkness(ctx,s,r,view){if(s.troll!==11||!r||r.sceneTime<4)return;const p=r.player;ctx.save();ctx.fillStyle='#060b13';ctx.fillRect(view.x,view.y,view.width,view.height);drawSprite(ctx,p,r.phase==='dead'?'hurt':p.grounded?'idle':p.vy<0?'jump':'fall',r.sceneTime);ctx.restore()}

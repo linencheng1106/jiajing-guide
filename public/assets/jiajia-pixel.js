@@ -47,13 +47,13 @@ let run=null, mode='intro', sound=false, audio=null, previous=null, accumulator=
 const playingTones=new Set();
 function stopSounds(){for(const o of playingTones){try{o.stop()}catch{}}playingTones.clear()}
 let savedPrize=false, pendingJump=false,pendingInteract=false;
-const progressKey='jiajia.pixel.campaign-50-v3';
+const progressKey='jiajia.pixel.campaign-50-v4';
 function historicalProgress(){try{return ['jiajia.pixel.campaign-40-r2','jiajia.pixel.campaign-40','jiajia.pixel.campaign-15'].map(key=>{const p=JSON.parse(localStorage.getItem(key)||'null');return p&&Number.isInteger(p.index)&&p.index>=0&&p.index<40?'<p>'+ (key.endsWith('15')?'十五关':'四十关')+'旧版：第 '+(p.index+1)+' 关'+(p.finished?' · 已完成':'')+'（历史记录，不计入新版榜）</p>':''}).join('')}catch{return ''}}
 
 let savedRun=readProgress();
 function readProgress(){
  try{
-  let saved=JSON.parse(localStorage.getItem(progressKey)||'null');
+  let saved=JSON.parse(localStorage.getItem(progressKey)||localStorage.getItem('jiajia.pixel.campaign-50-v3')||'null');
   if(!saved||saved.finished||!Number.isInteger(saved.index)||saved.index<1||saved.index>=scenes.length)return null;
   if(!Number.isFinite(saved.elapsed)||saved.elapsed<0||!Number.isInteger(saved.deaths)||saved.deaths<0)return null;
   return saved;

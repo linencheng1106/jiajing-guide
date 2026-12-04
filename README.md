@@ -162,3 +162,7 @@ node tests/browser-check.mjs
 ## 当前像素冒险：五十关操作陷阱版
 
 当前规则 `pixel-50-troll-v3`。参阅 [版本与验收](docs/fifty/README.md)、[五十关剧透手册](docs/fifty/levels.md)、[用户点子逐项清单](docs/fifty/coverage.md)。四十关资料和成绩保留为历史。
+
+## 五十关连环机关更新
+
+当前规则 `pixel-50-combo-v4`。本次重排短场景、增加滚动长路线，复用顶头砖、塌板、移动板、突刺和落物，保留原特殊点子。见 [当前路线及组合](docs/combinations/levels.md) 与 [验收方式](docs/combinations/README.md)。旧版进度可练习续玩，旧成绩保留历史榜。
