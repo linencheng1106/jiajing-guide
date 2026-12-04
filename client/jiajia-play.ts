@@ -54,6 +54,7 @@ const jiajiaStickers=[
  {id:'rover',label:'校园漫游家',symbol:'游',rule:'保存 3 张不同的漫游卡'},
  {id:'memory',label:'卷轴记忆',symbol:'忆',rule:'一次记对 5 个卷轴符号'},
  {id:'stopwatch',label:'分秒不差',symbol:'秒',rule:'在掐秒挑战中，停表成绩精确命中目标'},
+ {id:'pixel40',label:'地图改写者',symbol:'40',rule:'走完四十关，替珈珈改写校园地图'},
  {id:'pixel',label:'像素珈珈',symbol:'珈',rule:'从像素异世界的真正出口回来'},
  {id:'doodle-cloud',label:'云端珈珈',symbol:'☁',rule:'云端涂鸦首次达到 400 米'},
  {id:'doodle-sky',label:'卷轴冲上天',symbol:'↟',rule:'云端涂鸦首次达到 1200 米'},
@@ -227,6 +228,8 @@ document.addEventListener('jiajia:pixel-cleared',event=>{
  progress.earned.push('pixel');
  if(!persistJiajiaPlay(progress))event.preventDefault();
 });
+document.addEventListener('jiajia:pixel40-cleared',event=>{const p=jiajiaPlayState();if(!p.earned.includes('pixel40')){p.earned.push('pixel40');if(!persistJiajiaPlay(p))event.preventDefault()}});
+
 document.addEventListener('jiajia:doodle-reward',event=>{
  const requested=(event as CustomEvent<unknown>).detail;
  if(!Array.isArray(requested))return;

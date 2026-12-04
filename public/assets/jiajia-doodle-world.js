@@ -136,6 +136,17 @@ function saveFall(run){
  safePlatform(run,p.x,p.y+p.h+2,110,'cloud');bridge(run);
  run.invincible=1.2;emit(run,'rescue','橡皮擦掉这次失误，接住你啦！');
 }
+export function developerRevive(run){
+ if(run.phase!=='dead'||run.developerRevived)return false;
+ const p=run.player;
+ const candidates=run.platforms.filter(b=>b.kind==='normal'&&platformAlive(b,run.time)&&b.y>run.camera+80&&b.y<run.camera+rules.height-40);
+ candidates.sort((a,b)=>Math.abs(a.y-(run.camera+rules.height*.7))-Math.abs(b.y-(run.camera+rules.height*.7)));
+ const landing=candidates[0]||safePlatform(run,p.x,run.camera+rules.height*.72,110);
+ p.x=platformX(landing,run.time);p.y=landing.y-p.h;p.vx=0;p.vy=-rules.jump;
+ run.flight=null;run.umbrella=false;run.bullets=[];run.events=[];
+ run.invincible=2;run.phase='playing';run.developerRevived=true;
+ return true;
+}
 export function step(run,direction=0,skill=false,dt=rules.step){
  run.events=[];
  if(run.phase!=='playing')return;

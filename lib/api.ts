@@ -1,3 +1,4 @@
+import {createGameRankings} from './game-rankings.ts';
 import {createData,searchEntries,fail,safeText,privateData} from './data.ts';
 import {createAuth} from './auth.ts';
 import {createAssistant} from './assistant.ts';
@@ -26,7 +27,7 @@ function bodyText(value:unknown,min:number,max:number){
 
 const maxBodyBytes=65536;
 
-async function readStreamedBody(request:Request){
+async function readStreamedBody(request:Request,maximum=maxBodyBytes){
  const reader=request.body?.getReader();
  if(!reader)fail(400,'提交格式有误。');
  const decoder=new TextDecoder();let size=0,text='';
@@ -35,7 +36,7 @@ async function readStreamedBody(request:Request){
    const {value,done}=await reader.read();
    if(done)break;
    size+=value.byteLength;
-   if(size>maxBodyBytes){await reader.cancel().catch(()=>{});fail(413,'提交内容过长。')}
+   if(size>maximum){await reader.cancel().catch(()=>{});fail(413,'提交内容过长。')}
    text+=decoder.decode(value,{stream:true});
   }
   text+=decoder.decode();
@@ -43,15 +44,15 @@ async function readStreamedBody(request:Request){
  try{return JSON.parse(text)}catch{fail(400,'提交格式有误。')}
 }
 
-async function readBody(request:Request,makers?:boolean){
- if(Number(request.headers.get('content-length'))>maxBodyBytes)fail(413,'提交内容过长。');
+async function readBody(request:Request,makers?:boolean,maximum=maxBodyBytes){
+ if(Number(request.headers.get('content-length'))>maximum)fail(413,'提交内容过长。');
  let body;
  if(makers){
   // The Makers request adapter exposes json(), but its body is not always a Web ReadableStream.
   try{body=await request.json()}catch{fail(400,'提交格式有误。')}
- }else body=await readStreamedBody(request);
+ }else body=await readStreamedBody(request,maximum);
  if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'提交格式有误。');
- if(makers&&new TextEncoder().encode(JSON.stringify(body)).byteLength>maxBodyBytes)fail(413,'提交内容过长。');
+ if(makers&&new TextEncoder().encode(JSON.stringify(body)).byteLength>maximum)fail(413,'提交内容过长。');
  return body;
 }
 
@@ -90,6 +91,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
  const {entries,communityRows,limit}=store;
  const {auth,session,logout,authMode}=createAuth(env,store,!!options.local);
  const {answer,modelReady}=createAssistant(env,store);
+ const rankings=await createGameRankings(database);
  const name=siteName(env),subtitle=env.SITE_SUBTITLE||'武汉大学港澳台学生事务指南';
  const checklist=checklistData();
  const status={ok:!options.storageError,storage:options.storage,modelReady,authMode,...(options.storageError?{storageError:options.storageError}:{})};
@@ -99,6 +101,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    const url=new URL(request.url),path=url.pathname;
    const cookie=request.headers.get('cookie')||'';
    if(request.method==='GET'){
+    if(path==='/api/games/rankings')return json(await rankings.board(url.searchParams.get('game')||'doodle',url.searchParams.get('kind')||'best',(await session(cookie))?.id));
     if(path==='/api/health')return json(status,status.ok?200:503);
     if(path==='/api/bootstrap')return json({name,subtitle,user:await session(cookie),authMode,modelReady,entries:await entries(),checklist});
     if(path==='/api/search'){
@@ -118,7 +121,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    }
    if(request.method!=='POST')fail(405,'请求方法不支持。');
    if(!acceptsSubmission(request,url,options))fail(403,'请通过本站页面提交。');
-   const b=await readBody(request,options.makers);
+   const b=await readBody(request,options.makers,path==='/api/games/settle'?524288:maxBodyBytes);
    if(path==='/api/ask')return json(await answer(b,ip,request.signal instanceof AbortSignal?request.signal:new AbortController().signal));
    if(path==='/api/logout')return json({ok:true},200,await logout(cookie));
    if(path==='/api/auth/register'||path==='/api/auth/login'){
@@ -134,6 +137,8 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    }
    const user=await session(cookie);
    if(!user)fail(401,'请先登录。');
+   if(path==='/api/games/start'){await limit('game-start:'+user.id,30,3600000);return json(await rankings.begin(user.id,b.game))}
+   if(path==='/api/games/settle'){await limit('game-settle:'+user.id,40,3600000);return json(await rankings.settle(user.id,b.id,b.log))}
    if(path==='/api/admin'){
     if(!user.admin)fail(403,'需要编辑权限。');
     if(b.action==='entry')await editEntry(database,b);

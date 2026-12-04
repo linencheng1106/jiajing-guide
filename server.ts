@@ -43,7 +43,7 @@ const app=http.createServer(async(req,res)=>{
   const legacy=path.startsWith('/guides/')?path.slice(8):'';
   if(Object.hasOwn(aliases,legacy)){res.writeHead(302,{Location:'/guides/'+aliases[legacy]});return res.end()}
   if(path==='/app.js'){res.setHeader('Content-Type','text/javascript;charset=utf-8');return res.end(script)}
-  if(path==='/release.json'||path==='/style.css'||path==='/manuals.css'||path==='/mascot.css'||path==='/assistant.css'||path==='/companion.css'||/^\/assets\/jiajia-pixel(?:-world|-art|-levels)?\.(js|css)$/.test(path)||/^\/assets\/jiajia-doodle(?:-world|-art|-store|-combat)?\.(js|css)$/.test(path)||/^\/assets\/(?:manuals\/)?[a-z0-9_-]+\.(webp|png|jpg|ico)$/i.test(path)||/^\/assets\/ocr\/[a-z0-9_.-]+\.(js|gz|txt)$/i.test(path)){
+  if(path==='/assets/jiajia-rankings.js'||path==='/assets/jiajia-rankings.css'||path==='/release.json'||path==='/style.css'||path==='/manuals.css'||path==='/mascot.css'||path==='/assistant.css'||path==='/companion.css'||/^\/assets\/jiajia-pixel(?:-world|-art|-levels|-puzzles)?\.(js|css)$/.test(path)||/^\/assets\/jiajia-doodle(?:-world|-art|-store|-combat|-input)?\.(js|css)$/.test(path)||/^\/assets\/(?:manuals\/)?[a-z0-9_-]+\.(webp|png|jpg|ico)$/i.test(path)||/^\/assets\/ocr\/[a-z0-9_.-]+\.(js|gz|txt)$/i.test(path)){
    let asset;
    try{asset=readFileSync(new URL('public'+path,root))}catch{return await send(res,json({error:'图片暂不可用。'},404))}
    res.setHeader('Content-Type',types[extname(path)]);

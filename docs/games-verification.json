@@ -1,0 +1,243 @@
+{
+  "date": "2026-12-04",
+  "release": "games40-2026-12-04",
+  "tests": {
+    "total": 53,
+    "passed": 52,
+    "failed": 0,
+    "skipped": 1,
+    "skipReason": "External PostgreSQL fixture not configured"
+  },
+  "campaign": {
+    "mode": "normal-input scripted route, not human first-play",
+    "deaths": 0,
+    "stages": [
+      {
+        "n": 1,
+        "name": "入门 · 跳过小坑",
+        "seconds": 3.77
+      },
+      {
+        "n": 2,
+        "name": "山门口的欢迎仪式",
+        "seconds": 5.82
+      },
+      {
+        "n": 3,
+        "name": "卷轴只记落点",
+        "seconds": 3.72
+      },
+      {
+        "n": 4,
+        "name": "樱坡的落脚点",
+        "seconds": 4.82
+      },
+      {
+        "n": 5,
+        "name": "旧书垫脚",
+        "seconds": 4.9
+      },
+      {
+        "n": 6,
+        "name": "档案室的误导箭头",
+        "seconds": 3.78
+      },
+      {
+        "n": 7,
+        "name": "自习室熄灯前",
+        "seconds": 4.06
+      },
+      {
+        "n": 8,
+        "name": "会漏风的窗",
+        "seconds": 2.61
+      },
+      {
+        "n": 9,
+        "name": "卷轴塔的假出口",
+        "seconds": 3.78
+      },
+      {
+        "n": 10,
+        "name": "卷轴修订完成",
+        "seconds": 6.72
+      },
+      {
+        "n": 11,
+        "name": "会追人的通告",
+        "seconds": 3.56
+      },
+      {
+        "n": 12,
+        "name": "最稳的那块砖",
+        "seconds": 3.56
+      },
+      {
+        "n": 13,
+        "name": "请把影子留在门口",
+        "seconds": 3.72
+      },
+      {
+        "n": 14,
+        "name": "失物招领传送带",
+        "seconds": 3.27
+      },
+      {
+        "n": 15,
+        "name": "雨棚上的水桶",
+        "seconds": 7.55
+      },
+      {
+        "n": 16,
+        "name": "盖章室的三道门",
+        "seconds": 4.29
+      },
+      {
+        "n": 17,
+        "name": "不寄达的快递",
+        "seconds": 8.88
+      },
+      {
+        "n": 18,
+        "name": "请原路返回",
+        "seconds": 9.65
+      },
+      {
+        "n": 19,
+        "name": "别跟着铃声跑",
+        "seconds": 4.75
+      },
+      {
+        "n": 20,
+        "name": "退一步再盖章",
+        "seconds": 6.76
+      },
+      {
+        "n": 21,
+        "name": "夹住这一页",
+        "seconds": 3.72
+      },
+      {
+        "n": 22,
+        "name": "伞架雨阵",
+        "seconds": 4.76
+      },
+      {
+        "n": 23,
+        "name": "磁铁不吸珈珈",
+        "seconds": 3.93
+      },
+      {
+        "n": 24,
+        "name": "钟摆回廊",
+        "seconds": 4.75
+      },
+      {
+        "n": 25,
+        "name": "一次性橡皮",
+        "seconds": 3.71
+      },
+      {
+        "n": 26,
+        "name": "留个脚印",
+        "seconds": 6.73
+      },
+      {
+        "n": 27,
+        "name": "借风的纸飞机",
+        "seconds": 5.82
+      },
+      {
+        "n": 28,
+        "name": "两面都写着前方",
+        "seconds": 3.72
+      },
+      {
+        "n": 29,
+        "name": "停在第几拍",
+        "seconds": 3.76
+      },
+      {
+        "n": 30,
+        "name": "搬不动的图书馆",
+        "seconds": 7.51
+      },
+      {
+        "n": 31,
+        "name": "退票窗口",
+        "seconds": 3.97
+      },
+      {
+        "n": 32,
+        "name": "走廊只记最后一步",
+        "seconds": 4.52
+      },
+      {
+        "n": 33,
+        "name": "雪地脚印会说话",
+        "seconds": 6.21
+      },
+      {
+        "n": 34,
+        "name": "不许开第三盏灯",
+        "seconds": 4.77
+      },
+      {
+        "n": 35,
+        "name": "把空白寄回来",
+        "seconds": 3.78
+      },
+      {
+        "n": 36,
+        "name": "会误判的值班员",
+        "seconds": 6.42
+      },
+      {
+        "n": 37,
+        "name": "校车末班线",
+        "seconds": 6.02
+      },
+      {
+        "n": 38,
+        "name": "你先过，我替你等",
+        "seconds": 3.73
+      },
+      {
+        "n": 39,
+        "name": "改错一本假指南",
+        "seconds": 5.6
+      },
+      {
+        "n": 40,
+        "name": "珈珈重写地图",
+        "seconds": 7.19
+      }
+    ],
+    "chapters": [
+      43.980000000000004,
+      55.989999999999995,
+      48.41,
+      52.209999999999994
+    ],
+    "frames": 24071,
+    "bytes": 4003
+  },
+  "render": {
+    "desktop": [
+      1440,
+      1000
+    ],
+    "mobile": [
+      390,
+      844
+    ],
+    "pageErrors": [],
+    "method": "headless non-interactive rendering"
+  },
+  "notVerified": [
+    "physical iOS Safari tilt and multitouch",
+    "physical Android tilt and multitouch",
+    "external PostgreSQL deployment",
+    "EdgeOne production URL not supplied"
+  ]
+}

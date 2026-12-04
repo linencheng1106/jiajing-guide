@@ -1,3 +1,4 @@
+import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js';
 
 const area=(x,y,w,h)=>({x,y,w,h});
@@ -65,7 +66,7 @@ const scenesAtOriginalSize=[
   intro:'两个出口看起来一模一样。珈珈决定先看看哪边好走。',
  },
 ];
-export const scenes=[...scenesAtOriginalSize.map(scene=>({
+export const legacyScenes=[...scenesAtOriginalSize.map(scene=>({
  ...scene,
  start:[scene.start[0]-24,scene.start[1]],
  exit:{...scene.exit,x:scene.exit.x+32},
@@ -76,7 +77,12 @@ export const scenes=[...scenesAtOriginalSize.map(scene=>({
  }),
 })),...extraScenes];
 
+const order=[1,2,'imprint',3,'book',4,6,'wind',5,15,7,8,'shadow',10,'bucket',12,'parcel',9,'bells',14,'clip',11,'magnet',13,'erase','echo','plane','mirror','phase','library','ticket','laststep','footprints','lights','blank','noise','bus','delay','flow','rewrite'];
+legacyScenes.forEach((s,i)=>s.id='old-'+(i+1));
+export const scenes=order.map(id=>typeof id==='number'?legacyScenes[id-1]:puzzleScenes.find(s=>s.puzzle===id));
+export const legacyIndex=old=>scenes.findIndex(s=>s.id==='old-'+old);
 export const notes={
+ ...Object.fromEntries(puzzleScenes.map(s=>[s.id,[s.intro,puzzleSolutions[s.puzzle]]])),
  ...extraNotes,
  brick:['这砖刚刚还没来上班吧？','走到悬崖边的高石头右边，在边缘前原地顶砖。回到高石头上，再跳上显形的砖。'],
  banner:['欢迎横幅刚才是不是砸下来了？','看到横幅就提前起跳，或触发落物后马上向左退。'],
@@ -114,7 +120,9 @@ export function startScene(run,keepCheckpoint=false){
  run.pressed=new Set();
  run.traps=scene.traps.map(trap=>({...trap,remaining:null,y:trap.box.y,fallStep:0}));
  run.revealed=new Set();
+ run.puzzleFailure=false;
  run.sceneTime=0;
+ resetPuzzle(run);
  run.direction=0;
  run.deathTime=0;
  run.lastThreat='';
@@ -126,7 +134,7 @@ function find(run,id,failure=false){
  const entry=run.found.get(id)||{failures:0};
  if(failure)entry.failures++;
  run.found.set(id,entry);
- run.message=failure&&entry.failures>=2?notes[id][1]:notes[id][0];
+ run.message=failure&&entry.failures>=2?notes[id]?.[1]||'观察机关变化，再试一次。':notes[id]?.[0]||'这处机关已经记在卷轴。';
 }
 function die(run,id){
  run.deaths++;
@@ -187,14 +195,16 @@ export function deviceView(device,run){
  const since=time-(run.started[device.id]??Infinity);
  switch(device.type){
  case 'cycle':{
+  if(!enabled)return {...device,visible:false,open:true,lamps:0};
   const phase=(time+device.offset)%device.period;
   return {...device,open:phase<device.openFor,lamps:Math.ceil((device.period-phase)/(device.period-device.openFor)*3)};
  }
  case 'gate':return {...device,open:device.invert?!enabled:enabled};
  case 'hatch':return {...device,open:enabled};
- case 'dash':return {...device,visible:since>=0&&device.box.x+since*device.speed<device.end,
+ case 'dash':return {...device,visible:enabled&&since>=0&&device.box.x+since*device.speed<device.end,
   box:{...device.box,x:device.box.x+Math.max(0,since)*device.speed}};
  case 'pendulum':{
+  if(!enabled)return {...device,visible:false};
   const angle=Math.sin((time/device.period+device.offset)*Math.PI*2)*1.09;
   const [x,y]=device.anchor;
   const size=device.size;
@@ -213,11 +223,11 @@ export function deviceView(device,run){
   }
   return {...device,spikes};
  }
- default:return device;
+ default:return {...device,visible:enabled};
  }
 }
 function solidsFor(run,scene){
- return [...scene.platforms,...scene.hidden.filter(b=>run.revealed.has(b.id)),
+ return [...scene.platforms,...(scene.puzzle?puzzleSolids(run,scene):[]),...scene.hidden.filter(b=>run.revealed.has(b.id)),
   ...run.traps.filter(t=>breaksUnderfoot(t)&&(t.remaining===null||t.remaining>0)).map(t=>t.box),
   ...run.traps.filter(t=>t.feint&&t.fallStep===1&&t.remaining===null).map(t=>({...t.box,y:t.y})),
   ...(scene.devices||[]).map(d=>deviceView(d,run)).filter(d=>d.type==='lift'&&d.visible||d.type==='gate'&&!d.open).map(d=>d.box)];
@@ -229,7 +239,7 @@ function checkpoint(run,start,id){
 }
 function applyDevices(run,scene,p){
  for(const device of scene.devices||[]){
-  if(device.trigger&&run.started[device.id]===undefined&&overlaps(p,device.trigger)){
+  if(active(device,run)&&device.trigger&&run.started[device.id]===undefined&&overlaps(p,device.trigger)){
    run.started[device.id]=run.sceneTime;
    find(run,device.id);
   }
@@ -253,7 +263,7 @@ function applyDevices(run,scene,p){
    }else run.pressed.delete(view.id);
   }else if(view.type==='cycle'&&!view.open&&overlaps(p,view.box)||
            view.type==='dash'&&view.visible&&overlaps(p,view.box)||
-           (view.type==='pendulum'||view.type==='static')&&overlaps(p,view.box)||
+           (view.type==='pendulum'||view.type==='static')&&view.visible!==false&&overlaps(p,view.box)||
            view.type==='sweep'&&view.spikes.some(box=>!box.warning&&overlaps(p,box))){
    die(run,view.id);return;
   }
@@ -278,13 +288,14 @@ export function simulate(run,input,dt=stepTime){
  if(lift)p.y+=deviceView(lift,run).box.y-previousHeight;
  const solids=solidsFor(run,scene);
  const belt=p.grounded&&solids.find(b=>b.belt&&feetOn(p,b))?.belt||0;
- const dx=(input.direction*86+belt)*dt;
+ const carry=scene.puzzle==='bucket'&&run.puzzle.stage===2&&!run.flags.has('puzzle-done')?.65:1;
+ const dx=(input.direction*86*carry+belt)*dt;
  run.direction=input.direction;
  if(dx)p.facing=Math.sign(dx);
  const previousX=p.x;
  const left=scene.offscreenLeft&&!run.flags.has('entered')?scene.offscreenLeft:worldFrame.x;
  p.x=clamp(p.x+dx,left,(scene.right||roomRight)-p.w);
- for(const box of solids)if(overlaps(p,box))p.x=dx>0?box.x-p.w:dx<0?box.x+box.w:p.x;
+ for(const box of solids)if(!box.oneway&&overlaps(p,box))p.x=dx>0?box.x-p.w:dx<0?box.x+box.w:p.x;
  if(input.jump)p.buffer=.10;
  else p.buffer=Math.max(0,p.buffer-dt);
  p.coyote=p.grounded?.092:Math.max(0,p.coyote-dt);
@@ -298,7 +309,7 @@ export function simulate(run,input,dt=stepTime){
  p.grounded=false;
  if(p.vy<0){
   const ceilings=[...solids,...scene.hidden.filter(b=>!run.revealed.has(b.id))];
-  const hit=ceilings.filter(b=>p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.01&&p.y<=b.y+b.h)
+  const hit=ceilings.filter(b=>!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.01&&p.y<=b.y+b.h)
    .sort((a,b)=>b.y+b.h-a.y-a.h)[0];
   if(hit){
    if(scene.hidden.some(brick=>brick.id===hit.id)&&!run.revealed.has(hit.id)){
@@ -331,6 +342,7 @@ export function simulate(run,input,dt=stepTime){
   if(threat&&breaksUnderfoot(threat)&&!feetOn(p,threat.box)&&p.y+p.h<=160&&p.x>=threat.box.x+threat.box.w)run.lastThreat='';
   if(run.lastThreat==='brick'&&p.x>=scene.platforms[1].x)run.lastThreat='';
  }
+ if(scene.puzzle){puzzleTick(run,scene,dt,input);if(run.puzzleFailure){die(run,scene.id);return}}
  applyDevices(run,scene,p);
  if(run.phase==='dead')return;
  const bottom=scene.upperVoid&&!run.flags.has('entered')?scene.upperVoid:scene.bottom||180;

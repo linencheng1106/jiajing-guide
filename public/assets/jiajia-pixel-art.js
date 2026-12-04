@@ -1,3 +1,4 @@
+import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js';
 import {deviceView,worldFrame} from './jiajia-pixel-world.js';
 
 const palettes={
@@ -85,6 +86,7 @@ function spikes(rect,box){
  }
 }
 function drawDevice(ctx,rect,device){
+ if(device.visible===false)return;
  const {type,box}=device;
  if(type==='sweep'){for(const spike of device.spikes)if(spike.warning)rect('#efb480',spike.x,spike.y+spike.h-2,spike.w,2);else spikes(rect,spike);return}
  const {x,y,w,h}=box;
@@ -198,6 +200,7 @@ export function drawWorld(ctx,scene,run,reduced){
  if(scene.falseDoor&&traps.some(t=>t.id===(scene.falseDoorTrap||'false-door')&&t.remaining==null))portal(rect,scene.falseDoor);
  if(scene.decoy)portal(rect,scene.decoy);
  portal(rect,scene.exit);
+ if(scene.puzzle&&run){for(const box of puzzleSolids(run,scene))tiles(rect,box);drawPuzzle(ctx,run,scene)}
  if(run){
   const p=run.player;
   const pose=run.phase==='dead'?'hurt':run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):run.direction?'run':'idle';

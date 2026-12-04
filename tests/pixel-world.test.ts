@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createRun,deviceView,fallStrikeBox,scenes,simulate,startScene} from '../public/assets/jiajia-pixel-world.js';
+import {createRun as createCampaign,legacyIndex,legacyScenes as scenes,scenes as campaignScenes,deviceView,fallStrikeBox,simulate,startScene} from '../public/assets/jiajia-pixel-world.js';
 import {clearTunes} from '../public/assets/jiajia-pixel-levels.js';
 
-test('Pixel campaign has 15 stages and the old final door advances to stage six',()=>{
+const createRun=(index=0)=>createCampaign(legacyIndex(index+1));
+
+test('Pixel campaign preserves all 15 old stages inside 40 stages',()=>{
+ assert.equal(campaignScenes.length,40);
+
  assert.equal(scenes.length,15);
  assert.equal(new Set(clearTunes.map(([pitches])=>pitches.join(','))).size,15);
  const run=createRun(4);
  const {x,y}=scenes[4].exit;
  Object.assign(run.player,{x,y});
  simulate(run,{direction:0,jump:false});
- assert.equal(run.index,5);
+ assert.equal(run.index,legacyIndex(5)+1);
  assert.equal(run.event,'stage');
  assert.equal(run.phase,'playing');
 });
@@ -58,18 +62,18 @@ test('The pit and final exit cannot be skipped by walking to their hitboxes',()=
  startScene(run);
  run.player.x=scenes[8].exit.x;
  simulate(run,{direction:0,jump:false});
- assert.equal(run.index,8);
+ assert.equal(run.index,legacyIndex(9));
 });
 
 test('Late-stage hazards react to wrong moves and checkpoints restore safe footing',()=>{
  for(const [index,threat] of [[5,'study-west'],[6,'chase'],[9,'belt-first-spikes'],[10,'umbrella-1'],[13,'sweep']] as const){
   const run=createRun(index);
-  for(let i=0;i<950&&run.phase==='playing'&&run.index===index;i++)simulate(run,{direction:1,jump:false});
+  for(let i=0;i<950&&run.phase==='playing'&&run.index===legacyIndex(index+1);i++)simulate(run,{direction:1,jump:false});
   assert.equal(run.found.get(threat)?.failures,1,scenes[index].name);
  }
  const stamped=createRun(11);
  for(let i=0;i<420;i++)simulate(stamped,{direction:1,jump:false});
- assert.equal(stamped.index,11);
+ assert.equal(stamped.index,legacyIndex(12));
  assert.equal(stamped.flags.has('blue'),false);
  assert.ok(stamped.found.has('stamp-amber'));
  const fragile=createRun(7);
@@ -244,11 +248,11 @@ test('All retuned stages retain a reproducible death-free route',()=>{
   const index=Number(key),run=createRun(index);
   for(const code of route){
    const [direction,jump]=actions[code];
-   for(let frame=0;frame<12&&run.index===index&&run.phase==='playing';frame++){
+   for(let frame=0;frame<12&&run.index===legacyIndex(index+1)&&run.phase==='playing';frame++){
     simulate(run,{direction,jump:jump&&frame===0});
    }
   }
   assert.equal(run.deaths,0,scenes[index].name);
-  assert.ok(run.index===index+1||run.phase==='won',scenes[index].name);
+  assert.ok(run.index===legacyIndex(index+1)+1||run.phase==='won',scenes[index].name);
  }
 });

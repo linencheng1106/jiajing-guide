@@ -149,3 +149,8 @@ node --test tests/flows.test.ts
 node tests/browser-check.mjs
 ```
 
+
+
+## 珈珈双游：排行榜与四十关
+
+详见 [操作、计分、四十关解法与测试说明](docs/games-40-release.md)。正式排行榜需要当前站点账号和数据库，自动建立 `game_runs` 与 `game_records` 两张表。云端支持手机倾斜及一次赠送复活；像素冒险现在共四十关，旧存档保留为练习进度。
