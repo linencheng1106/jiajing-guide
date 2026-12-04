@@ -4,6 +4,7 @@ export const artSize={width:960,height:540};
 export function cameraFor(scene,run){
  const p=run?.player||{x:scene.start[0],y:scene.start[1]-17};
  const width=384,height=216;
+ if(scene.number===11)return {x:-32,y:-36,width,height};
  let x=Math.max((scene.offscreenLeft||-32)-8,Math.min((scene.right||352)-width+8,p.x-width*.4));
  let y=Math.min(-36,p.y-Math.max(15,(p.h||17)*.65));if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
  // Keep the entire original final room and its lower landing area in view.

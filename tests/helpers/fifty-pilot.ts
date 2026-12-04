@@ -1,3 +1,4 @@
+import {stepBodies} from '../../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor} from '../../public/assets/jiajia-pixel-detail.js';
 import {createRun,scenes,simulate} from '../../public/assets/jiajia-pixel-world.js';import {navigate,advance,solveOld} from './campaign-pilot.ts';
 export function event(r,type,x=0,y=0){if(['click','place'].includes(type)){const v=cameraFor(scenes[r.index],r);if(x<v.x||x>v.x+v.width||y<v.y||y>v.y+v.height)throw Error('Offscreen pointer target '+r.index+': '+x+','+y)}advance(r,{direction:0,jump:false,event:{type,x,y}})}
@@ -14,7 +15,7 @@ export function solve(r){const n=r.index+1,s=scenes[r.index];
  if(n===33){navigate(r,110,125);advance(r,{direction:1,jump:true});for(let i=0;i<32;i++)advance(r,{direction:1,jump:false});navigate(r,183,148);navigate(r,191,148);navigate(r,257,160);}
  if(n===32){navigate(r,80);navigate(r,160,130);navigate(r,155,70);navigate(r,170,-15);navigate(r,300,-15);navigate(r,337,160,true);return;}
  if(n===30||n===40){for(const x of [180,300,420,520,680,790,860])navigate(r,x,160);if(n===30)navigate(r,910,125)}
- if([11,17,19,21,37,38,44,48,49].includes(n)){if(n===37){navigate(r,-24,160,true);return}for(let x=105,k=0;x<s.right-110;x+=48,k++)navigate(r,x+(n===21&&x+48<s.right-110?27:0)+([19,44,48].includes(n)?(k%3===0?-12:k%3===1?12:0):0),146-(k%3)*9)}
+ if([11,17,19,21,37,38,44,48,49].includes(n)){if(n===37){navigate(r,-24,160,true);return}for(const [k,b] of stepBodies(s).entries())navigate(r,b.x+b.w/2+(n===21&&b.x+48<s.right-110?27:0),b.y)}
  if(s.route)for(const [x,y] of s.route){if(n===24&&y===120){while(r.player.x<125)advance(r,{direction:1,jump:false});for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});}if(n===24&&x===213){navigate(r,207,160);for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});navigate(r,250,160);continue;}navigate(r,n===39&&x===156?170:x,y);}
  if(n===29){navigate(r,s.exit.x-45,160);event(r,'click',s.exit.x-7,110);event(r,'place',s.exit.x-70,30)}
  if(n===4){navigate(r,s.exit.x-32,160);event(r,'click',s.exit.x+7,145)}

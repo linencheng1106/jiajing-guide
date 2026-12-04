@@ -51,7 +51,7 @@ export function mountRankings(host,initialGame='doodle',inline=false){
  const launch=document.createElement('button');launch.textContent='双游排行榜';launch.type='button';if(!inline)host.append(launch);
  launch.onclick=()=>{host.dispatchEvent(new Event('jiajia:game-pause',{bubbles:true}));
   const dialog=document.createElement(inline?'section':'dialog');dialog.className='game-rankings';(inline?host:document.body).append(dialog);
-  dialog.innerHTML=(inline?'':'<form method="dialog"><button aria-label="关闭排行榜">关闭 ×</button></form>')+'<h2>珈珈的挑战榜</h2><label>游戏 <select data-game><option value="doodle">云端涂鸦</option><option value="pixel">像素异世界 · 50 关</option></select></label> <label>榜单 <select data-kind><option value="best">历史最佳</option><option value="first">首次游玩</option></select></label><label data-version-label hidden>版本 <select data-version><option value="pixel-50-audit-v5">五十关 · 完整巡检版</option><option value="pixel-50-combo-v4">连环机关首版 · 历史成绩</option><option value="pixel-50-troll-v3">五十关首版 · 历史成绩</option><option value="pixel-40-remaster-v2">四十关 · 历史成绩</option><option value="pixel-40-v1">旧版 · 历史成绩</option></select></label><p class="ranking-explain"></p><div class="ranking-table" role="status"></div>';
+  dialog.innerHTML=(inline?'':'<form method="dialog"><button aria-label="关闭排行榜">关闭 ×</button></form>')+'<h2>珈珈的挑战榜</h2><label>游戏 <select data-game><option value="doodle">云端涂鸦</option><option value="pixel">像素异世界 · 50 关</option></select></label> <label>榜单 <select data-kind><option value="best">历史最佳</option><option value="first">首次游玩</option></select></label><label data-version-label hidden>版本 <select data-version><option value="pixel-50-surprise-v6">五十关 · 惯性陷阱版</option><option value="pixel-50-audit-v5">完整巡检版 · 历史成绩</option><option value="pixel-50-combo-v4">连环机关首版 · 历史成绩</option><option value="pixel-50-troll-v3">五十关首版 · 历史成绩</option><option value="pixel-40-remaster-v2">四十关 · 历史成绩</option><option value="pixel-40-v1">旧版 · 历史成绩</option></select></label><p class="ranking-explain"></p><div class="ranking-table" role="status"></div>';
   const game=dialog.querySelector('[data-game]'),kind=dialog.querySelector('[data-kind]'),content=dialog.querySelector('.ranking-table');game.value=initialGame;
   const version=dialog.querySelector('[data-version]'),versionLabel=dialog.querySelector('[data-version-label]');
   let sequence=0;
@@ -63,7 +63,7 @@ export function mountRankings(host,initialGame='doodle',inline=false){
     content.innerHTML=!r.available?'排行榜服务暂不可用。':`<p>规则 ${escape(r.version)} · ${r.mine?'我的名次：'+escape(r.mine.rank):'暂无本人的入榜记录'}</p><table><thead><tr><th>名次</th><th>昵称</th><th>成绩</th></tr></thead><tbody>${r.rows.map(row=>`<tr${row.mine?' class="ranking-mine"':''}><td>${escape(row.rank)}</td><td>${escape(row.nickname)}</td><td>${game.value==='doodle'?escape(row.score)+' 米':escape(row.deaths)+' 次 / '+(row.duration/1000).toFixed(2)+' 秒'}${row.revived?' · 复活×1':''}</td></tr>`).join('')}</tbody></table>${r.rows.length?'':'<p>还没有成绩，第一张榜等你来写。</p>'}<small>显示前 50 位和本人的完整榜单名次。昵称相同的账号仍分别计分。</small>`;
    }catch(e){if(seq===sequence)content.textContent=e.message}
   };
-  game.onchange=()=>{version.value='pixel-50-audit-v5';refresh()};kind.onchange=version.onchange=refresh;if(!inline){dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal()}refresh();
+  game.onchange=()=>{version.value='pixel-50-surprise-v6';refresh()};kind.onchange=version.onchange=refresh;if(!inline){dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal()}refresh();
  };
  if(inline)launch.onclick();
 }

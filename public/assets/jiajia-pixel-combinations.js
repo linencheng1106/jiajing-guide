@@ -75,31 +75,57 @@ const packs={
 49:[trap('collapse',650,160,18,648,.18)],
 50:[trap('spike',306,150,10,283,.18),trap('roof',290,35,12,265,.18)]};
 const dodges={4:[272,-8,0],6:[285,8,0],7:[102,7,0],9:[143,-8,0],14:[197,0,-7],16:[107,-8,0],20:[112,7,0],26:[231,0,-7],28:[95,-8,0],34:[224,7,0],39:[230,0,-7],42:[102,-7,0],45:[103,7,0],46:[274,-7,0],47:[104,7,0]};
-// Extend short rooms with authored traversals; never scale gaps beyond jump reach.
+// Each continuation is authored separately. No shared five-platform suffix.
+const endings={
+3:[[375,146,44],[442,160,96],[564,140,28],[610,160,70]],
+4:[[374,133,44],[443,145,24],[493,160,87]],
+5:[],6:[[375,145,28],[423,162,38],[483,176,52],[557,160,75]],
+7:[[375,142,38],[433,160,70],[526,160,80]],
+8:[],9:[[375,140,33],[427,115,38],[484,92,39],[542,73,61]],
+14:[[375,140,32],[430,115,40],[493,92,66]],
+15:[[375,160,70],[469,144,28],[521,160,92]],
+16:[[375,160,126],[524,142,26],[573,160,95]],
+20:[[376,139,30],[430,160,125]],
+24:[[375,126,52],[451,148,29],[504,160,90]],
+25:[[375,160,112],[510,144,58],[591,160,105]],
+26:[[376,160,62],[462,138,28],[513,160,96]],
+27:[[375,139,44],[443,113,35],[502,130,31],[556,160,88]],
+28:[[375,144,28],[425,160,61]],
+29:[[374,132,42],[440,151,32],[497,160,81]],
+34:[[375,160,86],[485,139,30],[538,160,88]],
+35:[[375,137,44],[438,112,42],[499,91,45],[563,112,76]],
+36:[[375,137,38],[437,160,65]],
+39:[[375,160,151]],
+42:[[375,142,32],[432,124,43],[499,143,28],[550,160,73]],
+45:[[375,160,51],[450,135,43],[518,154,31],[573,160,62]],
+46:[[375,136,39],[438,154,35],[497,160,100]],
+47:[[375,145,79],[477,160,42],[542,139,27],[592,160,94]]};
 function longRoute(s,n){
  if(!layouts[n])return;
- s.hint+=' 后段别在裂板上等；顶头砖要换起跳点绕过。';
- const offset=[0,8,-6,4][n%4],finish=650+Math.floor((n-1)/10)*48;
- // Last old floor becomes the resting ledge before a second traversal.
- s.platforms=s.platforms.map(p=>p.x+p.w>=352?{...p,w:Math.min(p.w,352-p.x)}:p);
- const heights=[[139,119,160,139],[145,145,125,145],[130,145,160,137],[144,126,142,122]][n%4];
- const additions=[b(375,heights[0],30),b(427,heights[1],30),f(481,40,heights[2]),b(544,heights[3],30),f(597,finish-549)];
- s.platforms.push(...additions);s.right=finish+48;s.exit.x=s.right-28;
- s.combo.push(trap('collapse',427,heights[1],30,427,.22),trap('roof',500,45,12,475,.16),trap('spike',625,150,12,602,.18));
- if(n%2===0){const plate=s.platforms.find(p=>p.x===544);s.platforms=s.platforms.filter(p=>p!==plate);s.combo.push({kind:'slide',box:plate,dx:n%4===0?-7:7,dy:0,trigger:514,delay:0});}
- for(const [x,y] of [[386,heights[0]-41],[449,heights[1]-41],[566,heights[3]-41]])s.hidden.push({...b(x,y,15,7),id:'long-head-'+n+'-'+x});
- s.checkpoints=[...(s.checkpoints||[]),{id:'combo-rest-'+n,box:b(320,134,26,26),start:[326,160]}];
+ if(n===8){s.platforms=[f(-32,202),f(205,145),f(385,120),f(540,276)];s.right=816;s.exit.x=788;s.combo=[];s.billboard={x:8,y:28,w:160,h:22,text:'吃了变大蘑菇不再惧怕任何怪物和陷阱！'};return}
+ const tail=endings[n];if(!tail?.length)return;
+ s.platforms.push(...tail.map(([x,y,w])=>y>=155?f(x,w,y):b(x,y,w)));
+ const last=tail.at(-1);s.right=last[0]+last[2]+16;s.exit={x:last[0]+last[2]-23,y:last[1]-26,w:18,h:26};
+ s.identity='route-'+n+':'+tail.map(p=>p.join(',')).join('/');
+ s.checkpoints=[...(s.checkpoints||[]),{id:'rest-'+n,box:b(320,134,26,26),start:[326,160]}];
+ // Only a few continuations contain a deliberate expectation reversal.
+ if(n===6)s.combo.push(trap('collapse',423,162,38,423,.23));
+ if(n===7){s.restoreAt=470;s.hint='先适应反向。接近最后那个缺口时，左右会恢复正常。';}
+ if(n===15)s.combo.push(trap('roof',483,45,12,458,.16));
+ if(n===20)s.combo.push(trap('collapse',430,160,26,430,.2));
+ if(n===34)s.combo.push(trap('collapse',485,139,30,485,.2));
+ if(n===45)s.combo.push(trap('collapse',518,154,31,518,.25));
 }
-export function compose(s){const n=s.number;if(!s.troll)return s;if(layouts[n])s.platforms=layouts[n];s.combo=[...(packs[n]||[])];if(dodges[n]){const [x,dx,dy]=dodges[n],platform=s.platforms.find(b=>b.x===x);if(platform){s.platforms=s.platforms.filter(b=>b!==platform);s.combo.push({kind:'slide',box:platform,dx,dy,trigger:x-30,delay:0});}}
+export function compose(s){const n=s.number;if(!s.troll)return s;if(layouts[n])s.platforms=layouts[n].map(b=>({...b}));s.combo=[...(packs[n]||[])].filter(c=>(c.kind!=='spike'||[1,31,32,43].includes(n))&&(c.kind!=='roof'||[3,16,24,35,43].includes(n)));if([6,9,20,34,42,45].includes(n)&&dodges[n]){const [x,dx,dy]=dodges[n],platform=s.platforms.find(b=>b.x===x);if(platform){s.platforms=s.platforms.filter(b=>b!==platform);s.combo.push({kind:'slide',box:platform,dx:Math.sign(dx)*26,dy:dy?Math.sign(dy)*23:0,trigger:x-30,delay:0});}}
  longRoute(s,n);
- if([11,17,19,21,38,44,48,49].includes(n))for(const k of ([44,48].includes(n)?[2,10]:[2,6,10]))s.hidden.push({...b(92+k*48+18,146-(k%3)*9-41,15,7),id:'chain-head-'+n+'-'+k});
  // Collapsing surfaces are real support objects, not a kill zone on a solid floor.
  for(const t of s.combo)if(t.kind==='collapse')s.platforms=s.platforms.flatMap(p=>{const b=t.box;if(p.y!==b.y||p.x>b.x||p.x+p.w<b.x+b.w)return [p];const out=[];if(p.x<b.x)out.push({...p,w:b.x-p.x});if(p.x+p.w>b.x+b.w)out.push({...p,x:b.x+b.w,w:p.x+p.w-b.x-b.w});return out});
- if([4,5,6,7,9,14,15,27,28,29,35,36,42,46].includes(n)){const base=s.platforms.find(p=>p.y<145&&p.x>125&&p.x<220);if(base)s.hidden.push({...b(base.x+base.w-4,base.y-41,15,7),id:'combo-head-'+n});}
+ if([14,27,46].includes(n)){const base=s.platforms.find(p=>p.y<145&&p.x>125&&p.x<220);if(base)s.hidden.push({...b(base.x+base.w-4,base.y-41,15,7),id:'combo-head-'+n});}
+ if(n===11)s.combo=[];
  if(n===5)s.hidden=s.hidden.map(b=>b.id==='question'?{...b,x:90,y:103}:b);
- if(layouts[n])s.route=[...s.platforms,...s.combo.filter(t=>t.kind==='slide').map(t=>({...t.box,x:t.box.x+t.dx,y:t.box.y+t.dy}))].sort((a,b)=>a.x-b.x).filter(p=>p.y<=160&&p.x>40&&p.x+p.w<s.exit.x).map(p=>[p.x+(p.y===160?6:p.w/2),p.y]);
+ if(layouts[n])s.route=[...s.platforms,...s.combo.filter(t=>t.kind==='slide').map(t=>({...t.box}))].sort((a,b)=>a.x-b.x).filter(p=>p.y<=160&&p.x>40&&p.x+p.w<s.exit.x).map(p=>[p.x+(p.y===160?6:p.w/2),p.y]);
  return s;
 }
-export function comboSolids(r,s){return (s.combo||[]).flatMap((t,i)=>{const age=r.sceneTime-(r.troll.at['c'+i]??Infinity);if(t.kind==='collapse')return age<t.delay?[{...t.box,id:'combo-'+i,crack:age>=0}]:[];if(t.kind==='slide'){const q=Math.max(0,Math.min(1,age/.09));return [{...t.box,x:t.box.x+t.dx*q,y:t.box.y+t.dy*q,id:'combo-'+i,moving:true}]}return []})}
+export function comboSolids(r,s){return (s.combo||[]).flatMap((t,i)=>{const age=r.sceneTime-(r.troll.at['c'+i]??Infinity);if(t.kind==='collapse')return age<t.delay?[{...t.box,id:'combo-'+i,crack:age>=0}]:[];if(t.kind==='slide'){const q=age<0?0:age<.09?age/.09:age<.65?1:age<1.05?1-(age-.65)/.4:0;return [{...t.box,x:t.box.x+t.dx*q,y:t.box.y+t.dy*q,id:'combo-'+i,moving:true}]}return []})}
 export function comboHazards(r,s){return (s.combo||[]).flatMap((t,i)=>{const a=r.sceneTime-(r.troll.at['c'+i]??Infinity);if(a<t.delay||a>t.delay+1.5||['collapse','slide'].includes(t.kind))return [];return [{...t.box,y:t.kind==='roof'?t.box.y+Math.min(125,(a-t.delay)*(a-t.delay)*300):t.box.y,h:t.kind==='roof'?15:t.box.h,type:'spike'}]})}
 export function comboTick(r,s,old){for(const [i,t] of (s.combo||[]).entries()){if(r.troll.at['c'+i]!==undefined)continue;const p=r.player,b=t.box;const touch=p.x<b.x+b.w&&p.x+p.w>b.x&&Math.abs(p.y+p.h-b.y)<.1;if(t.kind==='collapse'?touch:p.x>=t.trigger)r.troll.at['c'+i]=r.sceneTime;}}

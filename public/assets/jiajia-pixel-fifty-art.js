@@ -9,6 +9,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  if(s.troll===21){for(let x=92,k=0;x<s.right-110;x+=48,k++){const age=r.sceneTime-(t.at['fakefall'+k]??Infinity);const b={x,y:146-(k%3)*9+(age>0?Math.min(120,age*110):0),w:27,h:8};if(!t.broken.includes(k))tile(rect,b)}}
  if([15,25,38,49].includes(s.troll))cloud({x:s.troll===15?120:[38,49].includes(s.troll)?Math.max(30,r.player.x-70):25,y:8,w:s.troll===15?34:190,h:14});
  for(const b of trollSolids(r,s)){if(b===t.drag||b.id==='sign'||s.troll===21&&b.w===21)continue;if(b.cloud)cloud(b);else tile(rect,b,b.crack?.75:0)}
+ if(s.billboard){const b=s.billboard;rect('#806448',b.x,b.y,b.w,b.h);rect('#fff2cc',b.x+1,b.y+1,b.w-2,b.h-2);text(b.text,b);}
  if(t.drag){rect('#7e6850',t.drag.x,t.drag.y,t.drag.w,t.drag.h);rect('#fff2cc',t.drag.x+1,t.drag.y+1,t.drag.w-2,t.drag.h-2);text(t.drag.text,t.drag)}
  for(const b of t.corpses){ctx.save();ctx.translate(b.x+b.w/2,b.y+b.h);ctx.rotate(-Math.PI/2);drawSprite(ctx,{x:-6,y:-17,w:12,h:17,facing:1},'hurt',0);ctx.restore()}
  if(t.mushroom&&!t.mushroomTaken){const b=t.mushroom;rect('#fff4dd',b.x+4,b.y+5,5,7);rect(s.troll===8?'#e16e74':'#8f91d5',b.x,b.y,b.w,7);rect('#fff6e9',b.x+2,b.y+1,3,2)}

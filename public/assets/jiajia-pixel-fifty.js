@@ -3,12 +3,22 @@ import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combina
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const titles=['先正常跳一下','头顶有点东西','草丛很无辜','出口需要礼貌','欢迎领取惊喜','地下有人吗','左边是右边','吃了就无敌','小到走不动','第一次毕业失败','先把地图背下来','远在天边，近在眼前','脚下都是我','拉一下就知道了','从天而降的礼物','可爱，但会撞你','最后一块有意见','请原路返回','板子会躲人','门先来找你','不踩板子才稳','伞架又记仇了','顶出来也不归你','天花板在松动','云今天吃坏了','它跟你一起跳','云不装了','谁最帅','谢谢游玩，先别走','大王堵在门口','上去容易下来难','门怎么越走越远','借你一具史莱姆','写着陷阱的陷阱','提示自己冲过来了','看着能跳出来','不是吧你真跳啊','云上没有地板','刚存上就没了','别停，大王来了','今天只用一个键','世界倒过来了','暂停也要加班','三块板子三个脾气','它突然不按路线走','成功早了一秒','检查点会搬家','影子替地板请假','最后一次相信云','LEC真的做完了吗'];
-const hints=['桥撑不了几步，提前起跳。后面还有抬高的落点。','头顶的砖，先碰一下再想办法。','草丛伸完懒腰才适合经过。','门也要先敲。点一下试试。','问号有时只是想把你留下。','往前骗一下，马上回来。','今天A和D换了座位。','长高很好，除非门很矮。','小小的身体，大大的通勤时间。别吃。','高处看脚下，门前别贪最后一步。','先记住落点，灯要下班了。','这块牌子拿下来，字也能垫脚。','R会留下刚才的你。多几位珈珈一起搭台阶。','拉杆碰过之后，左右就换了。','云送的礼物，别用头接。','它头顶比较软。下降时踩。','最后一次跳，试试早点起跳。','既然前面走不了，不如回头。','先把板子吓跑，再踩它停下来的位置。','门来了先躲；门走了再等。','空白也能站。最后一格可不这么想。','跳着前探，回撤，再前探。','顶出来不代表归你。别踩。','屋顶的刺也想下来散步。','左右躲，找空隙；不是所有礼物都要收。','它学动作，可没学会看地形。','云长刺的时候，先换一层。','答案就在说话的人这里。','告示牌挡着的，可能正是出口。','门上方有位子，先让大王过去。','电梯到顶是刺，提前下车。','按钮清掉顶刺，从屋顶绕到门右边。','让它跟你跳到刺上，再借它的背。','上面写得很清楚：陷阱。','场内那个是假提示。真的我在这里。','坑能下，不一定能上。','先向左看看。右边那条路也有纪念品。','云边缘不比地面宽，别贪步子。','这面旗没打算存你的档。','别等大王，跑。','空格或点画面，天花板和地板换着用。','整个世界倒过来了，按屏幕方向走。','这里的暂停在摸鱼。把按钮搬过来。Esc才真停。','一块躲你，一块扎你，一块等你踩碎。','它会忽然掉头，头顶还是老位置。','彩纸没落完，先别庆祝。','跳到旗子后面，别追着跑。','先让板子滑完，最后一个还会沉一下。','先过冲刺云，再过落刺，最后躲一小段弹幕。','这次真结束。先别急着信我。'];
+const hints=['桥撑不了几步，提前起跳。后面还有抬高的落点。','头顶的砖，先碰一下再想办法。','草丛伸完懒腰才适合经过。','门也要先敲。点一下试试。','问号有时只是想把你留下。','往前骗一下，马上回来。','今天A和D换了座位。','长高很好，除非门很矮。','小小的身体，大大的通勤时间。别吃。','高处看脚下，门前别贪最后一步。','先记住落点，灯要下班了。','这块牌子拿下来，字也能垫脚。','R会留下刚才的你。多几位珈珈一起搭台阶。','拉杆碰过之后，左右就换了。','云送的礼物，别用头接。','它头顶比较软。下降时踩。','最后一次跳，试试早点起跳。','既然前面走不了，不如回头。','先把板子吓跑，再踩它停下来的位置。','门来了先躲；门走了再等。','空白也能站。最后一格可不这么想。','跳着前探，回撤，再前探。','顶出来不代表归你。别踩。','屋顶的刺也想下来散步。','左右躲，找空隙；不是所有礼物都要收。','它学动作，可没学会看地形。','云长刺的时候，先换一层。','答案就在说话的人这里。','告示牌挡着的，可能正是出口。','门上方有位子，先让大王过去。','电梯到顶是刺，提前下车。','按钮清掉顶刺，从屋顶绕到门右边。','让它跟你跳到刺上，再借它的背。','上面写得很清楚：陷阱。','场内那个是假提示。真的我在这里。','坑能下，不一定能上。','先向左看看。右边那条路也有纪念品。','云边缘不比地面宽，别贪步子。','这面旗没打算存你的档。','别等大王，跑。','空格或点画面，天花板和地板换着用。','整个世界倒过来了，按屏幕方向走。','这里的暂停在摸鱼。把按钮搬过来。Esc才真停。','一块躲你，一块扎你，一块等你踩碎。','它会忽然掉头，头顶还是老位置。','彩纸没落完，先别庆祝。','跳到旗子后面，别追着跑。','前几块踩过就消失，别回头。最后一块会下沉，早点离开。','先过冲刺云，再过落刺，最后躲一小段弹幕。','这次真结束。先别急着信我。'];
 export function fiftyScenes(legacy){return titles.map((name,i)=>{
  const n=i+1;if([2,10,18,22].includes(n)){const old=legacy[n===2?1:n===10?14:n===18?8:10];return {...old,name,number:n,hint:hints[i]}}
  const s={id:'troll-'+n,name,number:n,troll:n,theme:'sky',start:[10,160],exit:B(327,134,18,26),platforms:[F(-32,384)],hidden:[],traps:[],signs:[],intro:['珈珈把卷轴收好了，先看脚下。','这条路看着还挺省心。','先走两步，看看今天谁先动。','我把卷轴抱紧了。'][i%4],hint:hints[i],right:352,bottom:235};
  if([11,12,13,17,19,21,23,31,33,37,38,43,44,48,49,50].includes(n))s.platforms=[F(-32,105),F(286,66)];
  if([11,17,19,21,37,38,44,48,49].includes(n)){s.platforms=[F(-32,105),F(n===37?1210:n===17?820:650,110)];s.right=n===37?1320:n===17?930:760;s.exit.x=s.right-27;}
+ if([19,38,44,48,49].includes(n)){
+ const paths={
+ 19:[[92,145,30],[145,128,30],[198,145,28],[248,126,32],[304,137,34],[361,150,28],[412,128,36],[472,143,34]],
+ 38:[[92,143,42],[155,123,50],[227,143,39],[288,117,55],[365,139,44],[431,122,54],[507,144,45]],
+ 44:[[92,143,32],[148,126,34],[206,143,33],[263,154,49]],
+ 48:[[92,144,36],[151,127,41],[215,146,30],[268,120,44],[335,141,36],[394,155,40]],
+ 49:[[92,143,30],[145,124,38],[206,135,32],[261,122,43],[327,133,33],[383,151,39],[445,128,40],[508,144,37]]};
+ s.steps=paths[n];const last=s.steps.at(-1);const land=last[0]+last[2]+23;s.platforms=[F(-32,105),F(land,95)];s.right=land+95;s.exit.x=s.right-27;
+ }
+ if(n===11){s.platforms=[F(-32,105),F(286,66)];s.right=352;s.exit.x=327;}
  if([17,37].includes(n)){s.checkpoints=[{id:'middle',box:n===17?B(334,108,24,40):B(388,108,20,40),start:n===17?[340,128]:[389,128]}]}
  if(n===1)s.platforms=[F(-32,252),F(270,82)];
  if(n===13){s.platforms=[F(-32,105),B(73,205,213,35),F(286,66)];s.bottom=255;}
@@ -34,6 +44,7 @@ export function resetTroll(r,s,preserve=false){
  const t=r.troll,n=s.troll;
  if([12,29,43,50].includes(n))t.drag={...B(n===29?s.exit.x-27:138,n===29?80:35,n===29?48:(n===12||n===50)?125:65,n===29?80:12),id:'sign',text:n===12?'很多时候，道具远在天边近在眼前':n===29?'谢谢游玩！本关尚未完成，敬请期待！':n===43?'暂停':'这次真的谢谢游玩'};
  if([16,8,26,33,45].includes(n))t.monsters=[{...B(n===33?35:160,148,n===33?45:18,12),vx:23,vy:0,alive:true,copy:n===26||n===33}];
+ if(n===8)t.monsters=[160,265,420,570,620].map((x,i)=>({...B(x,148,18,12),vx:i%2?-32:27,vy:0,alive:true}));
  for(const m of t.monsters){const floor=[...s.platforms,...comboSolids(r,s)].filter(b=>m.x<b.x+b.w&&m.x+m.w>b.x).sort((a,b)=>a.y-b.y)[0];if(floor){m.x=Math.max(floor.x,Math.min(floor.x+floor.w-m.w,m.x));m.y=floor.y-m.h;m.grounded=true;m.left=floor.x;m.right=floor.x+floor.w-m.w;}}
  if(n===30||n===40||n===50)t.king={...B(-90,128,58,32),vx:n===40?66:58};
  if(n===20||n===50)t.fake={...s.exit,smile:true};
@@ -51,10 +62,11 @@ export function trollSolids(r,s){
  for(const m of t.monsters)if(!m.alive&&n===33)out.push({...m,y:m.y+m.h-4,h:4,oneway:true});
  if([11,17,19,21,37,38,44,48,49].includes(n)){
   const end=s.right-110;
-  for(let x=92,k=0;x<end;x+=n===37?37:48,k++){
-   let y=146-(k%3)*9,w=n===37?15:27,xx=x;
+  for(const [k,base] of stepBodies(s).entries()){
+   const {x}=base;let {y,w}=base,xx=x;
    const age=time-(t.at['p'+k]??Infinity);
-   if(n===19||n===44||n===48){const shift=Math.min(1,Math.max(0,age)*5);if(k%3===0)xx-=15*shift;else if(k%3===1)xx+=15*shift;else y-=17*shift;if(n===48&&x+48>=end)y+=25*shift}
+   if(n===19||n===44&&k===0){const shift=age<0?0:age<.12?age/.12:age<.8?1:age<1.3?1-(age-.8)/.5:0;if(k%3===0)xx-=29*shift;else if(k%3===1)xx+=31*shift;else y-=28*shift;}
+   if(n===48&&k===stepBodies(s).length-1)y+=Math.min(22,Math.max(0,time-(t.at['land'+k]??Infinity)-.12)*100);
    if(n===21){if(x+48<end){xx=x+27;w=21}else w=27}
    if(t.broken.includes(k))continue;
    out.push({...B(xx,y,w),id:'p'+k,oneway:true,cloud:[38,49].includes(n),crack:age>0});
@@ -64,8 +76,8 @@ export function trollSolids(r,s){
  if(n===31||n===32||n===50)for(let i=0;i<4;i++)out.push({...B(142,165-((time*28+i*43)%195),43,8),id:'lift'+i,oneway:true});
 
  if(n===23&&r.revealed.has('fragile-head')&&!t.broken.includes('head'))out.push(s.hidden[0]);
- if(n===5&&t.at.question!==undefined)out.push(B(56,125,5,35),B(103,125,5,35),B(56,121,52,5));
- if((n===8)&&!t.open)out.push({...B(310,98,22,40),id:'low-tunnel'});
+ if(n===5&&t.cage){const c=t.cage;out.push({...B(c.x-5,c.y-5,c.w+10,5),id:'cage-top'},{...B(c.x-5,c.y+c.h,c.w+10,5),id:'cage-floor'},{...B(c.x-5,c.y,5,c.h),id:'cage-left'},{...B(c.x+c.w,c.y,5,c.h),id:'cage-right'});}
+ if((n===8)&&!t.open)out.push({...B(709,98,28,40),id:'low-tunnel'});
  if(n===26)out.push(B(130,120,35),B(210,97,28));
  if(n===33)out.push(B(98,125,28));
  if(n===34&&t.at.fall!==undefined&&t.falling.y>=143)out.push({...t.falling,oneway:true});
@@ -83,7 +95,7 @@ export function trollHazards(r,s){
  if(n===7)spike(15,150,14);
  if(n===3)for(const b of bushBodies(s,r)){const age=time-(t.at['b'+b.x]??Infinity);if(age>.16&&age<.75)spike(b.x,b.y-14,b.w,14)}
  if(n===6){const a=time-(t.at.pop??Infinity);if(a>=0&&a<1.1)out.push({...B(128,190-Math.sin(Math.min(1,a/.5)*Math.PI/2)*70,18,55),type:'pop'})}
- if(n===24||n===40||n===49)for(let k=0;k<4;k++){const a=time-(t.at['roof'+k]??Infinity);if(a>=0&&a<1.3)out.push({...B(100+k*60,25+Math.min(150,a*a*250),13,17),type:'spike'})}
+ if(n===24||n===40||n===49)for(let k=0;k<(n===49?2:4);k++){const a=time-(t.at['roof'+k]??Infinity);if(a>=0&&a<1.3)out.push({...B(n===49?330+k*115:100+k*60,25+Math.min(150,a*a*250),13,17),type:'spike'})}
  if(n===31||n===32||n===50){if(!t.flag)spike(132,-7,83,11)}
  if(n===33)spike(124,156,120,10);
  if(n===41){for(let k=0;k<5;k++){spike(75+k*50,k%2?20:148,18,12)}}
@@ -113,6 +125,7 @@ export function trollEvent(r,s,e){
 }
 export function trollBefore(r,s,input,dt){
  const t=r.troll,n=s.troll,p=r.player,time=r.sceneTime;
+ if(n===7&&t.reverse&&p.x>=(s.restoreAt||470)){t.reverse=false;once(t,'restored',time);r.message='好消息：左右恢复正常了。就在现在。';}
  if(n===14&&p.x>90&&p.x<110)t.reverse=true;
  if(n===32&&p.x>70&&p.x<90&&p.grounded)t.flag=true;
  if(n===41&&input.jump){t.gravity*=-1;p.vy=0;}
@@ -127,24 +140,30 @@ export function trollTick(r,s,input,dt,old){
  if(n===6&&p.x>92)once(t,'pop',time);
  if([5,8,9].includes(n)&&r.revealed.has('question')){
   const age=once(t,'question',time);
+  if(n===5&&!t.cage){t.cage={x:p.x-6,y:p.y-13,w:p.w+12,h:p.h+17};r.message='谢谢光临，包间已经锁好了。R 可以重新排队。';}
   if(n!==5&&!t.mushroomTaken){t.mushroom={...B(95+Math.min(40,age*15),95+Math.min(53,age*45),12,12)};if(hit(p,t.mushroom)){t.mushroomTaken=true;t.size=n===8?'big':'small';const feet=p.y+p.h;p.w=n===8?25:5;p.h=n===8?35:7;p.y=feet-p.h;}}
  }
+ if(n===5&&t.cage){const c=t.cage;p.x=Math.max(c.x+3,Math.min(c.x+c.w-p.w-3,p.x));p.y=Math.max(c.y+11,Math.min(c.y+c.h-p.h,p.y));}
+ if(n===8&&t.size==='big'&&p.grounded)t.safeGiant={x:p.x,y:p.y};
+ if(n===8&&t.size==='big'&&p.y>s.bottom-10&&t.safeGiant){Object.assign(p,t.safeGiant,{vy:0});r.message='无敌归无敌，坑还是得跳。';}
  if(n===4&&!t.open&&t.slamAt===undefined&&hit(p,B(t.door.x-2,t.door.y,22,26))){t.slamAt=time;p.vy=-145;r.message='门开了，你先飞一会儿。'}
  if(t.slamAt!==undefined&&time-t.slamAt>.24)r.trollDeath='门打开了，你也飞走了。';
  if([11,17,19,21,37,38,44,48,49].includes(n))for(const b of trollSolids(r,s))if(b.id?.startsWith('p')){
   const k=Number(b.id.slice(1));if(Math.abs(p.x-b.x)<38)once(t,b.id,time);
   if(n===21&&on(p,b)&&b.w===27&&b.x+48<s.right-110)t.broken.push(k);
+  if(n===48&&on(p,b))once(t,'land'+k,time);
+  if(n===48&&k<stepBodies(s).length-1&&t.at['land'+k]!==undefined&&!on(p,b)&&time-t.at['land'+k]>.18)t.broken.push(k);
   if(n===44&&k%3===1&&on(p,b))once(t,'spikestep'+k,time);
   if(n===44&&k%3===2&&on(p,b)){const a=once(t,'step'+k,time);if(a>.18)t.broken.push(k)}
  }
  if(n===21)for(let x=92,k=0;x+48<s.right-110;x+=48,k++){const y=146-(k%3)*9;if(p.x<x+27&&p.x+p.w>x&&old.y+old.h<=y+1&&p.y+p.h>=y)once(t,'fakefall'+k,time);}
  if(n===17&&p.x>s.right-170&&!t.head)t.head={...B(s.right-155,100,20),id:'last-head'};
  if(n===23&&r.revealed.has('fragile-head')&&on(p,s.hidden[0]))t.broken.push('head');
- if(n===24||n===40||n===49)for(let k=0;k<4;k++)if(p.x>64+k*60)once(t,'roof'+k,time);
+ if(n===24||n===40||n===49)for(let k=0;k<(n===49?2:4);k++)if(p.x>(n===49?300+k*115:64+k*60))once(t,'roof'+k,time);
  if(n===15&&p.x>95&&t.at.poop===undefined){once(t,'poop',time);t.shots.push({...B(130,25,13,14),vx:0,vy:60})}
- if(n===25||n===38||n===49||n===41||n===50&&t.at.finale!==undefined||n===46&&t.at.confetti!==undefined){if(p.x>65){const a=once(t,'rain',time);if(a<([38,49].includes(n)?12:4)&&Math.floor(a*6)>Math.floor((a-dt)*6)){const k=Math.floor(a*6);t.shots.push({...B(([38,49,50].includes(n)?Math.max(30,p.x-70):30)+(k*71)%180,20,8,9),vx:(k%3-1)*15,vy:55+k%4*9,kind:[46,50].includes(n)?'confetti':'poop'})}}}
+ if(n===25||n===38||n===49||n===41||n===50&&t.at.finale!==undefined||n===46&&t.at.confetti!==undefined){if(p.x>(n===49?430:65)){const a=once(t,'rain',time);if(a<([38,49].includes(n)?12:4)&&Math.floor(a*6)>Math.floor((a-dt)*6)){const k=Math.floor(a*6);t.shots.push({...B(([38,49,50].includes(n)?Math.max(30,p.x-70):30)+(k*71)%180,20,8,9),vx:(k%3-1)*15,vy:55+k%4*9,kind:[46,50].includes(n)?'confetti':'poop'})}}}
  for(const b of t.shots){b.x+=b.vx*dt;b.y+=b.vy*dt}t.shots=t.shots.filter(b=>b.y<230);
- if(n===27||n===49){if(p.x>85){const a=once(t,'cloud',time);t.cloud={...B(305-a*105,105+Math.sin(a*4)*18,43,18)};if(a>3)t.cloud=null}}
+ if(n===27||n===49){if(p.x>85){const a=once(t,'cloud',time);t.cloud={...B(305-a*105,(n===49?60:105)+Math.sin(a*4)*18,43,18)};if(a>3)t.cloud=null}}
  for(const m of t.monsters)if(m.alive){
   if(t.size==='big'&&hit(p,m)){m.alive=false;m.knock=1;continue}
   if(n===45&&Math.abs(p.x-m.x)<55&&!m.changed){m.vx*=-2;m.changed=true}
@@ -171,10 +190,12 @@ export function trollTick(r,s,input,dt,old){
  if(n===50&&p.y<80)t.usedLift=true;
  if(n===50&&p.x>286&&t.usedLift)once(t,'finale',time);
  if(n===50&&t.fake&&t.at.charge!==undefined&&time-t.at.charge>1.5)t.open=true;
- for(const h of trollHazards(r,s))if(hit(p,h)){if(h.type==='slime'&&t.size==='big')continue;r.trollDeath=h.type==='poop'?'这份礼物有点重量。':h.type==='flag'?'存档失败，倒下成功。':'这回看清是谁干的了。';break}
+ for(const h of trollHazards(r,s))if(hit(p,h)){if(t.size==='big')continue;r.trollDeath=h.type==='poop'?'这份礼物有点重量。':h.type==='flag'?'存档失败，倒下成功。':'这回看清是谁干的了。';break}
 }
 export function trollExit(r,s){const n=s.troll,t=r.troll;if([4,20,28,46,50].includes(n)&&!t.open)return false;if(n===4&&r.sceneTime-(t.openAt??Infinity)<.4)return false;if(n===50&&(!t.usedLift||t.at.finale===undefined||r.sceneTime-t.at.finale<2))return false;if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;if(n===29&&hit(t.drag,t.door))return false;if(n===32&&r.player.x<t.door.x)return false;return hit(r.player,t.door)}
 export function trollHint(s){return s.hint||s.intro}
 
 export function bushBodies(s,r){const surfaces=[...s.platforms,...(r?comboSolids(r,s):(s.combo||[]).filter(t=>['collapse','slide'].includes(t.kind)).map(t=>t.box))];return [98,170,233].flatMap(x=>{const b=surfaces.find(b=>x>=b.x&&x<b.x+b.w);return b?[{x,y:b.y,w:Math.min(18,b.x+b.w-x),h:7}]:[]})}
 export function visibleHidden(s,r,b){return r?.revealed.has(b.id)&&!(s.troll===23&&b.id==='fragile-head'&&r.troll?.broken.includes('head'))}
+
+export function stepBodies(s){if(s.steps)return s.steps.map(([x,y,w])=>B(x,y,w));const out=[];for(let x=92,k=0;x<s.right-110;x+=s.troll===37?37:48,k++)out.push(B(x,146-(k%3)*9,s.troll===37?15:27));return out;}
