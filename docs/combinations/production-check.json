@@ -1,0 +1,11 @@
+{
+  "release": "pixel-combinations-2026-12-04",
+  "rooms": 50,
+  "longRooms": 26,
+  "firstExit": 670,
+  "heads": 116,
+  "rankingRule": "pixel-50-combo-v4",
+  "rankingsAvailable": true,
+  "hint": true,
+  "errors": []
+}
