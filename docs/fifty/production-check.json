@@ -1,0 +1,8 @@
+{
+  "rooms": 50,
+  "hintButton": true,
+  "retryButton": true,
+  "official50": true,
+  "rotation": true,
+  "errors": []
+}
