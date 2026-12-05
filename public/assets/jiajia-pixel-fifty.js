@@ -55,7 +55,7 @@ export function resetTroll(r,s,preserve=false){
  if(n===20||n===50)t.fake={...s.exit,smile:true};
  if(n===34)t.falling={...B(n===34?140:-90,n===34?20:100,n===34?90:65,17),text:n===34?'陷阱':'开发者的提示'};
  if(n===43)t.drag=null;
- if(n===50){t.drag.meta=true;t.drag.y=-32;}
+ if(n===50)Object.assign(t.drag,{x:0,y:35,w:125,meta:false});
  if(n===26)t.monsters=[{...B(230,148,18,12),vx:0,vy:0,alive:true,copy:true,left:166,right:333,grounded:true}];
  if(n===37)t.monsters=[{...B(-282,148,18,12),vx:25,vy:0,alive:true,left:-294,right:-260,grounded:true}];
  if(n===45)t.monsters=wildSlimes(s);
@@ -207,7 +207,7 @@ export function trollTick(r,s,input,dt,old){
  if(n===20&&!t.open)t.door.y=-80;else if(n===20&&t.door.y<s.exit.y)t.door.y=Math.min(s.exit.y,t.door.y+110*dt);
  if(n===32&&p.y>100&&p.x<t.door.x&&t.door.x-p.x<55)t.door.x+=105*dt;
  if(n===32&&(t.at.doorFell!==undefined||t.door.x+t.door.w>s.right)){t.door.x=Math.min(t.door.x,s.right-7);t.door.y=Math.min(400,t.door.y+200*dt);once(t,'doorFell',time);r.message='门掉下去了。珈珈还活着，按 R 自己重来。';}
- if(n===34&&p.x>80){once(t,'fall',time);if(n===34)t.falling.y=Math.min(143,t.falling.y+165*dt);else t.falling.x=Math.min(170,t.falling.x+230*dt)}
+ if(n===34){if(p.x+p.w>t.falling.x-18&&p.x<t.falling.x+t.falling.w+18)once(t,'fall',time);if(t.at.fall!==undefined)t.falling.y=Math.min(143,t.falling.y+650*dt);}
  if(n===37){t.progress=Math.min(100,Math.floor(Math.max(0,p.x-70)/((s.decoyFinishX||s.right-110)-70)*100));if(p.grounded&&p.x+p.w>=s.decoyFinishX-10&&Math.abs(p.y+p.h-160)<.1)t.progress=100;if(t.progress===100)t.achievement=true}
  if(n===46&&p.x>s.exit.x-60)once(t,'confetti',time);
  if(n===47){const floor=s.platforms.find(b=>t.flagBox.x>=b.x&&t.flagBox.x<b.x+b.w&&b.y===160);if(floor&&p.x<t.flagBox.x&&t.flagBox.x-p.x<35)t.flagBox.x=Math.min(floor.x+floor.w-t.flagBox.w,t.flagBox.x+70*dt);if(p.grounded&&p.x>t.flagBox.x&&hit(p,t.flagBox)){const surface=s.platforms.find(b=>on(p,b));if(surface){const safe=[p.x,surface.x+2,surface.x+surface.w-p.w-2].find(x=>!(s.combo||[]).some(h=>['roof','spike'].includes(h.kind)&&x<h.box.x+h.box.w&&x+p.w>h.box.x));if(safe!==undefined)r.checkpoint={id:'wheel',start:[safe,surface.y],flags:[]}}}}
@@ -230,6 +230,7 @@ function deepen(s){
  if(n===37){
   s.steps=Array.from({length:100},(_,k)=>[92+k*37,146-k%3*9,15]);s.right=3900;s.decoyFinishX=3800;s.platforms=[F(3790,110)];
   s.offscreenLeft=-710;s.exit=B(-674,134,18,26);s.platforms=s.platforms.filter(b=>b.x!==-32);s.platforms.push(F(-112,185),B(-158,143,28),B(-212,121,30),F(-294,52),B(-344,138,28),B(-397,117,29),F(-480,56),B(-532,140,28),B(-585,120,28),F(-690,78));
+  for(const k of [10,28,46,67,85]){const b=s.steps[k];s.hidden.push({...B(b[0]+b[2]+3,b[1]-34,14,7),id:'decoy-head-'+k});}
   s.secretRoute=[[-141,143],[-197,121],[-270,160],[-330,138],[-382,117],[-467,160],[-518,140],[-571,120],[-640,160]];
   s.hidden.push({...B(-153,109,16,7),id:'secret-head-1'},{...B(-337,104,14,7),id:'secret-head-2'},{...B(-354,88,14,7),id:'secret-head-stack'},{...B(-574,86,16,7),id:'secret-head-final'});
   s.checkpoints.push({id:'secret-rest',box:B(-477,134,25,26),start:[-470,160]});s.hint='左边不是终点，是入口。里面的砖还会一层接一层。';
@@ -243,7 +244,8 @@ function deepen(s){
  s.spikes=[B(294,150,10,10),B(496,150,10,10),B(704,150,10,10)];
  s.route=[[182,140],[254,160],[367,136],[451,160],[583,141],[660,160],[794,138],[855,160]];
  }
- if(n===36){s.platforms=[F(-32,150),B(118,188,104,52),F(222,130)];s.hidden=[{...B(118,153,104,8),id:'prison'}];s.combo=[{kind:'slide',box:B(153,127,26,8),dx:26,dy:0,trigger:100,delay:0}];s.right=352;s.exit=B(327,134,18,26);s.checkpoints=[];delete s.identity;s.route=[[165,127],[245,160]];}
+ if(n===36){s.platforms=[F(-32,150),B(118,188,104,52),F(222,130)];s.hidden=[{...B(118,153,104,8),id:'prison'}];s.combo=[{kind:'slide',box:B(153,127,26,8),dx:26,dy:0,trigger:100,delay:0}];s.platforms[2]=F(222,78);s.platforms.push(F(440,140));s.combo.push({kind:'slide',box:B(326,140,32),dx:26,dy:0,trigger:300,delay:0},{kind:'collapse',box:B(380,121,32),delay:.24},{kind:'roof',box:B(490,65,12,15),trigger:462,delay:.15});s.hidden.push({...B(300,126,14,7),id:'prison-escape-head'});s.spikes=[B(270,150,10,10),B(514,150,12,10)];s.right=580;s.exit=B(553,134,18,26);s.checkpoints=[];delete s.identity;s.route=[[165,127],[245,160],[342,140],[396,121],[465,160],[545,160]];}
+ if(n===47){s.platforms=s.platforms.flatMap(b=>b.x===375?[B(375,145,25),B(428,145,26)]:b.x===542?[]:[b]);s.combo.push({kind:'collapse',box:B(400,145,28),delay:.22},{kind:'slide',box:B(542,139,27),dx:26,dy:0,trigger:520,delay:0},{kind:'roof',box:B(654,60,12,15),trigger:594,delay:.14});s.spikes=[B(626,150,12,10)];s.route=[[119,141],[186,160],[296,160],[387,145],[414,145],[440,145],[483,160],[555,139],[606,160]];}
  const ambush={1:[197,106],3:[238,104],4:[282,108],6:[125,111],7:[112,106],15:[124,108],16:[116,106],20:[388,105],21:[625,94],24:[164,87],25:[232,104],26:[393,98],28:[104,107],29:[386,98],33:[109,91],34:[496,105],35:[448,78],38:[444,88],39:[110,108],42:[282,106],43:[244,126],46:[387,102],47:[555,105]};
  if(ambush[n]){const [x,y]=ambush[n];s.hidden.push({...B(x,y,14,7),id:'ambush-head-'+n});}
  const headPositions={"ambush-head-1":[161,126],"ambush-head-3":[205,126],"ambush-head-4":[253,126],"ambush-head-6":[149,111],"ambush-head-7":[131,106],"combo-head-14":[174,106],"ambush-head-15":[145,108],"ambush-head-16":[87,126],"ambush-head-20":[352,126],"ambush-head-21":[476,103],"ambush-head-24":[130,106],"ambush-head-25":[199,126],"ambush-head-26":[351,126],"combo-head-27":[132,106],"ambush-head-28":[125,107],"ambush-head-29":[352,126],"chase-head":[330,126],"chase-head-2":[545,126],"ambush-head-34":[461,126],"ambush-head-35":[419,103],"ambush-head-38":[409,105],"ambush-head-39":[78,126],"king-head":[153,126],"ambush-head-42":[249,126],"ambush-head-43":[68,126],"ambush-head-46":[352,126],"ambush-head-47":[519,126],"vanish-head":[626,111],"ambush-head-33":[203,122]};

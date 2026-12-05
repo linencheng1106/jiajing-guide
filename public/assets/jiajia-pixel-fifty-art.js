@@ -7,6 +7,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
  const cloud=b=>drawSkyCloud(rect,b,s);
 
+ if(s.troll===34&&t.at.fall===undefined){rect('#806448',t.falling.x,t.falling.y,t.falling.w,t.falling.h);rect('#fff2cc',t.falling.x+1,t.falling.y+1,t.falling.w-2,t.falling.h-2);text('陷阱',t.falling);}
  if(s.troll===27&&t.ambushCloud&&['dormant','warning'].includes(t.ambushCloud.phase))cloud(t.ambushCloud);
  if(s.troll===21){for(let x=92,k=0;x<s.right-110;x+=48,k++){const age=r.sceneTime-(t.at['fakefall'+k]??Infinity);const b={x,y:146-(k%3)*9+(age>0?Math.min(120,age*110):0),w:27,h:8};if(!t.broken.includes(k))tile(rect,b)}}
  if(s.troll===15){const x=120,y=8;rect('#fffdf6',x,y+5,38,7);rect('#fffdf6',x+7,y,22,16);rect('#fffdf6',x+29,y+7,8,5);}else if([25,38,49].includes(s.troll))cloud({x:[38,49].includes(s.troll)?Math.max(30,r.player.x-70):25,y:8,w:190,h:14});

@@ -204,6 +204,7 @@ async function start(saved=null,official=false){
  accumulator=0;setOverlay('play');paint();
 }
 function retry(){
+ signGesture=null;dragging=false;
  clearInput();
  stopSounds();
  challenge.record(0,8);retryRun(run);accumulator=0;setOverlay('play');paint();
@@ -287,21 +288,22 @@ characterReady.then(()=>{root.querySelector('.pixel-character-status').textConte
 const objects=document.createElement('div');objects.className='pixel-object-ui';stage.append(objects);
 let uiScene=-1,achievementSent=false,signGesture=null,suppressSignClick=false;
 function paintObjects(scene){
+ if(run?.phase!=='playing')signGesture=null;
  if(!run||!isRunning()){paintHudAttacks();root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();uiScene=-1;return}
  if(uiScene!==run.index){root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();signGesture=null;uiScene=run.index;if(scene.troll===28){for(const name of ['吴彦祖','彭于晏','玩家自己','陈冠希']){const b=document.createElement('button');b.textContent=name;b.dataset.quiz='1';b.onclick=()=>queueEvent({type:'answer'});objects.append(b)}}}
  paintHudAttacks();
  for(const b of objects.querySelectorAll('[data-quiz]'))b.hidden=run.player.x<scene.exit.x-160||run.troll.open;
- let notice=objects.querySelector('.pixel-notice');if(scene.billboard){if(!notice){notice=document.createElement('p');notice.className='pixel-notice troll-status';objects.append(notice)}notice.textContent=scene.billboard.text;notice.style.top='8px';notice.hidden=run.player.x>210;}else notice?.remove();
+ let notice=objects.querySelector('.pixel-notice');if(scene.billboard){if(!notice){notice=document.createElement('p');notice.className='pixel-notice troll-status';objects.append(notice)}notice.textContent=scene.billboard.text;notice.classList.toggle('pixel-quiz-question',scene.troll===28);notice.style.top=scene.troll===28?'35%':'8px';notice.hidden=run.player.x>210;}else notice?.remove();
  const drag=run.troll?.drag;let caption=root.querySelector('.pixel-sign-caption');
  if(drag){
   if(!caption){
    caption=document.createElement(drag.pausePanel?'div':'button');caption.className='pixel-sign-caption';if(drag.pausePanel){caption.classList.add('pixel-pause-platform');caption.innerHTML='<h2>游戏暂停</h2><div class="pixel-actions">'+button('resume','继续',true)+button('retry','重试本关')+button('notes','看卷轴')+'</div>';}objects.append(caption);
    caption.addEventListener('pointerdown',e=>{
     if(!isRunning()||e.button!==0)return;e.preventDefault();e.stopPropagation();clearInput();stage.focus({preventScroll:true});
-    const d=run.troll.drag;signGesture={pointer:e.pointerId,start:worldPoint(e),box:{...d},preview:null,action:e.target.closest('[data-pixel-action]')?.dataset.pixelAction};
+    const d=run.troll.drag;signGesture={pointer:e.pointerId,start:worldPoint(e),box:{...d},view:cameraFor(scenes[run.index],run),rect:canvas.getBoundingClientRect(),preview:null,action:e.target.closest('[data-pixel-action]')?.dataset.pixelAction};
     queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2});if(e.isTrusted)caption.setPointerCapture(e.pointerId);
    });
-   caption.addEventListener('pointermove',e=>{if(!signGesture||e.pointerId!==signGesture.pointer)return;const p=worldPoint(e),g=signGesture;g.preview=dragSignTo(g.box,g.start,p);paintObjects(scenes[run.index]);});
+   caption.addEventListener('pointermove',e=>{if(!signGesture||e.pointerId!==signGesture.pointer)return;const g=signGesture,v=g.view,b=g.rect,s=scenes[run.index];let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(s.flipped){x=1-x;y=1-y}g.preview=dragSignTo(g.box,g.start,{x:v.x+x*v.width,y:v.y+y*v.height});g.preview.x=Math.max(Math.max(s.offscreenLeft??-25,v.x+2),Math.min(s.right-g.box.w,v.x+v.width-g.box.w-2,g.preview.x));g.preview.y=Math.max(v.y+2,Math.min(200,v.y+v.height-g.box.h-2,g.preview.y));paintObjects(scenes[run.index]);});
    caption.addEventListener('pointerup',e=>{if(!signGesture)return;const g=signGesture;signGesture=null;if(g.preview&&Math.hypot(g.preview.x-g.box.x,g.preview.y-g.box.y)>1.5){suppressSignClick=true;queueEvent({type:'place',x:g.preview.x+g.box.w/2,y:g.preview.y});setTimeout(()=>{suppressSignClick=false},0);}else if(g.action){suppressSignClick=true;if(g.action==='resume')setOverlay('play');else if(g.action==='retry')retry();else if(g.action==='notes')setOverlay('notes');setTimeout(()=>{suppressSignClick=false},0);}paintObjects(scenes[run.index]);});
    caption.addEventListener('pointercancel',()=>{signGesture=null;paintObjects(scenes[run.index]);});
    caption.addEventListener('click',e=>{if(!run?.troll?.drag){e.stopPropagation();return}if(suppressSignClick){e.preventDefault();e.stopPropagation();return}if(run.troll.drag.pausePanel)return;if(e.detail===0){const d=run.troll.drag;queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2})}});
@@ -316,6 +318,7 @@ function paintObjects(scene){
  }else{caption?.remove();signGesture=null;}
  let status=objects.querySelector('.troll-status:not(.pixel-notice)');if(!status){status=document.createElement('p');status.className='troll-status';objects.append(status)}
  if(run.troll?.achievement&&!achievementSent){achievementSent=document.dispatchEvent(new Event('jiajia:actually-jumped',{cancelable:true}));}
+ status.classList.toggle('pixel-quiz-question',scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open);
  status.classList.toggle('pixel-decoy-progress',scene.troll===37&&!run.troll.secret);
  status.textContent=scene.troll===32&&run.troll.at.doorFell!==undefined?'门掉下去了。珈珈还活着，按 R 自己重来。':scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===50&&run.troll.at.finale!==undefined&&run.sceneTime-run.troll.at.finale<2?'通关！？先等等……':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
  for(const b of root.querySelectorAll('[data-pixel-key=left],[data-pixel-key=right],[data-pixel-key=jump]'))b.hidden=scene.troll===41;

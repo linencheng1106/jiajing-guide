@@ -6,7 +6,7 @@ import {makeRun,step,developerRevive} from '../public/assets/jiajia-doodle-world
 import {shoot} from '../public/assets/jiajia-doodle-combat.js';
 import {createRun,simulate,startScene,retryRun} from '../public/assets/jiajia-pixel-world.js';
 
-export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-50-gauntlet-v9'};
+export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-50-refined-v10'};
 export function replayGame(game:string,seed:number,log:any[]){
  if(!Object.hasOwn(gameRules,game))fail(400,'未知游戏。');
  if(!Array.isArray(log)||!log.length||log.length>18000)fail(400,'操作记录长度无效。');
@@ -45,7 +45,7 @@ export async function createGameRankings(db:Database|null){
  }
  const check=(game:string)=>{if(!Object.hasOwn(gameRules,game))fail(400,'未知游戏。');return gameRules[game as keyof typeof gameRules]};
  async function board(game:string,kind:string,userId?:number,requestedVersion?:string){
-  const current=check(game),version=requestedVersion||current;if(version!==current&&!(game==='pixel'&&['pixel-40-v1','pixel-40-remaster-v2','pixel-50-troll-v3','pixel-50-combo-v4','pixel-50-audit-v5','pixel-50-surprise-v6','pixel-50-playtest-v7','pixel-50-encounters-v8'].includes(version)))fail(400,'未知规则版本。');if(!['first','best'].includes(kind))fail(400,'未知榜单。');
+  const current=check(game),version=requestedVersion||current;if(version!==current&&!(game==='pixel'&&['pixel-40-v1','pixel-40-remaster-v2','pixel-50-troll-v3','pixel-50-combo-v4','pixel-50-audit-v5','pixel-50-surprise-v6','pixel-50-playtest-v7','pixel-50-encounters-v8','pixel-50-gauntlet-v9'].includes(version)))fail(400,'未知规则版本。');if(!['first','best'].includes(kind))fail(400,'未知榜单。');
   if(!db)return {available:false,rows:[],mine:null,version};
   const field=kind==='first'?'first_id':'best_id';
   const cte=`WITH ranked AS (SELECT u.id AS player,u.nickname,r.score,r.duration,r.deaths,r.revived,RANK() OVER(ORDER BY r.score DESC,r.duration ASC) AS rank FROM jiajing.game_records g JOIN jiajing.game_runs r ON r.id=g.${field} JOIN jiajing.users u ON u.id=g.user_id WHERE g.game=? AND g.version=?)`;

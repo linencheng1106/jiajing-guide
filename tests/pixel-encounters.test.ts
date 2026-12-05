@@ -40,8 +40,8 @@ test('Confetti appears in the current doorway view instead of the start of the l
 test('The expanded vanishing route has timed-collapse boards and an aerial obstruction',()=>{
  const r=createRun(47),s=scenes[47];assert.ok(stepBodies(s).length>=12);assert.ok(r.troll.monsters.some(m=>m.flight));const b=stepBodies(s)[2];Object.assign(r.player,{x:b.x+3,y:b.y-17,vy:0,grounded:true});for(let k=0;k<40;k++)tick(r);assert.ok(r.troll.broken.includes(2));assert.ok(!trollSolids(r,s).some(b=>b.id==='p2'));
 });
-test('The final draggable message begins outside the arena and cannot support the player there',()=>{
- const r=createRun(49),s=scenes[49];assert.equal(r.troll.drag.meta,true);assert.ok(!trollSolids(r,s).some(b=>b.id==='sign'));trollEvent(r,s,{type:'click',x:200,y:-26});trollEvent(r,s,{type:'place',x:180,y:148});assert.equal(r.troll.drag.meta,false);assert.ok(trollSolids(r,s).some(b=>b.id==='sign'));
+test('The final draggable message starts inside the arena and resets to a stable draggable position',()=>{
+ const r=createRun(49),s=scenes[49];assert.equal(r.troll.drag.meta,false);assert.equal(r.troll.drag.x,0);trollEvent(r,s,{type:'click',x:50,y:40});trollEvent(r,s,{type:'place',x:180,y:148});assert.equal(r.troll.drag.meta,false);assert.ok(trollSolids(r,s).some(b=>b.id==='sign'));
 });
 test('About three quarters of the rooms have a deliberately placed head surprise',()=>{
  const count=scenes.filter(s=>s.hidden.length||[17,19].includes(s.troll)).length;assert.equal(count,38);
