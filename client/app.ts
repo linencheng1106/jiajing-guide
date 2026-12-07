@@ -15,10 +15,59 @@ const params=()=>new URLSearchParams(location.search);
 const path=()=>decodeURI(location.pathname).replace(/\/$/,'')||'/';
 const main=$('#main');
 async function api(p:string,data?:any,signal?:AbortSignal){const r=await fetch('/api/'+p,{method:data===undefined?'GET':'POST',...(data===undefined?{}:{headers:{'Content-Type':'application/json','X-Jiajing-Request':'1'},body:JSON.stringify(data)}),signal});const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败，请稍后重试。');return j}
-async function boot(){state=await api('bootstrap');docs=state.entries}
+function normalizeClientEvents(list:Entry[]){
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+ return list.map(raw=>{
+  const e={...raw};
+  if(e.kind==='event'&&e.status==='可报名'&&(!e.verified||!e.signupUrl||!e.deadline||e.deadline<today)){
+   const ended=Boolean(e.eventDate&&e.eventDate<today);
+   const expired=Boolean(e.deadline&&e.deadline<today);
+   e.signupUrl=null;
+   e.status=ended?'往期':expired&&e.verified&&e.eventDate>=today?'即将举行':expired&&!e.eventDate?'往期':'待确认';
+  }
+  return e;
+ });
+}
+async function syncSession(){
+ try{
+  const s=await api('session');
+  const prevUser=state.user?.id||0,prevAuth=state.authMode,prevModel=state.modelReady;
+  state.name=s.name||state.name;state.subtitle=s.subtitle||state.subtitle;
+  state.user=s.user??null;state.authMode=s.authMode;state.modelReady=Boolean(s.modelReady);
+  let changed=prevUser!==(state.user?.id||0)||prevAuth!==state.authMode||prevModel!==state.modelReady;
+  const hidden=new Set<string>(s.overrides?.hidden||[]),updated:Entry[]=s.overrides?.updated||[];
+  if(hidden.size||updated.length){
+   const bySlug=new Map<string,Entry>(docs.filter(d=>!hidden.has(d.slug)).map(d=>[d.slug,d]));
+   for(const u of updated)bySlug.set(u.slug,u);
+   docs=[...bySlug.values()];state.entries=docs;changed=true;
+  }
+  chrome();
+  const p=path(),typing=document.activeElement?.matches('input,textarea,select');
+  if(!typing&&!(p==='/assistant'&&(chat.length||busy))&&(changed||['/login','/me','/admin','/assistant'].includes(p))){
+   await render();if(p==='/assistant')openJiajiaFromLink();
+  }
+ }catch{}
+}
+async function boot(forceFresh=false){
+ if(!forceFresh){
+  try{
+   const r=await fetch('/assets/seed-catalog.json');
+   if(r.ok){
+    const seed=await r.json();
+    if(Array.isArray(seed?.entries)){
+     state={name:seed.name||'珈境指南',subtitle:seed.subtitle||'武汉大学港澳台学生事务指南',user:null,authMode:'password',modelReady:false,entries:normalizeClientEvents(seed.entries),checklist:seed.checklist||[]};
+     docs=state.entries;
+     void syncSession();
+     return;
+    }
+   }
+  }catch{}
+ }
+ state=await api('bootstrap');docs=state.entries;
+}
 function notice(t:string){$('#notice').textContent=t;setTimeout(()=>{if($('#notice').textContent===t)$('#notice').textContent=''},4300)}
 const brand=()=>`<a class="brand" href="/"><span class="brandmark">${icon('book')}</span>${h(state.name)}</a>`;
-function chrome(){const p=path();$('#header').innerHTML=`<div class="mast wrap">${brand()}<nav aria-label="主导航">${nav.map(([url,t])=>`<a class="${(url==='/'?p==='/':p.startsWith(url))?'on':''}" href="${url}">${t}</a>`).join('')}</nav><div class="controls"><a class="tool topSearch" aria-label="全站搜索" href="/search">${icon('search')}</a><a class="utilityCommunity" href="/community">学生互助</a><a class="pill" href="/assistant">${icon('spark')} 珈珈助手</a><a class="pill solid" href="${state.user?'/me':'/login?next='+enc(location.pathname+location.search)}">${h(state.user?'个人中心':'登录')}</a><button class="tool mobile-nav" data-act="menu" aria-label="展开导航" aria-expanded="false">${icon('menu')}</button></div></div><div class="wrap menu hidden" id="menu">${fullnav.map(([p,t])=>`<a href="${p}">${t}</a>`).join('')}</div>`;$('#footer').innerHTML=`<div class="wrap foot"><div>${brand()}<span class="sub">武汉大学港澳台学生事务指南 · ${teamName}</span></div><div class="line"><a href="/community">学生互助</a><a href="/help">组织与求助</a><a href="/feedback">投稿与纠错</a><a href="/about">关于本站</a><a href="/about#privacy">隐私与使用说明</a>${state.user?.admin?'<a href="/admin">编辑后台</a>':''}</div></div>`}
+function chrome(){const p=path(),tc=isTradScript();$('#header').innerHTML=`<div class="mast wrap">${brand()}<nav aria-label="主导航">${nav.map(([url,t])=>`<a class="${(url==='/'?p==='/':p.startsWith(url))?'on':''}" href="${url}">${t}</a>`).join('')}</nav><div class="controls"><a class="tool topSearch" aria-label="全站搜索" href="/search">${icon('search')}</a><button type="button" class="tool scriptToggle" data-act="toggle-script" data-no-trad aria-label="切换繁体或简体中文">${tc?'简体':'繁體'}</button><a class="utilityCommunity" href="/community">学生互助</a><a class="pill" href="/assistant">${icon('spark')} 珈珈助手</a><a class="pill solid" href="${state.user?'/me':'/login?next='+enc(location.pathname+location.search)}">${h(state.user?'个人中心':'登录')}</a><button class="tool mobile-nav" data-act="menu" aria-label="展开导航" aria-expanded="false">${icon('menu')}</button></div></div><div class="wrap menu hidden" id="menu">${fullnav.map(([p,t])=>`<a href="${p}">${t}</a>`).join('')}<button type="button" class="tool scriptToggle" data-act="toggle-script" data-no-trad>${tc?'切换简体':'切換繁體'}</button></div>`;$('#footer').innerHTML=`<div class="wrap foot"><div>${brand()}<span class="sub">武汉大学港澳台学生事务指南 · ${teamName}</span></div><div class="line"><a href="/community">学生互助</a><a href="/help">组织与求助</a><a href="/feedback">投稿与纠错</a><a href="/about">关于本站</a><a href="/about#privacy">隐私与使用说明</a>${state.user?.admin?'<a href="/admin">编辑后台</a>':''}</div></div>`;applyScriptTo($('#header'));applyScriptTo($('#footer'))}
 const wrap=(s:string)=>`<div class="wrap">${s}</div>`;
 const searchForm=(q='')=>`<form class="searchForm" action="/search" role="search">${icon('search')}<input type="search" name="q" aria-label="搜索校园事务" placeholder="例如：学信网查不到学籍" value="${h(q)}" maxlength="160" required><button class="button" type="submit">搜索</button></form>`;
 const tag=(t:string)=>`<span class="tag">${h(t)}</span>`;
@@ -37,14 +86,15 @@ function home(){
  return wrap(`<div class="hero compactHero"><div class="heroCopy"><h1>${h(state.name)}</h1><p>${h(state.subtitle)}</p>${searchForm()}
  <div class="hot">${quick.map(({href,label})=>`<a href="${h(href)}">${h(label)}</a>`).join('')}</div></div>
  <figure class="heroPhoto"><img src="/assets/campus.webp" alt="武汉大学樱园的绿色屋顶与秋日林木" fetchpriority="high"><figcaption>${icon('pin')} <a href="/about#photo-credit">武汉大学 · 樱园</a></figcaption></figure></div>
+ <div id="home-triage-preview" aria-live="polite"></div>
+ ${renderHomeRegionBar()}
  <section class="section homeRoutes" aria-label="校园事务导航">
   ${homeDoor('/new-students','compass','新生清单','从报到准备到开学第一个月。')}
   ${homeDoor('/help','staff','组织与求助','查学校部门和港澳台学生组织。')}
   ${homeDoor('/scholarships','award','奖助学金','查适用对象、通知和申请材料。')}
  </section>
  ${campusStart()}
- <section class="section">${sec('近期截止事项','/events','比赛与活动')}${upcoming()}</section>
- <p class="careDemoLink"><a class="inlink" href="/experience">初次见面，三分钟认识珈珈 →</a></p>`);
+ <section class="section">${sec('近期截止事项','/events','比赛与活动')}${upcoming()}</section>`);
 }
 function homeDoor(url:string,i:string,title:string,summary:string){
  return `<a class="qcard" href="${url}">${tile(i)}<span><strong>${title}</strong><small>${summary}</small></span></a>`;
@@ -63,7 +113,7 @@ function article(e:Entry){return readingPage(e)}
 function checklist(){
  let checked:string[]=[];try{const saved=JSON.parse(localStorage.getItem('jiajing.checks')||'[]');if(Array.isArray(saved))checked=saved}catch{}
  const n=state.checklist.reduce((s:number,g:any)=>s+g.items.length,0);
- return `<p><span id="checklist-progress-text">本机进度 · ${checked.length} / ${n}</span>　<span class="small muted">仅保存在此浏览器</span></p><progress class="progress" max="${n}" value="${checked.length}"></progress><div class="grid">${state.checklist.map((g:any)=>`<section class="item"><h2>${h(g.stage)}</h2>${g.items.map((t:any)=>`<div class="stepcheck"><input type="checkbox" data-check="${h(t.title)}" aria-label="完成${h(t.title)}" ${checked.includes(t.title)?'checked':''}><div><strong>${h(t.title)}</strong><p>${h(t.text)}</p>${docs.find(d=>d.slug===t.slug)?`<a class="inlink small" href="${link(docs.find(d=>d.slug===t.slug))}">查看相关指南</a>`:''}</div></div>`).join('')}</section>`).join('')}</div>`
+  return `${renderChecklistProfileBanner()}<p><span id="checklist-progress-text">本机进度 · ${checked.length} / ${n}</span>　<span class="small muted">仅保存在此浏览器</span></p><progress class="progress" max="${n}" value="${checked.length}"></progress><div class="grid">${state.checklist.map((g:any)=>`<section class="item${checklistStageMatches(g.stage)?' is-current-stage':''}"><h2>${h(g.stage)}${checklistStageMatches(g.stage)?' <span class="tag">当前阶段</span>':''}</h2>${g.items.map((t:any)=>`<div class="stepcheck"><input type="checkbox" data-check="${h(t.title)}" aria-label="完成${h(t.title)}" ${checked.includes(t.title)?'checked':''}><div><strong>${h(t.title)}</strong><p>${h(t.text)}</p>${checklistPermitHint(t.slug)}${docs.find(d=>d.slug===t.slug)?`<a class="inlink small" href="${link(docs.find(d=>d.slug===t.slug))}">查看相关指南</a>`:''}</div></div>`).join('')}</section>`).join('')}</div>`
 }
 
 function searchPage(failed=false){
@@ -81,7 +131,7 @@ function searchPage(failed=false){
  return wrap(head('站内搜索','查校园办事指南、活动、奖助和组织。')+
   `<div class="sbox">${searchForm(q)}</div>
   <div class="chips">${['',...Object.keys(filters)].map(x=>chip('/search','kind',filters[x]||'全部',x,selection,'q='+enc(q)+'&amp;')).join('')}</div>
-  ${q&&!failed?`<p class="small muted">“${h(q)}” · ${rows.length} 条结果</p>`:''}${results}
+  ${q&&!failed?`<p class="small muted">“${h(q)}” · ${rows.length} 条结果</p>${buildTriageCard(q)}`:''}${results}
   ${q?sectionLinks([{label:'浏览办事指南',href:'/guides'},{label:'找相关组织',href:'/help'},{label:'问 AI 助手',href:'/assistant?q='+enc(q)},{label:'向同学提问',href:'/community/new?topic='+enc(q)}]):''}`);
 }
 

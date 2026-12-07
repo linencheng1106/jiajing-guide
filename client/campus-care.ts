@@ -4,9 +4,9 @@ const campusTasks=[
  {name:'第一次在武汉就医',q:'港澳台学生医保怎么办',href:'/guides/healthcare',note:'查挂号、参保与报销的办理入口。'},
 ];
 function campusStart(){
- return '<section class="section campusStart"><div class="sectionhead"><h2>这件事，从哪里开始？</h2><a class="textlink" href="/guides">全部指南 ›</a></div><div class="campusTaskGrid">'+campusTasks.map(t=>
+ return '<section class="section campusStart"><div class="sectionhead"><h2>常用事务直达</h2><a class="textlink" href="/guides">全部指南 ›</a></div><div class="campusTaskGrid">'+campusTasks.map(t=>
  '<article><h3>'+h(t.name)+'</h3><p>'+h(t.note)+'</p><div class="actions"><a class="smallbtn" href="'+t.href+'">看图文步骤</a><a class="smallbtn" href="/assistant?q='+enc(t.q)+'">问珈珈</a></div></article>').join('')+
- '</div><div class="careInvitation"><img src="/assets/jiajia-neutral.webp" alt="" width="70" height="125" loading="lazy"><div><h3>一句报错，也可以从这里开始</h3><p>我是珈珈。告诉我卡住的页面，我陪你找到下一步。</p><a class="button" href="/assistant">和珈珈说说</a></div></div></section>';
+ '</div><div class="careInvitation"><img src="/assets/jiajia-neutral.webp" alt="" width="56" height="100" loading="lazy"><div><h3>卡在某个步骤？直接问珈珈</h3><p>输入页面报错，或上传截图核对下一步。</p><div class="actions"><a class="button" href="/assistant">和珈珈说说</a><a class="smallbtn" href="/assistant#assistant-ocr">看报错截图</a><a class="inlink small" href="/experience">三分钟了解用法</a></div></div></div></section>';
 }
 function careReadingTools(e:Entry){
  const checks=e.slug==='healthcare'?

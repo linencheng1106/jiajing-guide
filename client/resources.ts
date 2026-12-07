@@ -12,8 +12,18 @@ const teamMembers=['林恩丞','黄骏瑜','周善呈','蒋志豪','刘骐恺'];
 function sectionLinks(items:SectionLink[],className='jumpLinks'){
  return `<div class="${className}">${items.map(({label,href})=>`<a href="${h(href)}">${h(label)}</a>`).join('')}</div>`;
 }
+const orgRegionBadges:Record<string,string>={
+ 'org-ipca':'HK · MO · TW',
+ 'org-hong-kong':'HK · 香港同学',
+ 'org-macao':'MO · 澳门同学',
+ 'org-taiwan':'TW · 台湾同学',
+ 'scholarship-hkmo':'HK · MO · 华侨',
+ 'scholarship-tw':'TW · 台湾学生',
+ 'scholarship-other':'HK · MO · TW'
+};
 function directoryCard(e:Entry){
- return `<a class="directoryCard" href="${h(link(e))}"><strong>${h(e.title)}</strong><span>${h(e.summary)}</span></a>`;
+ const badge=orgRegionBadges[e.slug]?`<span class="regionBadge">${h(orgRegionBadges[e.slug])}</span>`:'';
+ return `<a class="directoryCard" href="${h(link(e))}">${badge}<strong>${h(e.title)}</strong><span>${h(e.summary)}</span></a>`;
 }
 function helpDirectory(){
  const links=[
@@ -48,7 +58,7 @@ function newcomerIntro(){
 function scholarshipLanding(){
  const options=docs.filter(d=>d.kind==='scholarship');
  return wrap(head('奖助学金','先选奖项，再按本科或研究生身份查通知和填表资料。')+
-  `<div class="directoryGrid">${options.map(e=>`<a class="directoryCard scholarshipCard" href="${link(e)}"><strong>${h(e.title)}</strong><span>${h(e.summary)}</span><small>${h(scholarshipStatus(e))}</small></a>`).join('')}</div>
+  `<div class="directoryGrid">${options.map(e=>`<a class="directoryCard scholarshipCard" href="${link(e)}">${orgRegionBadges[e.slug]?`<span class="regionBadge">${h(orgRegionBadges[e.slug])}</span>`:''}<strong>${h(e.title)}</strong><span>${h(e.summary)}</span><small>${h(scholarshipStatus(e))}</small></a>`).join('')}</div>
   <section class="directoryGroup" id="sources"><h2>往期填表示例</h2><p>2025–2026 学年原稿、截图和填表步骤。申请时请对照当期通知。</p><a class="inlink" href="/scholarships/examples">查看完整申请说明和表格截图</a></section>`);
 }
 function scholarshipStatus(e:Entry){

@@ -886,7 +886,7 @@
       },
       {
         "title": "活动",
-        "text": "珞珈英才班《五封家书》观演\n珞珈英才计划十周年活动\n珞珈英才班湘西国情实践活动\nipca主办港澳台新生破冰活动",
+        "text": "珞珈英才班《五封家书》观演\n珞珈英才计划十周年活动\n珞珈英才班骨干培训\nipca主办港澳台新生破冰活动",
         "blocks": [
           {
             "type": "text",
@@ -907,22 +907,22 @@
           {
             "type": "image",
             "src": "/assets/manuals/res-events-05.webp",
-            "alt": "珞珈英才计划十周年活动现场（人像已处理）",
-            "caption": "珞珈英才计划十周年活动现场（人像已处理）",
-            "width": 777,
-            "height": 518
+            "alt": "珞珈英才计划十周年活动现场",
+            "caption": "珞珈英才计划十周年活动现场",
+            "width": 1024,
+            "height": 682
           },
           {
             "type": "text",
-            "text": "珞珈英才班湘西国情实践活动"
+            "text": "珞珈英才班骨干培训"
           },
           {
             "type": "image",
             "src": "/assets/manuals/res-events-06.webp",
-            "alt": "珞珈英才班湘西国情实践现场（人像已处理）",
-            "caption": "珞珈英才班湘西国情实践现场（人像已处理）",
-            "width": 739,
-            "height": 555
+            "alt": "珞珈英才班骨干培训照片",
+            "caption": "珞珈英才班骨干培训照片",
+            "width": 1024,
+            "height": 682
           },
           {
             "type": "text",

@@ -1,24 +1,31 @@
 const filterNames=['全部','待回答','已解决'];
+const courseChips:[string,string][]=[['','全部'],['special','港澳台专设'],['humanities','历史人文'],['law','法社政经'],['arts','艺术建筑'],['c1','1 学分']];
 function courseTable(entry:Entry){
- const rows=entry.courseRows.map((r:any)=>`<tr data-course data-special="${r.special?'1':'0'}"><th scope="row">${h(r.name)}${r.special?' <small class="tag">专设</small>':''}</th><td>${h(r.unit)}</td><td>${h(r.credits)}</td></tr>`).join('');
- return `<section id="courses"><h2>国情课参考名单</h2><p>下表来自 12 月 2 日版学生资料。专设标记对应原表星号，选课前请核对本人年级、学院培养方案和当期通知。</p><label class="field">查找课程或开课单位<input id="course-query" type="search" placeholder="例如：中国传统文化、法学院"></label><label><input type="checkbox" id="course-special"> 只看港澳台生专设课</label><p class="small muted" id="course-count" aria-live="polite">共 ${entry.courseRows.length} 门</p><table class="courses"><thead><tr><th scope="col">课程</th><th scope="col">开课单位</th><th scope="col">学分</th></tr></thead><tbody>${rows}</tbody></table></section>`
+ const rows=entry.courseRows.map((r:any)=>`<tr data-course data-special="${r.special?'1':'0'}" data-credits="${h(r.credits)}"><th scope="row">${h(r.name)}${r.special?' <small class="tag">专设</small>':''}</th><td>${h(r.unit)}</td><td>${h(r.credits)}</td></tr>`).join('');
+ return `<section id="courses"><h2>国情课参考名单</h2><p>下表来自 12 月 2 日版学生资料。专设标记对应原表星号，选课前请核对本人年级、学院培养方案和当期通知。</p><label class="field">查找课程或开课单位<input id="course-query" type="search" placeholder="例如：中国传统文化、法学院"></label><div class="chips" role="group" aria-label="课程方向快筛">${courseChips.map(([id,label],i)=>`<button type="button" class="filter${i===0?' active':''}" data-course-chip="${id}" aria-pressed="${i===0}">${label}</button>`).join('')}</div><label><input type="checkbox" id="course-special"> 只看港澳台生专设课</label><p class="small muted" id="course-count" aria-live="polite">共 ${entry.courseRows.length} 门</p><table class="courses"><thead><tr><th scope="col">课程</th><th scope="col">开课单位</th><th scope="col">学分</th></tr></thead><tbody>${rows}</tbody></table></section>`
 }
 function filterCourses(){
  const q=($('#course-query') as HTMLInputElement).value.trim().toLowerCase(),special=($('#course-special') as HTMLInputElement).checked;
- let n=0;document.querySelectorAll<HTMLElement>('[data-course]').forEach(row=>{row.hidden=!(row.textContent||'').toLowerCase().includes(q)||(special&&row.dataset.special!=='1');if(!row.hidden)n++});
+ const chip=main.querySelector<HTMLElement>('[data-course-chip][aria-pressed="true"]')?.dataset.courseChip||'';
+ let n=0;document.querySelectorAll<HTMLElement>('[data-course]').forEach(row=>{
+  const txt=(row.textContent||'').toLowerCase();
+  const matchChip=!chip||(chip==='special'&&row.dataset.special==='1')||(chip==='c1'&&row.dataset.credits==='1')||(chip==='humanities'&&/历史|文学|哲学|国学|考古|新闻/.test(txt))||(chip==='law'&&/法学|政治|经济|社会|马克思/.test(txt))||(chip==='arts'&&/艺术|建筑|设计|音乐|美学|电影/.test(txt));
+  row.hidden=!txt.includes(q)||(special&&row.dataset.special!=='1')||!matchChip;
+  if(!row.hidden)n++;
+ });
  $('#course-count').textContent=n?'显示 '+n+' 门课程':'暂无匹配课程，请调整筛选。'
 }
 function community(){
  const f=params().get('filter')||'全部',c=params().get('cat')||'';
  const questions=posts.filter(p=>!p.parent),rows=questions.filter(p=>(!c||p.category===c)&&(f!=='待回答'||!p.replies)&&(f!=='已解决'||posts.some(a=>a.id===p.accepted)));
- return wrap(head('学生互助','在这里描述遇到的问题，也可以把自己的办理经验分享给同学。')+`<div class="sectionhead"><div class="chips">${filterNames.map(x=>chip('/community','filter',x,x,f,'cat='+enc(c)+'&amp;')).join('')}</div><a class="button" href="/community/new">发布提问</a></div><div class="chips">${['',...new Set(questions.map(x=>x.category))].map(x=>chip('/community','cat',x||'全部主题',x,c,'filter='+enc(f)+'&amp;')).join('')}</div>`+(rows.length?`<div class="cardlist">${rows.map(p=>`<a class="item" href="/community/${p.id}"><div class="meta">${tag(p.category)} ${h(p.nickname)} · ${h(p.created.slice(0,10))}</div><h3>${h(p.title)}</h3><p>${h(p.body.slice(0,140))}</p><small>${p.replies} 个回答 ${posts.some(a=>a.id===p.accepted)?'· 已解决':''}</small></a>`).join('')}</div>`:empty('这里暂时没有符合条件的问题。可以换个筛选，或从下面的入口继续。')+sectionLinks([{label:'浏览办事指南',href:'/guides'},{label:'查找对应部门',href:'/help'},{label:'发布提问',href:'/community/new'}])))
+ return wrap(head('学生互助','在这里描述遇到的问题，也可以把自己的办理经验分享给同学。')+`<div class="sectionhead"><div class="chips">${filterNames.map(x=>chip('/community','filter',x,x,f,'cat='+enc(c)+'&amp;')).join('')}</div><a class="button" href="/community/new">发布提问</a></div><div class="chips">${['',...new Set(questions.map(x=>x.category))].map(x=>chip('/community','cat',x||'全部主题',x,c,'filter='+enc(f)+'&amp;')).join('')}</div>`+(rows.length?`<div class="cardlist">${rows.map(p=>`<a class="item" href="/community/${p.id}"><div class="meta">${tag(p.category)} ${h(p.nickname)} · ${h(p.created.slice(0,10))}</div><h3>${h(p.title)}</h3><p>${h(p.body.slice(0,140))}</p><small>${p.replies} 个回答 ${posts.some(a=>a.id===p.accepted)?'· 已解决':''}</small></a>`).join('')}</div>`:empty('这里暂时没有符合条件的问题。可以换个筛选，或从下面的入口继续。')+`<details class="resourceTool"><summary>常见提问方向参考</summary><div><p>不确定怎么开头时，可以先看看这些港澳台同学常问的问题，或点上方「发布提问」：</p>${sectionLinks([{label:'学信网查不到学籍，简繁体姓名怎么核对？',href:'/community/new?topic='+enc('学信网查不到学籍')},{label:'没有居住证，回乡证/台胞证怎么绑卡？',href:'/community/new?topic='+enc('回乡证/台胞证绑卡')},{label:'第一次去校医院或中南医院看病怎么报销？',href:'/community/new?topic='+enc('校医院转诊报销')}])}</div></details>`+sectionLinks([{label:'浏览办事指南',href:'/guides'},{label:'查找对应部门',href:'/help'},{label:'发布提问',href:'/community/new'}])))
 }
 const cats=['学籍与证件','教务与课程','校园服务','消费权益','校园出行','就医医保','其他'];
 const loginLink=(dest:string,t='登录账号')=>`<a class="button" href="/login?next=${enc(dest)}">${t}</a>`;
 function draft(key:string){try{const d=JSON.parse(sessionStorage.getItem('draft:'+key)||'null');return d&&Date.now()-d.time<1800000?d:{}}catch{return {}}}
 function newPost(){
  const d=draft('new');
- return wrap(head('向同学提问','写清办理环节、页面提示和已经试过的办法，方便大家给出具体建议。')+`<form class="box narrow" id="post-form"><label class="field">问题标题<input name="title" minlength="3" maxlength="100" required value="${h(d.title||params().get('topic')||'')}"></label><label class="field">主题<select name="category">${cats.map(c=>`<option ${d.category===c?'selected':''}>${h(c)}</option>`).join('')}</select></label><label class="field">问题详情<textarea name="body" minlength="2" maxlength="4000" required>${h(d.body||'')}</textarea></label><p class="small muted">请隐去证件号、手机号、验证码和账号信息。内容将公开显示。</p><div class="actions"><button class="button">${state.user?'发布问题':'登录后发布问题'}</button></div></form>`)
+ return wrap(head('向同学提问','写清办理环节、页面提示和已经试过的办法，方便大家给出具体建议。')+`<form class="box narrow" id="post-form"><label class="field">问题标题<input name="title" minlength="3" maxlength="100" required value="${h(d.title||params().get('topic')||'')}"></label><div id="post-precheck" class="postPrecheck" hidden aria-live="polite"></div><label class="field">主题<select name="category">${cats.map(c=>`<option ${d.category===c?'selected':''}>${h(c)}</option>`).join('')}</select></label><label class="field">问题详情<textarea name="body" minlength="2" maxlength="4000" required>${h(d.body||'')}</textarea></label><p class="small muted">请隐去证件号、手机号、验证码和账号信息。内容将公开显示。</p><div class="actions"><button class="button">${state.user?'发布问题':'登录后发布问题'}</button></div></form>`)
 }
 function postActions(p:any){return `<div class="actions">${p.author===state.user?.id?`<button class="smallbtn" data-act="edit" data-id="${p.id}">编辑</button><button class="smallbtn" data-act="withdraw" data-id="${p.id}">撤下</button>`:''}<a class="smallbtn" href="/feedback?target=post-${p.id}">举报</a></div>`}
 function thread(p:any){const replies=posts.filter(x=>x.parent===p.id).reverse(),d=draft(String(p.id));
@@ -51,7 +58,8 @@ function assistantMessage(m:any){
    `<span class="chat-source-meta">${h([x.verified,x.audience].filter(Boolean).join(' · '))}</span></div>`;
  }).join('');
  const related=(m.links||[]).map((x:any)=>`<a class="answerref" href="${h(link(x))}${x.anchor?'#'+enc(x.anchor):''}">${h(x.title)}</a>`).join('');
- return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>
+ const traceBadge=m.trace?`<div class="chat-trace"><span>依据：已核对站内 ${Number(m.trace.docsChecked)||1} 份资料${m.trace.citedCount?` · 附 ${Number(m.trace.citedCount)} 处原文出处`:m.trace.verified?' · 已定位对应章节':''}</span></div>`:'';
+ return `<div class="bubble" tabindex="-1"><span class="chat-name">珈珈</span><div class="chat-text">${h(m.message||'')}</div>${traceBadge}
   ${m.task?(m.task.id?.startsWith('award:')?`<details class="assistant-task-details"><summary>查看申请步骤与通知对照</summary>${assistantStepCard(m.task)}</details>`:assistantStepCard(m.task)):''}
   ${sources||related?(m.message&&m.mode==='model'?`<details class="assistant-evidence"><summary>查看回答依据</summary><div class="chat-references">${sources}${related}</div></details>`:`<div class="chat-references"><strong>相关指南</strong>${sources}${related}</div>`):''}
   ${m.retry?`<div class="actions"><button type="button" class="smallbtn" data-act="draft-ask" data-q="${h(m.retry)}">保留问题，再试一次</button><a class="smallbtn" href="/search?q=${enc(m.retry)}">搜索图文指南</a></div>`:''}
@@ -65,6 +73,9 @@ function assistant(){
   ['file','学信网认证卡住了','珈珈，港澳台学生在学信网认证失败，应该先核对什么？'],
   ['card','页面说证件不支持','珈珈，学信网提示证件类型不支持，我可以怎么核对？'],
   ['award','我想申请奖学金','珈珈，港澳台学生可以申请哪些专项奖学金？'],
+  ['leaf','校医院与医保报销','港澳台学生在武大校医院看病和转诊中南医院怎么报销？'],
+  ['spark','海底捞/支付宝认证','回乡证或台胞证怎么通过支付宝大学生认证领优惠？'],
+  ['book','国情课怎么替代','港澳台学生的国情课和思政课怎么替代或申请免修？'],
  ];
  return wrap(`<div class="assistant-page">
   <div class="bread"><a href="/">首页</a> / 珈珈 · AI 助手</div>
@@ -79,13 +90,13 @@ function assistant(){
   <section class="assistant-chat" aria-label="和珈珈对话">
    <div class="assistant-chat-head"><h2>和珈珈聊聊</h2>
    ${chat.length&&!busy?'<button type="button" class="smallbtn" data-act="clear-chat">换个话题</button>':''}</div>
-   ${chat.length?`<div class="conversation assistant-thread" aria-label="对话记录">${chat.map(assistantMessage).join('')}${busy?'<p class="chat-pending" tabindex="-1" role="status" data-assistant-pending>珈珈正在查询相关指南…</p>':''}</div>`:
+   ${chat.length?`<div class="conversation assistant-thread" aria-label="对话记录">${chat.map(assistantMessage).join('')}${busy?'<p class="chat-pending" tabindex="-1" role="status" data-assistant-pending>珈珈正在识别环节、检索站内已核实指南并校验引用…</p>':''}</div>`:
    `<div class="assistant-starters" aria-label="常见问题">${starters.map(([glyph,label,question])=>`<button type="button" data-act="draft-ask" data-q="${h(question)}">${icon(glyph)}<span>${h(label)}</span></button>`).join('')}</div>`}
    <form id="ask-form" class="assistant-compose">
     <label for="assistant-question">想问珈珈什么？</label>
     <textarea id="assistant-question" name="question" required minlength="2" maxlength="450" ${busy?'readonly':''} aria-describedby="assistant-privacy" placeholder="珈珈，我能登录学信档案，但看不到武大的学籍。">${h(chat.length?'':initial)}</textarea>
     ${!busy?screenshotOcrPanel():''}
-    <p class="careOcrHint">截图识别后，请确认提取出的报错。珈珈会按文字查指南；画面模糊时可直接输入提示。</p>
+    ${renderAssistantProfilePill()}
     <div class="assistant-submit"><p id="assistant-privacy">请省略证件号、学号、密码和验证码。</p>
      ${busy?'<button type="button" class="smallbtn" data-act="cancel">先不查了</button>':''}
      <button type="submit" class="button" ${busy?'disabled':''}>${busy?'珈珈在翻指南…':'发给珈珈'}</button></div>

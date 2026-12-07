@@ -40,12 +40,20 @@ const jiajiaPapers=[
  {id:'three-places',kind:'小挑战',text:'给刚来武大的朋友推荐三个地方。珈珈规定，至少一个要是你自己经常去的。'},
  {id:'first-week-letter',kind:'珈珈碎碎念',text:'想不想给刚报到的自己留一句话？珈珈会写「从教学楼往寝室走，也可以绕一条坡少点的路」。'},
  {id:'hidden-author',kind:'隐藏纸条',text:'你居然翻完了作者的话。把这片银杏叶夹进卷轴吧，下次也带它来。'},
+ {id:'twin-city-tea',kind:'双城记',text:'在武汉喝到加了一整勺桂花酒酿的汤圆，突然想起香港茶餐厅里的冻柠茶——少冰走甜，一样解乏。'},
+ {id:'twin-city-campus-card',kind:'双城记',text:'第一天拿校园卡去梅园食堂刷卡，习惯性在心里找「八达通/悠游卡余额显示屏」，低头才发现金额已经扣好了。'},
+ {id:'twin-city-hills',kind:'双城记',text:'港大的楼梯、辅仁的树荫、东湖的风——走惯了珞珈山的坡，才发现每座校园都有让人喘口气的长斜坡。'},
+ {id:'twin-city-spicy',kind:'双城记',text:'对港澳台同学来说，武汉点菜最大的善意不是「免辣」，而是老板真心点头说「这个微微辣完全不辣」。'},
+ {id:'twin-city-rail',kind:'双城记',text:'放假拖着行李箱去武汉站，人工窗口和部分闸机慢慢都认得台胞证和回乡证了，记得留好学生票磁条。'},
+ {id:'twin-city-macao-tile',kind:'双城记',text:'樱园老斋舍的绿色琉璃瓦配白墙，晴天抬头看的时候，竟有几分澳门老街瓷砖晒着太阳的静气。'},
+ {id:'twin-city-clinic',kind:'双城记',text:'第一次在校医院排队拿到报销单据，忽然明白原来「转诊单」就是这边的医疗通关文牒。'}
 ];
 const jiajiaBeatStickerLimit=250;
 const jiajiaStickers=[
  {id:'sakura',label:'樱花',symbol:'🌸',rule:'勾完新生清单的全部事项'},
  {id:'ginkgo',label:'银杏叶',symbol:'叶',rule:'找到藏在「作者的话」附近的纸条'},
  {id:'seal',label:'珞珈印章',symbol:'珞珈',rule:'猜对任意一道校园地标题'},
+ {id:'bridge',label:'三地同游',symbol:'桥',rule:'抽到任意 2 张「双城记」纸条'},
  {id:'duo',label:'双人彩蛋',symbol:'双蛋',rule:'作者在搜索框存放了神秘名字'},
  {id:'scout',label:'珞珈侦察员',symbol:'探',rule:'答对 8 道不同的普通地标题'},
  {id:'master',label:'珞珈寻迹奖章',symbol:'寻迹',rule:'答对全部 15 道困难地标题'},
@@ -92,11 +100,12 @@ function persistJiajiaPlay(state:PlayState){
  catch{notice('当前浏览器无法保存珈珈的收藏。');return false}
 }
 function rewardJiajia(progress:PlayState){
+ const twinCityCount=jiajiaPapers.filter(p=>p.kind==='双城记'&&progress.drawn.includes(p.id)).length;
  const conditions:[string,boolean][]=[
   ['duo',progress.eggs.length===2],['scout',progress.solved.length>=8],
   ['master',jiajiaHardQuestions.every(question=>progress.solvedHard.includes(question.id))],
   ['archive',progress.saved.length>=3],['quick',progress.bestBeat!==null&&progress.bestBeat<=jiajiaBeatStickerLimit],
-  ['rover',progress.walks.length>=3],
+  ['rover',progress.walks.length>=3],['bridge',twinCityCount>=2],
  ];
  const added=conditions.filter(([id,earned])=>earned&&!progress.earned.includes(id)).map(([id])=>id);
  progress.earned.push(...added);
@@ -163,9 +172,10 @@ function jiajiaPlayButton(act:string,label:string,id='',disabled=false){
 }
 function jiajiaPapersView(progress:PlayState){
  const paper=jiajiaPapers.find(p=>p.id===currentPaper);
+ const twinCount=jiajiaPapers.filter(p=>p.kind==='双城记'&&progress.drawn.includes(p.id)).length;
  const render=(p:typeof jiajiaPapers[number])=>`<span>${h(p.kind)}</span><p>${h(p.text)}</p>${p.url?sourceLink({title:'纸条出处',url:p.url}):''}`;
- return `<p>打开卷轴，抽一张校园小纸条。</p><div class="jiajia-paper">${paper?render(paper):'<p>卷轴里还有没看过的纸条。</p>'}</div>
-  <div class="jiajia-play-actions">${jiajiaPlayButton('draw',paper?'再抽一张':'抽一张纸条')}
+ return `<p>打开卷轴，抽一张校园小纸条。<span class="small muted">　「双城记」已集 ${twinCount} / 7</span></p><div class="jiajia-paper">${paper?render(paper):'<p>卷轴里还有没看过的纸条。</p>'}</div>
+  <div class="jiajia-play-actions">${jiajiaPlayButton('draw',paper?'再抽一张':'抽一张纸条')}${jiajiaPlayButton('draw-twin','抽一张「双城记」')}
    ${paper?jiajiaPlayButton('collect',progress.saved.includes(paper.id)?'已收藏':'收藏这张',paper.id,progress.saved.includes(paper.id)):''}</div>
   <details class="jiajia-paper-collection"><summary>我的收藏（${progress.saved.length}）</summary>
    ${progress.saved.length?`<ul>${progress.saved.map(id=>`<li>${render(jiajiaPapers.find(p=>p.id===id)!)}${jiajiaPlayButton('uncollect','取消收藏',id)}</li>`).join('')}</ul>`:'<p>收藏后，下次打开还能看。</p>'}</details>`;
@@ -270,12 +280,16 @@ document.addEventListener('click',event=>{
   playTab=id;
  }else if(act==='quiz-mode'&&(id==='normal'||id==='hard')){
   if(quizMode!==id){quizMode=id;quizIndex=-1;nextJiajiaQuiz()}
- }else if(act==='draw'){
-  const deck=jiajiaPapers.filter(p=>p.id!=='hidden-author');
+ }else if(act==='draw'||act==='draw-twin'){
+  const deck=act==='draw-twin'?jiajiaPapers.filter(p=>p.kind==='双城记'):jiajiaPapers.filter(p=>p.id!=='hidden-author');
   const unread=deck.filter(p=>!progress.drawn.includes(p.id));
   const choices=unread.length?unread:deck.filter(p=>p.id!==currentPaper);
   currentPaper=choices[Math.floor(Math.random()*choices.length)].id;
-  if(!progress.drawn.includes(currentPaper)){progress.drawn.push(currentPaper);persistJiajiaPlay(progress)}
+  if(!progress.drawn.includes(currentPaper)){
+   progress.drawn.push(currentPaper);
+   const added=rewardJiajia(progress);
+   if(persistJiajiaPlay(progress)&&added.includes('bridge'))playNotice='解锁「三地同游」贴纸，已放进贴纸册！';
+  }
  }else if(act==='collect'&&progress.drawn.includes(id)&&!progress.saved.includes(id)){
   progress.saved.push(id);const earned=rewardJiajia(progress);if(persistJiajiaPlay(progress))playNotice=earned.includes('archive')?'已收藏，解锁纸条收藏家贴纸。':'已收藏这张纸条。';
  }else if(act==='uncollect'){

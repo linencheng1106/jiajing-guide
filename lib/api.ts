@@ -9,7 +9,7 @@ export const securityHeaders={
  'Referrer-Policy':'no-referrer',
  'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 };
-export const siteName=(env:SiteEnv)=>env.SITE_NAME||'珈境指南';
+export const siteName=(env:SiteEnv)=>env.JIAJING_SITE_NAME||(env.NETLIFY||env.SITE_ID||env.DEPLOY_ID?'':env.SITE_NAME)||'珈境指南';
 type ApiOptions={local?:boolean;origin?:string;localPort?:number;makers?:boolean;storage:'sqlite'|'postgresql'|'read-only';storageError?:string};
 
 export function json(data:unknown,status=200,cookie?:string){
@@ -87,7 +87,7 @@ function acceptsSubmission(request:Request,url:URL,options:ApiOptions){
 
 export async function createApi(env:SiteEnv,database:Database|null,options:ApiOptions){
  const store=await createData(database);
- const {entries,communityRows,limit}=store;
+ const {entries,editedEntries,invalidateEntriesCache,communityRows,limit}=store;
  const {auth,session,logout,authMode}=createAuth(env,store,!!options.local);
  const {answer,modelReady}=createAssistant(env,store);
  const name=siteName(env),subtitle=env.SITE_SUBTITLE||'武汉大学港澳台学生事务指南';
@@ -101,6 +101,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    if(request.method==='GET'){
     if(path==='/api/health')return json(status,status.ok?200:503);
     if(path==='/api/bootstrap')return json({name,subtitle,user:await session(cookie),authMode,modelReady,entries:await entries(),checklist});
+    if(path==='/api/session')return json({name,subtitle,user:await session(cookie),authMode,modelReady,overrides:await editedEntries()});
     if(path==='/api/search'){
      const q=String(url.searchParams.get('q')||'').slice(0,200);
      const guides=(await entries()).filter(e=>e.slug!=='help-handbook');
@@ -136,7 +137,7 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    if(!user)fail(401,'请先登录。');
    if(path==='/api/admin'){
     if(!user.admin)fail(403,'需要编辑权限。');
-    if(b.action==='entry')await editEntry(database,b);
+    if(b.action==='entry'){await editEntry(database,b);invalidateEntriesCache()}
     else if(b.action==='moderate')await database.query('UPDATE jiajing.posts SET hidden=? WHERE id=?',b.hide?1:0,Number(b.id));
     else if(b.action==='resolve')await database.query('UPDATE jiajing.feedback SET closed=1 WHERE id=?',Number(b.id));
     else fail(400,'操作无效。');

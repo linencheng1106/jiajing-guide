@@ -19,7 +19,7 @@ function assistantProgress():AssistantProgress[]{
  try{
   const items=JSON.parse(localStorage.getItem(assistantProgressKey)||'[]');
   if(Array.isArray(items))return items.filter((item:AssistantProgress)=>
-   item&&/^(?:chsi:(?:missing|verify)|award:(?:hkmo|tw):(?:ug|pg))$/.test(item.id)&&
+   item&&/^(?:chsi:(?:missing|verify)|award:(?:hkmo|tw):(?:ug|pg)|care:healthcare|verify:alipay|course:national|id:update)$/.test(item.id)&&
    ['topic','title','slug','anchor'].every(key=>typeof item[key as keyof AssistantProgress]==='string')&&
    assistantStepHref(item.slug,item.anchor)).slice(0,5);
  }catch{}

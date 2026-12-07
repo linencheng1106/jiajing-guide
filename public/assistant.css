@@ -141,3 +141,13 @@
   .assistant-starters { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
   .assistant-thread .bubble { max-width: 98%; }
 }
+.chat-trace { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; padding: 3px 9px; border: 1px solid #c9d9c7; border-radius: 6px; background: #f8fbf6; color: #39624a; font-size: .78rem; }
+.chat-trace .icon { width: 14px; height: 14px; }
+.assistant-profile-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin-top: 9px; padding: 7px 10px; border: 1px solid #dce6d9; border-radius: 8px; background: #f4f7f1; }
+.ocr-actions-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.ocr-editor.is-text-demo canvas, .ocr-editor.is-text-demo .ocr-crop, .ocr-editor.is-text-demo .ocr-actions { display: none; }
+.ocr-diagnosis { margin-top: 10px; }
+.ocr-match-card { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid #c9d9c7; border-left: 3px solid #2b5a41; border-radius: 8px; background: #fbfdf9; }
+.ocr-match-card p { margin: 4px 0 6px; font-size: .83rem; color: #4a5e52; }
+.ocr-match-card img { width: 100%; height: 96px; object-fit: cover; border: 1px solid #d5dfd3; border-radius: 6px; }
+@media (max-width: 540px) { .ocr-match-card { grid-template-columns: 1fr; } .ocr-match-card img { height: 120px; } }

@@ -14,8 +14,9 @@ function loadScreenshotOcr(){
 function screenshotOcrPanel(){
  return `<details id="assistant-ocr" class="assistant-ocr">
   <summary>看报错截图</summary>
-  <p>选择图片，或展开后粘贴截图。框选报错区域，避开姓名、号码和二维码。截图只在此设备识别。</p>
-  <label>选择截图 <input type="file" accept="image/png,image/jpeg,image/webp"></label>
+  <p>选择图片，或展开后粘贴截图。框选报错区域，避开姓名、号码和二维码。截图只在此设备识别，识别后请核对文字再提问。</p>
+  <div class="ocr-actions-bar"><label>选择截图 <input type="file" accept="image/png,image/jpeg,image/webp"></label>
+   <button type="button" class="smallbtn ocr-demo">填入示例报错体验</button></div>
   <div class="ocr-editor" hidden>
    <canvas aria-label="截图裁剪预览"></canvas>
    <div class="ocr-crop" aria-label="调整裁剪边缘">
@@ -26,7 +27,8 @@ function screenshotOcrPanel(){
    <div class="ocr-result" hidden><label>确认识别文字
     <textarea class="ocr-text" rows="4" maxlength="410"></textarea></label>
     <p>发送前请再检查一次，删除个人信息或识别错误的文字。</p>
-    <button type="button" class="smallbtn ocr-apply">填入提问框</button></div>
+    <div class="actions"><button type="button" class="smallbtn ocr-apply">填入提问框</button><button type="button" class="button ocr-ask-now">填入并直接问珈珈</button></div>
+    <div class="ocr-diagnosis" hidden></div></div>
   </div>
   <p class="ocr-status" role="status"></p></details>`;
 }
@@ -38,9 +40,29 @@ function redactScreenshotText(text:string){
   .replace(/([\p{Script=Han}]) +(?=[\p{Script=Han}])/gu,'$1')
   .replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim().slice(0,410);
 }
+function diagnoseOcrText(text:string){
+ const q=text.normalize('NFKC');
+ if(/途径[三3]|只有途径|实名信息/.test(q)&&/核验|学信/.test(q)){
+  return {title:'识别为：学信档案身份核验（缺少途径 3）',tip:'建议改用网页版学信档案核对当前可用的学历核验通道，可与下方第 4 节原图对照。',image:'/assets/manuals/chsi-10.webp',href:'/guides/chsi#step-4'};
+ }
+ if(/证件类型不支持|不支持该证件|高等教育.*学业信息/.test(q)){
+  return {title:'识别为：学信网证件类型拦截',tip:'请先核对是在注册页还是登录后身份核验页出现该提示，再对照下方教程界面核验。',image:'/assets/manuals/chsi-03.webp',href:'/guides/chsi#step-1'};
+ }
+ if(/查不到|未查询到.*学籍|没有显示.*学籍/.test(q)){
+  return {title:'识别为：已登录但未显示武大学籍',tip:'多因学校上报的证件号或姓名繁简字形与注册账号不一致所致，对照下方核查表排查。',image:'/assets/manuals/chsi-06.webp',href:'/guides/chsi#note-chsi-record-1'};
+ }
+ if(/支付宝|海底捞|校园认证|学生身份/.test(q)){
+  return {title:'识别为：支付宝 / 消费平台学生认证提示',tip:'如提示仅支持内地身份证刷脸，请先完成学信网认证并切换平台人工核验通道。',image:'/assets/alipay.webp',href:'/guides/alipay-student'};
+ }
+ if(/电动车|电单车|芒果|实名/.test(q)){
+  return {title:'识别为：校内共享电动车实名核验',tip:'请核对运营商是否开放港澳台证件人工审核入口，对照下方指引处理。',image:'/assets/ride.webp',href:'/guides/campus-ride'};
+ }
+ return null;
+}
 function mountScreenshotOcr(){
  const panel=main.querySelector<HTMLDetailsElement>('#assistant-ocr');
  if(!panel)return;
+ if(location.hash==='#assistant-ocr')panel.open=true;
  const file=panel.querySelector<HTMLInputElement>('input[type=file]')!;
  const editor=panel.querySelector<HTMLElement>('.ocr-editor')!;
  const canvas=editor.querySelector('canvas')!;
@@ -50,6 +72,7 @@ function mountScreenshotOcr(){
  const status=panel.querySelector<HTMLElement>('.ocr-status')!;
  const result=editor.querySelector<HTMLElement>('.ocr-result')!;
  const output=editor.querySelector<HTMLTextAreaElement>('.ocr-text')!;
+ const diagnosis=editor.querySelector<HTMLElement>('.ocr-diagnosis')!;
  const run=editor.querySelector<HTMLButtonElement>('.ocr-run')!;
  let bitmap:ImageBitmap|null=null;
  let version=0;
@@ -77,7 +100,7 @@ function mountScreenshotOcr(){
   if(worker){void worker.terminate();worker=undefined}
   start=null;
   canvas.width=1;canvas.height=1;
-  output.value='';result.hidden=true;editor.hidden=true;status.textContent='';run.disabled=false;
+  output.value='';result.hidden=true;diagnosis.hidden=true;diagnosis.innerHTML='';editor.hidden=true;editor.classList.remove('is-text-demo');status.textContent='';run.disabled=false;
  }
  async function choose(image:File){
   clear();
@@ -149,6 +172,7 @@ function mountScreenshotOcr(){
    if(request!==version||!panel.isConnected)return;
    output.value=redactScreenshotText(data.text);
    result.hidden=false;
+   renderDiagnosis(output.value);
    status.textContent=output.value?'识别完成。请核对并编辑文字。':'未能读出文字。可以重新选区，也可以手动填写页面提示。';
   }catch{if(request===version&&panel.isConnected)status.textContent='截图识别未完成。可换一个清晰区域，或直接输入报错文字。'}
   finally{
@@ -157,12 +181,35 @@ function mountScreenshotOcr(){
    if(request===version)run.disabled=false;
   }
  });
+ function renderDiagnosis(text:string){
+  const match=diagnoseOcrText(text);
+  if(!match){diagnosis.hidden=true;diagnosis.innerHTML='';return}
+  diagnosis.hidden=false;
+  diagnosis.innerHTML=`<div class="ocr-match-card"><div><strong>${h(match.title)}</strong><p>${h(match.tip)}</p><a class="inlink small" href="${match.href}">打开对应图文章节</a></div><img src="${match.image}" alt="${h(match.title)}" loading="lazy" decoding="async"></div>`;
+  if(isTradScript())applyScriptTo(diagnosis);
+ }
+ output.addEventListener('input',()=>renderDiagnosis(output.value));
+ panel.querySelector('.ocr-demo')?.addEventListener('click',()=>{
+  editor.classList.add('is-text-demo');
+  editor.hidden=false;
+  result.hidden=false;
+  output.value='学信档案身份核验：证件类型不支持，输入高等教育的学业信息进行核验（[号码已隐藏]）';
+  renderDiagnosis(output.value);
+  status.textContent='已填入示例报错文字，可直接点下方按钮对照原图或提问。';
+ });
  editor.querySelector('.ocr-apply')!.addEventListener('click',()=>{
   const text=output.value.trim();
   if(!text){status.textContent='请先填写要交给珈珈的报错文字。';return}
   const input=main.querySelector<HTMLTextAreaElement>('#assistant-question')!;
   input.value='这是报错截图里的提示：'+text.slice(0,410);
   clear();panel.open=false;input.focus();
+ });
+ editor.querySelector('.ocr-ask-now')?.addEventListener('click',()=>{
+  const text=output.value.trim();
+  if(!text){status.textContent='请先填写要交给珈珈的报错文字。';return}
+  const q='这是报错截图里的提示：'+text.slice(0,410);
+  clear();panel.open=false;
+  void ask(q);
  });
  ocrMount.signal.addEventListener('abort',clear,{once:true});
 }

@@ -1,6 +1,17 @@
 function show(s:string){
  main.innerHTML=s;
+ applyScriptTo(main);
  main.dispatchEvent(new Event('jiajing:render'));
+}
+async function navigateSpa(href:string,push=true){
+ const dest=new URL(href,location.origin);
+ if(['/games/jiajia-pixel','/games/jiajia-doodle'].includes(dest.pathname)){location.href=dest.href;return}
+ const menu=document.getElementById('menu'),menuBtn=document.querySelector<HTMLElement>('[data-act="menu"]');
+ if(menu&&!menu.classList.contains('hidden')){menu.classList.add('hidden');menuBtn?.setAttribute('aria-expanded','false')}
+ if(push)history.pushState(null,'',dest.pathname+dest.search+dest.hash);
+ await render();
+ if(path()==='/assistant')openJiajiaFromLink();
+ if(!dest.hash)window.scrollTo(0,0);
 }
 async function render(){const p=path();chrome();let page:string;
  if(p==='/')page=home();
@@ -25,6 +36,7 @@ async function render(){const p=path();chrome();let page:string;
  page=p==='/me'?me():p==='/community'?community():p==='/community/new'?newPost():post?thread(post):wrap(head('问题暂不可见')+empty('这篇问题尚未发布或已被撤下。'))}
  else{const parts=p.slice(1).split('/'),kind=Object.keys(bases).find(k=>bases[k]==='/'+parts[0]);const e=docs.find(d=>d.kind===kind&&d.slug===parts[1]);page=kind&&parts.length===1?catalogue(kind):e&&parts.length===2?article(e):wrap(head('没有找到这个页面')+'<a class="button" href="/search">搜索站内资料</a>')}
  show(page);document.title=(main.querySelector('h1')?.textContent||state.name)+(p==='/'?'':' · '+state.name);
+ if(isTradScript())document.title=toTraditionalText(document.title);
  followHash();markReadingPosition();
 }
 let modalTrigger:HTMLElement|null=null;
@@ -105,7 +117,7 @@ async function ask(q:string){
  const pending=main.querySelector<HTMLElement>('[data-assistant-pending]');
  pending?.focus();
  try{
-  const result=await api('ask',{question:q,previous,dialogue,journey:activeAssistantJourney},askCtrl.signal);
+  const result=await api('ask',{question:q,previous,dialogue,journey:activeAssistantJourney,profile:assistantProfilePayload()},askCtrl.signal);
   if(typeof result.journey==='string')activeAssistantJourney=result.journey;
   chat.push({role:'assistant',...result});
  }
@@ -127,7 +139,10 @@ document.addEventListener('submit',async ev=>{
    ev.preventDefault();
    const sticker=jiajiaFindSearchEgg(egg.id);
    openModal(`<p class="easterMessage">${h(egg.message)}</p>${sticker?'<p role="status">两枚彩蛋都找到了！已解锁「双人彩蛋」贴纸。</p>':''}`,'彩蛋',document.activeElement instanceof HTMLElement&&f.contains(document.activeElement)?document.activeElement:input);
+   return;
   }
+  ev.preventDefault();
+  void navigateSpa('/search?q='+enc(input.value.trim()));
   return;
  }
  if(!f.id)return;
@@ -144,10 +159,38 @@ document.addEventListener('submit',async ev=>{
  }else if(f.id==='ask-form'){await ask(b.question)}
  else if(f.id==='feedback-form'){await api('feedback',b);f.innerHTML='<p role="status">已收到反馈，编辑可在后台查看。</p><a class="inlink" href="/">返回首页</a>'}
  else if(f.id==='edit-form'){await api('post-action',{...b,action:'edit',id:Number(f.dataset.id)});modal.close();await render()}
- else if(f.id==='entry-form'){await api('admin',{action:'entry',entry:JSON.parse(b.entry),published:b.published==='on'});await boot();await render();notice('已保存，搜索及 AI 资料同步生效。')}
+ else if(f.id==='entry-form'){await api('admin',{action:'entry',entry:JSON.parse(b.entry),published:b.published==='on'});await boot(true);await render();notice('已保存，搜索及 AI 资料同步生效。')}
  }catch(e:any){notice(e.message)}finally{if(btn)btn.disabled=false}
 });
-document.addEventListener('input',e=>{const target=e.target as HTMLElement;if(target.matches('#course-query,#course-special'))filterCourses();const f=target.closest('#post-form') as HTMLFormElement;if(f){delete f.dataset.nonce;saveDraft(f)}});
+document.addEventListener('input',e=>{
+ const target=e.target as HTMLElement;
+ if(target.matches('#course-query,#course-special'))filterCourses();
+ if(target.matches('.hero .searchForm input')){
+  const preview=document.getElementById('home-triage-preview');
+  if(preview){
+   preview.innerHTML=buildTriageCard((target as HTMLInputElement).value,true);
+   if(isTradScript())applyScriptTo(preview);
+  }
+ }
+ if(target.matches('#post-form input[name="title"]')){
+  const box=document.getElementById('post-precheck');
+  if(box){
+   const val=(target as HTMLInputElement).value.trim().toLowerCase();
+   const grams=val.length>=2?Array.from({length:val.length-1},(_,i)=>val.slice(i,i+2)):[];
+   const hits=grams.length?docs.filter(d=>d.slug!=='help-handbook'&&['guide','manual','scholarship','help'].includes(d.kind)).map(d=>{
+    const txt=(d.title+' '+(d.keywords||[]).join(' ')+' '+d.summary).toLowerCase();
+    const score=grams.reduce((n,g)=>n+(txt.includes(g)?1:0),0)+(txt.includes(val)?4:0);
+    return {d,score};
+   }).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score).slice(0,2):[];
+   if(hits.length){
+    box.hidden=false;
+    box.innerHTML=`<strong>站内指南可能已有现成步骤：</strong>${hits.map(x=>`<a class="inlink" href="${h(link(x.d))}">${h(x.d.title)}</a>`).join(' · ')} <span class="small muted">（如果仍未解决，请继续发帖）</span>`;
+    if(isTradScript())applyScriptTo(box);
+   }else{box.hidden=true;box.innerHTML=''}
+  }
+ }
+ const f=target.closest('#post-form') as HTMLFormElement;if(f){delete f.dataset.nonce;saveDraft(f)}
+});
 document.addEventListener('change',e=>{const el=e.target as HTMLInputElement;
  if(el.dataset.check){
   let values:string[]=[];
@@ -164,9 +207,18 @@ document.addEventListener('change',e=>{const el=e.target as HTMLInputElement;
  if(el.id==='admin-slug'){const d=adminData.entries.find((x:any)=>x.slug===el.value);const f=$('#entry-form') as HTMLFormElement;f.elements.namedItem('entry').value=JSON.stringify(d||{},null,2);f.elements.namedItem('published').checked=!!d?.published}
 });
 document.addEventListener('click',async ev=>{
+ const chip=(ev.target as HTMLElement).closest<HTMLElement>('[data-course-chip]');
+ if(chip){
+  main.querySelectorAll<HTMLElement>('[data-course-chip]').forEach(b=>{
+   const on=b===chip;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));
+  });
+  filterCourses();
+  return;
+ }
  const el=(ev.target as HTMLElement).closest<HTMLElement>('[data-act]');if(!el)return;
  const act=el.dataset.act,id=Number(el.dataset.id);
  try{
+ if(act==='toggle-script'){toggleScriptMode();await render();applyScriptTo(document.querySelector('.jiajia-pet'));return}
  if(act==='menu'){const m=$('#menu');m.classList.toggle('hidden');el.setAttribute('aria-expanded',String(!m.classList.contains('hidden')))}
  if(act==='copy-wechat'){await navigator.clipboard.writeText(authorWeChat);notice('微信号已复制。')}
  if(act==='copy'){await navigator.clipboard.writeText(helpTemplate);notice('求助模板已复制。')}
@@ -237,6 +289,23 @@ function openDoodleGame(){
  const script=document.createElement('script');script.type='module';script.src='/assets/jiajia-doodle.js';
  script.addEventListener('error',()=>{main.querySelector('#doodle-loading')!.textContent='游戏未能加载，请刷新重试。'});document.head.append(script);
 }
+document.addEventListener('click',ev=>{
+ if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+ const anchor=(ev.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+ if(!anchor||anchor.target||anchor.hasAttribute('download')||anchor.closest('[data-act]'))return;
+ const raw=anchor.getAttribute('href')||'';
+ if(!raw||raw.startsWith('#'))return;
+ let dest:URL;
+ try{dest=new URL(anchor.href,location.origin)}catch{return}
+ if(dest.origin!==location.origin||dest.pathname.startsWith('/api/')||dest.pathname.startsWith('/assets/')||dest.pathname.startsWith('/games/'))return;
+ if(dest.pathname===location.pathname&&dest.search===location.search&&dest.hash)return;
+ ev.preventDefault();
+ void navigateSpa(dest.pathname+dest.search+dest.hash);
+});
+window.addEventListener('popstate',()=>{
+ if(['/games/jiajia-pixel','/games/jiajia-doodle'].includes(path())){location.reload();return}
+ void render().then(()=>{if(path()==='/assistant')openJiajiaFromLink()});
+});
 if(path()==='/games/jiajia-doodle')openDoodleGame();
 else if(path()==='/games/jiajia-pixel')openPixelGame();
 else boot().then(async()=>{await render();if(path()==='/assistant')openJiajiaFromLink()}).catch((e:any)=>{main.innerHTML=wrap(empty(e.message)+'<a href="/" class="button">重新打开首页</a>')});
