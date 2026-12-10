@@ -69,7 +69,7 @@ function eventInfo(e:Entry){
 }
 
 function documentChapters(e:Entry){
- return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><div class="docSecHead"><h2>${h(s.title)}</h2><button type="button" class="stepAskLink" data-guide-ask="step-${i+1}">问这一步</button></div><div class="actions"><button type="button" class="smallbtn" data-care="remember" data-slug="${h(e.slug)}" data-anchor="step-${i+1}">记住这一节</button><a class="textlink" href="/feedback?target=${enc(e.title+' #step-'+(i+1))}&amp;note=${enc('这一步失效了。\n发生日期：\n网页或 App：\n页面提示（请脱敏）：\n已经尝试：')}">这一步失效了</a></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
+ return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><div class="docSecHead"><h2>${h(s.title)}</h2><button type="button" class="stepAskLink" data-guide-ask="step-${i+1}">问这一步</button></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
 }
 
 const regionalHint:Record<string,string>={
