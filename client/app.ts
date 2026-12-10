@@ -14,7 +14,23 @@ let state:any, docs:Entry[]=[],posts:any[]=[],searchResults:Entry[]=[],adminData
 const params=()=>new URLSearchParams(location.search);
 const path=()=>decodeURI(location.pathname).replace(/\/$/,'')||'/';
 const main=$('#main');
-async function api(p:string,data?:any,signal?:AbortSignal){const r=await fetch('/api/'+p,{method:data===undefined?'GET':'POST',...(data===undefined?{}:{headers:{'Content-Type':'application/json','X-Jiajing-Request':'1'},body:JSON.stringify(data)}),signal});const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败，请稍后重试。');return j}
+const publicReads=new Map<string,{time:number,value:any}>(),pendingReads=new Map<string,Promise<any>>();
+async function api(p:string,data?:any,signal?:AbortSignal){
+ const r=await fetch('/api/'+p,{method:data===undefined?'GET':'POST',...(data===undefined?{}:{headers:{'Content-Type':'application/json','X-Jiajing-Request':'1'},body:JSON.stringify(data)}),signal});
+ const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败，请稍后重试。');
+ if(data!==undefined){publicReads.clear();communityFetchedAt=0;reviewsFetchedAt=0}
+ return j;
+}
+function publicRead(p:string){
+ const cached=publicReads.get(p);if(cached&&Date.now()-cached.time<30000)return Promise.resolve(cached.value);
+ let request=pendingReads.get(p);if(!request){request=api(p).then(value=>{if(publicReads.size>=20)publicReads.delete(publicReads.keys().next().value!);publicReads.set(p,{time:Date.now(),value});return value}).finally(()=>pendingReads.delete(p));pendingReads.set(p,request)}return request;
+}
+let communityLoaded=false,communityFetchedAt=0,communityRequest:Promise<any[]>|null=null;
+function fetchCommunity(){
+ if(!communityRequest)communityRequest=api('community').then(rows=>{posts=rows;communityLoaded=true;communityFetchedAt=Date.now();return rows}).finally(()=>{communityRequest=null});
+ return communityRequest;
+}
+
 function normalizeClientEvents(list:Entry[]){
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
  return list.map(raw=>{
@@ -34,7 +50,7 @@ async function syncSession(){
   const prevUser=state.user?.id||0,prevAuth=state.authMode,prevModel=state.modelReady;
   state.name=s.name||state.name;state.subtitle=s.subtitle||state.subtitle;
   state.user=s.user??null;state.authMode=s.authMode;state.modelReady=Boolean(s.modelReady);
-  let changed=prevUser!==(state.user?.id||0)||prevAuth!==state.authMode||prevModel!==state.modelReady;
+  let changed=prevUser!==(state.user?.id||0)||(path()==='/login'&&prevAuth!==state.authMode)||(path()==='/assistant'&&prevModel!==state.modelReady);
   const hidden=new Set<string>(s.overrides?.hidden||[]),updated:Entry[]=s.overrides?.updated||[];
   if(hidden.size||updated.length){
    const bySlug=new Map<string,Entry>(docs.filter(d=>!hidden.has(d.slug)).map(d=>[d.slug,d]));
@@ -51,9 +67,9 @@ async function syncSession(){
 async function boot(forceFresh=false){
  if(!forceFresh){
   try{
-   const r=await fetch('/assets/seed-catalog.json');
-   if(r.ok){
-    const seed=await r.json();
+   const preloaded=(globalThis as any).__jiajingSeed;
+   const seed=preloaded?await preloaded:await fetch('/assets/seed-catalog.json').then(r=>r.ok?r.json():null);
+   if(seed){
     if(Array.isArray(seed?.entries)){
      state={name:seed.name||'珈境指南',subtitle:seed.subtitle||'武汉大学港澳台学生事务指南',user:null,authMode:'password',modelReady:false,entries:normalizeClientEvents(seed.entries),checklist:seed.checklist||[]};
      docs=state.entries;
@@ -67,7 +83,8 @@ async function boot(forceFresh=false){
 }
 function notice(t:string){$('#notice').textContent=t;setTimeout(()=>{if($('#notice').textContent===t)$('#notice').textContent=''},4300)}
 const brand=()=>`<a class="brand" href="/"><span class="brandmark">${icon('book')}</span>${h(state.name)}</a>`;
-function chrome(){const p=path(),tc=isTradScript();$('#header').innerHTML=`<div class="mast wrap">${brand()}<nav aria-label="主导航">${nav.map(([url,t])=>`<a class="${(url==='/'?p==='/':p.startsWith(url))?'on':''}" href="${url}">${t}</a>`).join('')}</nav><div class="controls"><a class="tool topSearch" aria-label="全站搜索" href="/search">${icon('search')}</a><button type="button" class="tool scriptToggle" data-act="toggle-script" data-no-trad aria-label="切换繁体或简体中文">${tc?'简体':'繁體'}</button><a class="utilityCommunity" href="/community">学生互助</a><a class="pill" href="/assistant">${icon('spark')} 珈珈助手</a><a class="pill solid" href="${state.user?'/me':'/login?next='+enc(location.pathname+location.search)}">${h(state.user?'个人中心':'登录')}</a><button class="tool mobile-nav" data-act="menu" aria-label="展开导航" aria-expanded="false">${icon('menu')}</button></div></div><div class="wrap menu hidden" id="menu">${fullnav.map(([p,t])=>`<a href="${p}">${t}</a>`).join('')}<button type="button" class="tool scriptToggle" data-act="toggle-script" data-no-trad>${tc?'切换简体':'切換繁體'}</button></div>`;$('#footer').innerHTML=`<div class="wrap foot"><div>${brand()}<span class="sub">武汉大学港澳台学生事务指南 · ${teamName}</span></div><div class="line"><a href="/community">学生互助</a><a href="/help">组织与求助</a><a href="/feedback">投稿与纠错</a><a href="/about">关于本站</a><a href="/about#privacy">隐私与使用说明</a>${state.user?.admin?'<a href="/admin">编辑后台</a>':''}</div></div>`;applyScriptTo($('#header'));applyScriptTo($('#footer'))}
+let chromeKey='';
+function chrome(){const p=path(),tc=isTradScript(),key=JSON.stringify([p,tc,state.name,state.user]);if(chromeKey===key)return;chromeKey=key;$('#header').innerHTML=`<div class="mast wrap">${brand()}<nav aria-label="主导航">${nav.map(([url,t])=>`<a class="${(url==='/'?p==='/':p.startsWith(url))?'on':''}" href="${url}">${t}</a>`).join('')}</nav><div class="controls"><a class="tool topSearch" aria-label="全站搜索" href="/search">${icon('search')}</a><button type="button" class="tool scriptToggle" data-act="toggle-script" data-no-trad aria-label="切换繁体或简体中文">${tc?'简体':'繁體'}</button><a class="utilityCommunity" href="/community">学生互助</a><a class="pill" href="/assistant">${icon('spark')} 珈珈助手</a><a class="pill solid" href="${state.user?'/me':'/login?next='+enc(location.pathname+location.search)}">${h(state.user?'个人中心':'登录')}</a><button class="tool mobile-nav" data-act="menu" aria-label="展开导航" aria-expanded="false">${icon('menu')}</button></div></div><div class="wrap menu hidden" id="menu">${fullnav.map(([p,t])=>`<a href="${p}">${t}</a>`).join('')}<button type="button" class="tool scriptToggle" data-act="toggle-script" data-no-trad>${tc?'切换简体':'切換繁體'}</button></div>`;$('#footer').innerHTML=`<div class="wrap foot"><div>${brand()}<span class="sub">武汉大学港澳台学生事务指南 · ${teamName}</span></div><div class="line"><a href="/community">学生互助</a><a href="/help">组织与求助</a><a href="/feedback">投稿与纠错</a><a href="/about">关于本站</a><a href="/about#privacy">隐私与使用说明</a>${state.user?.admin?'<a href="/admin">编辑后台</a>':''}</div></div>`;applyScriptTo($('#header'));applyScriptTo($('#footer'))}
 const wrap=(s:string)=>`<div class="wrap">${s}</div>`;
 const searchForm=(q='')=>`<form class="searchForm" action="/search" role="search">${icon('search')}<input type="search" name="q" aria-label="搜索校园事务" placeholder="例如：学信网查不到学籍" value="${h(q)}" maxlength="160" required><button class="button" type="submit">搜索</button></form>`;
 const tag=(t:string)=>`<span class="tag">${h(t)}</span>`;
@@ -145,7 +162,11 @@ function deadlineSummary(){
  const next=docs.filter(d=>d.kind==='event'&&d.status==='可报名'&&d.deadline).sort((a,b)=>String(a.deadline).localeCompare(String(b.deadline)))[0];
  return next?next.title+' · '+next.deadline+' 截止':'查看活动与报名安排，留意最新截止日期。';
 }
-let reviewRows:any[]=[];
+let reviewRows:any[]=[],reviewsLoaded=false,reviewsFetchedAt=0,reviewsRequest:Promise<any[]>|null=null;
+function fetchReviews(){
+ if(!reviewsRequest)reviewsRequest=api('reviews').then(rows=>{reviewRows=rows;reviewsLoaded=true;reviewsFetchedAt=Date.now();return rows}).finally(()=>{reviewsRequest=null});
+ return reviewsRequest;
+}
 function reviewForm(parent?:number){
  if(!state.user)return parent?'':loginLink('/reviews','登录后留下评价');
  if(parent&&!state.user.admin)return '';
@@ -154,11 +175,12 @@ function reviewForm(parent?:number){
 }
 function reviewList(rows:any[],compact=false){
  const roots=rows.filter(p=>!p.parent),shown=compact?roots.slice(0,3):roots;
- return shown.map(p=>`<article class="box review-card" id="review-${p.id}"><div class="meta"><strong>${h(p.nickname)}</strong><time datetime="${h(p.created)}">${h(p.created.slice(0,10))}</time></div><p class="posttext">${h(p.body)}</p>${rows.filter(a=>a.parent===p.id).reverse().map(a=>`<div class="review-reply"><div class="meta"><strong>${a.isTeam?'珈境团队回复':h(a.nickname)}</strong><time datetime="${h(a.created)}">${h(a.created.slice(0,10))}</time></div><p class="posttext">${h(a.body)}</p></div>`).join('')}${!compact?reviewForm(p.id):''}</article>`).join('')||'<p class="muted">还没有公开评价，欢迎留下第一条建议。</p>';
+ const replies=new Map<number,any[]>();for(const row of rows)if(row.parent){const list=replies.get(row.parent)||[];list.push(row);replies.set(row.parent,list)}
+ return shown.map(p=>`<article class="box review-card" id="review-${p.id}"><div class="meta"><strong>${h(p.nickname)}</strong><time datetime="${h(p.created)}">${h(p.created.slice(0,10))}</time></div><p class="posttext">${h(p.body)}</p>${(replies.get(p.id)||[]).slice().reverse().map(a=>`<div class="review-reply"><div class="meta"><strong>${a.isTeam?'珈境团队回复':h(a.nickname)}</strong><time datetime="${h(a.created)}">${h(a.created.slice(0,10))}</time></div><p class="posttext">${h(a.body)}</p></div>`).join('')}${!compact?reviewForm(p.id):''}</article>`).join('')||'<p class="muted">还没有公开评价，欢迎留下第一条建议。</p>';
 }
 
 function reviewsPage(){
  const expanded=!!state.user&&params().get('write')==='1';
  const action=state.user?`<button type="button" class="button" data-act="review-compose" data-review-compose aria-expanded="${expanded}" aria-controls="review-composer">写评价</button>`:`<a class="button" href="/login?next=${enc('/reviews?write=1')}">写评价</a>`;
- return wrap(`<div class="bread"><a href="/">首页</a> / 网站评价与建议</div><div class="reviews-heading"><div class="pageHead"><h1>网站评价与建议</h1><p>谢谢你愿意把想法告诉我们。留言会公开展示，团队会在评价下回复。</p></div>${action}</div>${state.user?`<section id="review-composer" class="box review-composer" ${expanded?'':'hidden'}>${reviewForm()}<button type="button" class="smallbtn" data-act="review-compose">收起填写区</button></section>`:''}<div class="stack reviews-list">${reviewList(reviewRows)}</div>`);
+ return wrap(`<div class="bread"><a href="/">首页</a> / 网站评价与建议</div><div class="reviews-heading"><div class="pageHead"><h1>网站评价与建议</h1><p>谢谢你愿意把想法告诉我们。留言会公开展示，团队会在评价下回复。</p></div>${action}</div>${state.user?`<section id="review-composer" class="box review-composer" ${expanded?'':'hidden'}>${reviewForm()}<button type="button" class="smallbtn" data-act="review-compose">收起填写区</button></section>`:''}<div class="stack reviews-list">${reviewsLoaded?reviewList(reviewRows):'<p role="status">正在加载评价…</p>'}</div>`);
 }

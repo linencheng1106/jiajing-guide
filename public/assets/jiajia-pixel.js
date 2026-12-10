@@ -1,12 +1,12 @@
-import {trollHint,uiActions} from './jiajia-pixel-fifty.js';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js';
-import {artSize,cameraFor,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js';
+import {trollHint,uiActions} from './jiajia-pixel-fifty.js?v=nav-1';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=nav-1';
+import {artSize,cameraFor,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=nav-1';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=nav-1';
 import {createChallenge,mountRankings} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js';
-import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame} from './jiajia-pixel-world.js';
-import {drawWorld} from './jiajia-pixel-art.js';
-import {clearTunes} from './jiajia-pixel-levels.js';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=nav-1';
+import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame} from './jiajia-pixel-world.js?v=nav-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=nav-1';
+import {clearTunes} from './jiajia-pixel-levels.js?v=nav-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">

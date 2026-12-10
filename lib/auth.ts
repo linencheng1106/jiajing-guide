@@ -159,6 +159,6 @@ export function createAuth(env:SiteEnv,store:SiteData,local:boolean){
   return {ok:true};
  }
 
- return {authMode,session,logout,auth,isAdminUser,recoveryQuestion,setRecovery,resetPassword};
+ return {authMode,session,logout,auth,isAdminUser,hasAdminRole,recoveryQuestion,setRecovery,resetPassword};
 
 }

@@ -53,9 +53,15 @@ export async function createData(db:Database|null){
     n=CASE WHEN rates.until<=? THEN 1 ELSE rates.n+1 END,until=CASE WHEN rates.until<=? THEN excluded.until ELSE rates.until END RETURNING n`,digest(key),now+ms,now,now);
    if(Number(rows[0]?.n)>max)fail(429,'操作较频繁，请稍后再试。');
   },
+  async reviewRows(){return db?(await db.query(`SELECT p.id,p.parent,p.author,p.title,p.body,p.category,p.created,p.accepted,u.nickname,q.title AS topic_title,0 AS replies,a.login_key
+   FROM jiajing.posts p JOIN jiajing.users u ON u.id=p.author
+   LEFT JOIN jiajing.posts q ON q.id=p.parent LEFT JOIN jiajing.password_accounts a ON a.user_id=p.author
+   WHERE p.hidden=0 AND p.withdrawn=0 AND ((p.parent IS NULL AND p.category='网站评价') OR (q.category='网站评价' AND q.parent IS NULL AND q.hidden=0 AND q.withdrawn=0))
+   ORDER BY p.id DESC`)).rows:[]},
   async communityRows(){return db?(await db.query(`SELECT p.id,p.parent,p.author,p.title,p.body,p.category,p.created,p.accepted,u.nickname,q.title AS topic_title,
-   CAST((SELECT COUNT(*) FROM jiajing.posts a WHERE a.parent=p.id AND a.hidden=0 AND a.withdrawn=0) AS INTEGER) replies
+   CAST(COALESCE(counts.n,0) AS INTEGER) replies
    FROM jiajing.posts p JOIN jiajing.users u ON u.id=p.author LEFT JOIN jiajing.posts q ON q.id=p.parent
+   LEFT JOIN (SELECT parent,COUNT(*) n FROM jiajing.posts WHERE parent IS NOT NULL AND hidden=0 AND withdrawn=0 GROUP BY parent) counts ON counts.parent=p.id
    WHERE p.hidden=0 AND p.withdrawn=0 AND (p.parent IS NULL OR (q.hidden=0 AND q.withdrawn=0)) ORDER BY p.id DESC`)).rows:[]}
  };
 }

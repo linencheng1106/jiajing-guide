@@ -1,7 +1,7 @@
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js';
-import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js';
-import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js';
-import {extraNotes,extraScenes} from './jiajia-pixel-levels.js';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js?v=nav-1';
+import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=nav-1';
+import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=nav-1';
+import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=nav-1';
 
 const area=(x,y,w,h)=>({x,y,w,h});
 const floor=(x,y,w,kind='stone')=>({...area(x,y,w,180-y),kind});

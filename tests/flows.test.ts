@@ -106,6 +106,7 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
  const teamReply=await req('posts',{parent:review.data.id,body:'谢谢建议，我们会继续整理。',nonce:crypto.randomUUID()},a);
  assert.equal(teamReply.status,200);
  const publicReviews=await req('reviews');
+ assert.ok(publicReviews.data.every((p:any)=>!Object.hasOwn(p,'login_key')&&!Object.hasOwn(p,'password_hash')));
  assert.equal(publicReviews.status,200);
  assert.ok(publicReviews.data.some((p:any)=>p.id===review.data.id));
  assert.ok(publicReviews.data.some((p:any)=>p.id===teamReply.data.id&&p.isTeam));

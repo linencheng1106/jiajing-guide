@@ -67,7 +67,7 @@ async function editEntry(db:Database,b:any){
 }
 
 function publicPost(row:SqlRow){
- const {topic_title,...post}=row;
+ const {topic_title,login_key,...post}=row;
  return post;
 }
 
@@ -89,7 +89,7 @@ function acceptsSubmission(request:Request,url:URL,options:ApiOptions){
 export async function createApi(env:SiteEnv,database:Database|null,options:ApiOptions){
  const store=await createData(database);
  const {entries,editedEntries,invalidateEntriesCache,communityRows,limit}=store;
- const {auth,session,logout,authMode,isAdminUser,recoveryQuestion,setRecovery,resetPassword}=createAuth(env,store,!!options.local);
+ const {auth,session,logout,authMode,isAdminUser,hasAdminRole,recoveryQuestion,setRecovery,resetPassword}=createAuth(env,store,!!options.local);
  const {answer,modelReady}=createAssistant(env,store);
  const rankings=await createGameRankings(database);
  const name=siteName(env),subtitle=env.SITE_SUBTITLE||'武汉大学港澳台学生事务指南';
@@ -103,20 +103,18 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
    if(request.method==='GET'){
     if(path==='/api/games/rankings')return json(await rankings.board(url.searchParams.get('game')||'doodle',url.searchParams.get('kind')||'best',(await session(cookie))?.id,url.searchParams.get('version')||undefined));
     if(path==='/api/health')return json(status,status.ok?200:503);
-    if(path==='/api/bootstrap')return json({name,subtitle,user:await session(cookie),authMode,modelReady,entries:await entries(),checklist});
-    if(path==='/api/session')return json({name,subtitle,user:await session(cookie),authMode,modelReady,overrides:await editedEntries()});
+    if(path==='/api/bootstrap'){const [user,list]=await Promise.all([session(cookie),entries()]);return json({name,subtitle,user,authMode,modelReady,entries:list,checklist})}
+    if(path==='/api/session'){const [user,overrides]=await Promise.all([session(cookie),editedEntries()]);return json({name,subtitle,user,authMode,modelReady,overrides})}
     if(path==='/api/search'){
      const q=String(url.searchParams.get('q')||'').slice(0,200);
-     const guides=(await entries()).filter(e=>e.slug!=='help-handbook');
-     const posts=(await communityRows()).map(p=>({...publicPost(p),kind:'community',slug:String(p.parent||p.id),title:p.title||String(p.topic_title||'回答'),summary:p.body,sections:[],keywords:[p.category],status:'同学经验',verified:String(p.created).slice(0,10),sources:[]}));
+     const [catalog,community]=await Promise.all([entries(),communityRows()]);
+     const guides=catalog.filter(e=>e.slug!=='help-handbook');
+     const posts=community.map(p=>({...publicPost(p),kind:'community',slug:String(p.parent||p.id),title:p.title||String(p.topic_title||'回答'),summary:p.body,sections:[],keywords:[p.category],status:'同学经验',verified:String(p.created).slice(0,10),sources:[]}));
      return json(searchEntries(q,[...guides,...posts] as any).slice(0,100));
     }
     if(path==='/api/reviews'){
-     const rows=await communityRows(),ids=new Set(rows.filter(p=>!p.parent&&p.category==='网站评价').map(p=>p.id));
-     const visible=rows.filter(p=>ids.has(p.id)||ids.has(p.parent));
-     const authors=[...new Set(visible.map(p=>Number(p.author)))];
-     const team=new Set((await Promise.all(authors.map(async id=>await isAdminUser(id)?id:null))).filter(id=>id!==null));
-     return json(visible.map(p=>({...publicPost(p),isTeam:team.has(Number(p.author))})));
+     const rows=await store.reviewRows();
+     return json(rows.map(p=>({...publicPost(p),isTeam:hasAdminRole(Number(p.author),String(p.login_key))})));
     }
     if(path==='/api/community')return json((await communityRows()).map(publicPost));
     if(path==='/api/admin'){

@@ -1,5 +1,5 @@
 const skyGradientCache=new Map();
-import {drawSprite} from './jiajia-pixel-character.js';
+import {drawSprite} from './jiajia-pixel-character.js?v=nav-1';
 export const artSize={width:960,height:540};
 export function cameraFor(scene,run){
  const p=run?.player||{x:scene.start[0],y:scene.start[1]-17};

@@ -11,13 +11,13 @@ async function navigateSpa(href:string,push=true){
  if(push)history.pushState(null,'',dest.pathname+dest.search+dest.hash);
  await render();
  if(path()==='/assistant')openJiajiaFromLink();
- if(!dest.hash)window.scrollTo(0,0);
+ if(!dest.hash)window.scrollTo({top:0,left:0,behavior:'instant'});
 }
 let renderVersion=0;
 async function render(){const version=++renderVersion,p=path();const current=()=>version===renderVersion;chrome();let page:string;
  if(p==='/')page=home();
  else if(p==='/search'){
-  try{const query=params().get('q');const results=query?await api('search?q='+enc(query)):[];if(!current())return;searchResults=results;page=searchPage()}
+  try{show(wrap(head('全站搜索')+'<p role="status">正在搜索…</p>'));const query=params().get('q');const results=query?await publicRead('search?q='+enc(query)):[];if(!current())return;searchResults=results;page=searchPage()}
   catch{if(!current())return;searchResults=[];page=searchPage(true)}
  }
  else if(p==='/new-students')page=resourceLanding('newcomer');
@@ -25,7 +25,12 @@ async function render(){const version=++renderVersion,p=path();const current=()=
  else if(p==='/experience')page=careExperience();
  else if(p==='/games/jiajia-pixel')page=pixelGamePage();
  else if(p==='/games/jiajia-doodle')page=doodleGamePage();
- else if(p==='/reviews'){try{const rows=await api('reviews');if(!current())return;reviewRows=rows;page=reviewsPage()}catch{page=wrap(head('网站评价与建议')+empty('评价暂时无法加载，请稍后重试。'))}}
+ else if(p==='/reviews'){
+  page=reviewsPage();
+  if(!reviewsLoaded||Date.now()-reviewsFetchedAt>30000)void fetchReviews().then(()=>{
+   if(current()){const list=main.querySelector('.reviews-list');if(list){list.innerHTML=reviewList(reviewRows);applyScriptTo(list)}}
+  }).catch(()=>{if(current()&&!reviewsLoaded){const list=main.querySelector('.reviews-list');if(list)list.innerHTML=empty('评价暂时无法加载，请稍后重试。')}});
+ }
  else if(p==='/forgot-password')page=forgotPassword();
  else if(p==='/login')page=login();
  else if(p==='/about')page=about();
@@ -34,9 +39,14 @@ async function render(){const version=++renderVersion,p=path();const current=()=
   page=e?readingPage(e,'2025–2026 学年奖助填表示例','<p class="jumpLinks"><a href="/scholarships">返回奖助学金</a></p>'):wrap(head('往期填表示例')+empty('当前示例暂未发布。'));
  }
  else if(p==='/feedback')page=feedback();
- else if(p==='/admin'){if(state.user?.admin)adminData=await api('admin');page=admin()}
- else if(p==='/me'||p.startsWith('/community')){try{const result=await api('community');if(!current())return;posts=result}catch{if(!current())return;show(wrap(head('学生互助')+empty('互助内容暂时无法加载，请刷新重试。')+sectionLinks([{label:'查办事指南',href:'/guides'},{label:'找相关组织',href:'/help'}])));return}const id=Number(p.split('/')[2]),post=posts.find(x=>x.id===id&&!x.parent);
- page=p==='/me'?me():p==='/community'?community():p==='/community/new'?newPost():post?thread(post):wrap(head('问题暂不可见')+empty('这篇问题尚未发布或已被撤下。'))}
+ else if(p==='/admin'){show(wrap(head('编辑后台')+'<p role="status">正在加载…</p>'));if(state.user?.admin)adminData=await api('admin');if(!current())return;page=admin()}
+ else if(p==='/me'||p.startsWith('/community')){
+  if(!communityLoaded||Date.now()-communityFetchedAt>30000)void fetchCommunity().then(()=>{
+   if(current()&&!document.activeElement?.matches('input,textarea,select'))void render();
+  }).catch(()=>{if(current()&&!communityLoaded)show(wrap(head(p==='/me'?'个人中心':'学生互助')+empty('暂时无法加载，请稍后重试。')))});
+  const id=Number(p.split('/')[2]),post=posts.find(x=>x.id===id&&!x.parent);
+  page=p==='/me'?me():p==='/community/new'?newPost():p==='/community'?(communityLoaded?community():wrap(head('学生互助')+'<p role="status">正在加载互助内容…</p>')):post?thread(post):wrap(head(communityLoaded?'问题暂不可见':'学生互助')+empty(communityLoaded?'这篇问题尚未发布或已被撤下。':'正在加载问题…'));
+ }
  else{const parts=p.slice(1).split('/'),kind=Object.keys(bases).find(k=>bases[k]==='/'+parts[0]);const e=docs.find(d=>d.kind===kind&&d.slug===parts[1]);page=kind&&parts.length===1?catalogue(kind):e&&parts.length===2?article(e):wrap(head('没有找到这个页面')+'<a class="button" href="/search">搜索站内资料</a>')}
  if(!current())return;
  show(page);document.title=(main.querySelector('h1')?.textContent||state.name)+(p==='/'?'':' · '+state.name);
@@ -158,7 +168,7 @@ document.addEventListener('submit',async ev=>{
   try{
    f.dataset.nonce??=crypto.randomUUID();
    await api('posts',{...dataForm(f),parent:f.dataset.parent||null,title:'网站评价与建议',category:'网站评价',nonce:f.dataset.nonce});
-   await navigateSpa('/reviews');notice('已公开发表，谢谢你的留言。');
+   reviewsFetchedAt=0;await fetchReviews();await navigateSpa('/reviews');notice('已公开发表，谢谢你的留言。');
   }catch(e:any){status.textContent=e.message;button.disabled=false}
   return;
  }
@@ -308,7 +318,7 @@ function openPixelGame(){
  stylesheet.rel='stylesheet';stylesheet.href='/assets/jiajia-pixel.css';
  document.head.append(stylesheet);
  const script=document.createElement('script');
- script.type='module';script.src='/assets/jiajia-pixel.js?board=current';
+ script.type='module';script.src='/assets/jiajia-pixel.js?board=nav-1';
  script.addEventListener('error',()=>{main.querySelector('#pixel-loading')!.textContent='游戏未能加载，请刷新重试。'});
  document.head.append(script);
 }
@@ -325,7 +335,7 @@ function openDoodleGame(){
  state={name:'珈境指南'};document.body.classList.add('doodle-game-page');show(doodleGamePage());
  document.title='珈珈的云端涂鸦 · 珈境指南';
  const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/jiajia-doodle.css';document.head.append(css);
- const script=document.createElement('script');script.type='module';script.src='/assets/jiajia-doodle.js?board=current';
+ const script=document.createElement('script');script.type='module';script.src='/assets/jiajia-doodle.js?board=nav-1';
  script.addEventListener('error',()=>{main.querySelector('#doodle-loading')!.textContent='游戏未能加载，请刷新重试。'});document.head.append(script);
 }
 document.addEventListener('click',ev=>{
@@ -351,3 +361,20 @@ else if(path()==='/games/jiajia-doodle')openDoodleGame();
 else if(path()==='/games/jiajia-pixel')openPixelGame();
 else boot().then(async()=>{await render();if(path()==='/assistant')openJiajiaFromLink()}).catch((e:any)=>{main.innerHTML=wrap(empty(e.message)+'<a href="/" class="button">重新打开首页</a>')});
 
+// Warm only the destination the visitor points to; keep expensive game code out of guide pages.
+const warmedDestinations=new Set<string>();
+function warmDestination(event:Event){
+ const target=event.target;if(!(target instanceof Element))return;
+ const anchor=target.closest<HTMLAnchorElement>('a[href]');if(!anchor)return;
+ const url=new URL(anchor.href,location.origin);if(url.origin!==location.origin)return;
+ const connection=(navigator as any).connection;if(connection?.saveData||/2g/.test(connection?.effectiveType||''))return;
+ if(url.pathname==='/community'){if(!communityLoaded||Date.now()-communityFetchedAt>30000)void fetchCommunity().catch(()=>{});return}
+ if(url.pathname==='/reviews'){if(!reviewsLoaded||Date.now()-reviewsFetchedAt>30000)void fetchReviews().catch(()=>{});return}
+ const game=url.pathname==='/games/jiajia-pixel'?'pixel':url.pathname==='/games/jiajia-doodle'?'doodle':null;
+ if(!game||warmedDestinations.has(game))return;warmedDestinations.add(game);
+ const module=document.createElement('link');module.rel='modulepreload';module.href='/assets/jiajia-'+game+'.js?board=nav-1';document.head.append(module);
+ const css=document.createElement('link');css.rel='prefetch';css.href='/assets/jiajia-'+game+'.css';document.head.append(css);
+ if(game==='pixel'){const sprite=document.createElement('link');sprite.rel='prefetch';sprite.as='image';sprite.href='/assets/jiajia-pixel-character-v2.webp';document.head.append(sprite)}
+}
+document.addEventListener('pointerover',warmDestination,{passive:true});
+document.addEventListener('focusin',warmDestination);
