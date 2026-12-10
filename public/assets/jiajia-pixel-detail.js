@@ -1,16 +1,17 @@
 const skyGradientCache=new Map();
-import {drawSprite} from './jiajia-pixel-character.js?v=dark-1';
+import {drawSprite} from './jiajia-pixel-character.js?v=ultimate-1';
 export const artSize={width:960,height:540};
 export function cameraFor(scene,run){
  const p=run?.player||{x:scene.start[0],y:scene.start[1]-17};
  const width=384,height=216;
  let x=Math.max((scene.offscreenLeft||-32)-8,Math.min((scene.right||352)-width+8,p.x-width*.4));
- if(scene.number===37)x=p.x<-32?Math.max((scene.offscreenLeft??-710)-8,-40+(p.x+32)*1.8):Math.max(-40,x);
+ if(scene.number===37)x=Math.max((scene.offscreenLeft??-710)-8,Math.min(scene.right-width+8,p.x-width*.4));
  let y=Math.min(-36,p.y-Math.max(15,(p.h||17)*.65));if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
  // Keep the entire original final room and its lower landing area in view.
  if(scene.number===10){y=-36;return {x,y,width:384,height:216}}
  if(scene.number===18&&!run?.flags.has('entered'))y=-36;
  if(scene.number===23&&p.y+(p.h||17)<=198)y=-18;
+ if(scene.number===36)y=Math.max(-18,Math.min(22,p.y-138));
  return {x,y,width,height};
 }
 export function detailTile(rect,b,crack=0){

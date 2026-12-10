@@ -9,9 +9,8 @@ test('Habitual final jumps reveal the late head bricks; earlier takeoffs have a 
   const safe=createRun(n-1);tick(safe);Object.assign(safe.player,{x:early,y:last.y-17,vy:0,grounded:true});tick(safe,1,true);for(let k=0;k<240&&safe.phase==='playing'&&safe.index===n-1;k++)tick(safe,1);assert.equal(safe.deaths,0,n+' early jump failed');assert.equal(safe.index,n,n+' early jump did not reach exit');
  }
 });
-test('Level 23 catches the ordinary gap jump and its revealed brick breaks underfoot',()=>{
- const r=createRun(22),s=scenes[22];Object.assign(r.player,{x:130,y:143,vy:0,grounded:true});tick(r,1,true);for(let k=0;k<25;k++)tick(r,1);assert.ok(r.revealed.has('fragile-head'));
- const b=s.hidden[0];Object.assign(r.player,{x:b.x+12,y:b.y-17,vy:0,grounded:true});for(let k=0;k<10;k++)tick(r);assert.ok(r.troll.broken.includes('head'));assert.ok(!trollSolids(r,s).some(a=>a.id==='fragile-head'));
+test('Level 23 has a moving ride and a wall that blocks an unchecked passenger',()=>{
+ const r=createRun(22),s=scenes[22],wall=s.platforms.find(b=>b.y===124);assert.ok(wall);const a=trollSolids(r,s).find(b=>b.id==='gauntlet-ride');for(let k=0;k<120;k++)tick(r);const next=trollSolids(r,s).find(b=>b.id==='gauntlet-ride');assert.ok(next.x>a.x);assert.ok(wall.y<next.y&&wall.y+wall.h>next.y);
 });
 test('Different stationary supports cannot teleport the rider between them',()=>{
  for(const n of [13,26,33]){const r=createRun(n-1),s=scenes[n-1];if(n===13)r.troll.corpses=[{x:170,y:220,w:27,h:9},{x:252,y:211,w:27,h:9}];const supports=trollSolids(r,s).filter(a=>a.id&&a.y<230);const last=supports.at(-1);Object.assign(r.player,{x:last.x+2,y:last.y-17,grounded:true,vy:0});const x=r.player.x,y=r.player.y;tick(r);assert.ok(Math.abs(r.player.x-x)<1,n+' horizontal teleport');assert.ok(Math.abs(r.player.y-y)<1,n+' vertical teleport');}
@@ -43,6 +42,9 @@ test('Restoring controls arms a spike behind the player to punish holding the ol
  const safe=createRun(6);Object.assign(safe.player,{x:470,y:143,grounded:true});for(let k=0;k<18;k++)tick(safe,1);assert.equal(safe.deaths,0);assert.ok(trollHazards(safe,scenes[6]).some(h=>h.x===449));
 });
 import {cameraFor} from '../public/assets/jiajia-pixel-detail.js';
-test('The low alternate landing in level 23 is visible before the first jump',()=>{
- const r=createRun(22),s=scenes[22],view=cameraFor(s,r),step=s.platforms.find(b=>b.y===185);assert.ok(step.y+step.h<=view.y+view.height);
+test('The moving ride in level 23 is visible from the start',()=>{
+ const r=createRun(22),s=scenes[22],view=cameraFor(s,r),step=trollSolids(r,s).find(b=>b.id==='gauntlet-ride');assert.ok(step.y>=view.y&&step.y+step.h<=view.y+view.height);
+});
+test('The leftward secret route in level 37 keeps a steady camera pace',()=>{
+ const r=createRun(36),s=scenes[36],views=[];for(const x of [-50,-100,-150,-200]){r.player.x=x;views.push(cameraFor(s,r).x)}for(let i=1;i<views.length;i++)assert.ok(Math.abs(views[i]-views[i-1]+50)<.01);
 });
