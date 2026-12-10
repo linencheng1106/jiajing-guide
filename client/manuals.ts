@@ -13,7 +13,7 @@ const guideShelves=[
   {name:'校园教务',icon:'book',items:[['退课、替换课与转专业','course-credit'],['国情课参考名单','course-catalog']]},
   {name:'医保就医',icon:'leaf',items:[['大学生医保与校医院挂号','healthcare']]},
   {name:'交通住宿',icon:'bike',items:[['电动车实名认证','campus-ride'],['查询宿舍与报到','dormitory']]},
-  {name:'消费优惠',icon:'award',items:[['海底捞学生认证','haidilao'],['美团、大众点评学生认证','student-ticket']]}
+  {name:'消费优惠',icon:'award',items:[['微信学生认证','wechat-student'],['海底捞学生认证','haidilao'],['美团、大众点评学生认证','student-ticket']]}
 ];
 function guideDirectory(){
   const selected=params().get('cat')||'',shelves=guideShelves.filter(g=>!selected||g.name===selected);

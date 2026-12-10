@@ -63,8 +63,10 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
  const newPost={title:'校园测试问题',body:'我在测试办理流程',category:'校园服务',nonce:crypto.randomUUID()};
  assert.equal((await req('posts',newPost)).status,401);
  assert.equal((await req('auth/send',{phone:'+8613800000001'})).status,404);
- assert.equal((await req('auth/register',{identifier:'guide-first',password:'short'})).status,400);
  const first=await register('Guide-First'),second=await register('student@example.test');
+ const shortPassword='字';
+ assert.equal((await req('auth/register',{identifier:'pass-check',password:shortPassword})).status,200);
+ assert.equal((await req('auth/login',{identifier:'pass-check',password:shortPassword})).status,200);
  const phone=await register('+8613800000002');
  assert.ok((await req('auth/login',{identifier:'13800000002',password},phone)).cookie);
  assert.equal((await req('auth/register',{identifier:'Ｇｕｉｄｅ-Ｆｉｒｓｔ',password})).status,409);

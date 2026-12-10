@@ -40,8 +40,8 @@ function login(){
  <form method="post" class="narrow box" id="login-form" data-mode="${register?'register':'login'}">
   <label class="field">用户名、邮箱或手机号<input autocomplete="username" autocapitalize="none" spellcheck="false" name="identifier" maxlength="254" required></label>
   ${register?'<p class="small muted">用户名用 3 至 32 个字符，须含字母或汉字。港澳台手机号请加区号，例如 +852。</p>':''}
-  <label class="field">密码<input type="password" autocomplete="${register?'new-password':'current-password'}" name="password" maxlength="256" ${register?'minlength="15" aria-describedby="password-guide"':''} required></label>
-  ${register?`<p id="password-guide" class="small muted">至少 15 个字符，可用一句容易记住的话。请妥善保存密码。</p>
+  <label class="field">密码<input type="password" autocomplete="${register?'new-password':'current-password'}" name="password" required></label>
+  ${register?`<p class="small muted">请妥善保存密码。</p>
   <label class="field">昵称（选填）<input name="nickname" maxlength="20" autocomplete="nickname"></label>
   <p class="small">注册前请阅读 <a class="inlink" href="/about#privacy">隐私与使用说明</a>。</p>`:''}
   <div class="actions"><button type="submit" class="button">${register?'注册并登录':'登录'}</button><a class="inlink" href="/login?next=${next}${register?'':'&amp;mode=register'}">${register?'已有账号，去登录':'还没有账号？注册'}</a></div>

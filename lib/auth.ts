@@ -64,7 +64,7 @@ export function createAuth(env:SiteEnv,store:SiteData,local:boolean){
  async function auth(action:'register'|'login',body:any,ip:string,previousCookie:string){
   if(!db)fail(503,'站点数据库暂不可用，注册和登录稍后恢复。');
   const identity=accountIdentity(body.identifier),password=body.password;
-  if(typeof password!=='string'||!password.length||Buffer.byteLength(password,'utf8')>512)fail(400,'请检查密码长度。');
+  if(typeof password!=='string'||password.length===0)fail(400,'请输入密码。');
   const key=digest('password-login:'+identity);
 
   if(action==='login'){
@@ -76,7 +76,6 @@ export function createAuth(env:SiteEnv,store:SiteData,local:boolean){
    return db.transaction(sql=>startSession(sql,Number(account.user_id),previousCookie));
   }
 
-  if([...password].length<15||!password.trim())fail(400,'设置至少 15 个字符的密码。');
   const nickname=String(body.nickname||'').trim()||'珈友'+randomInt(1000,9999);
   if(nickname.length>20||privateData(nickname))fail(400,'昵称请使用 20 字以内的公开称呼。');
   await limit('password-register-ip:'+ip,20,3600000);

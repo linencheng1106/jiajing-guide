@@ -26,7 +26,7 @@ node --env-file-if-exists=.env server.ts
 
 | 功能 | 配置与验证 |
 | --- | --- |
-| 注册与登录 | 任选用户名、邮箱或手机号作为登录名，设置至少 15 个字符的密码。邮箱和手机号仅作登录标识。昵称在学生互助区公开显示。密码使用加盐 scrypt 哈希存储。 |
+| 注册与登录 | 任选用户名、邮箱或手机号作为登录名，填写自选密码。邮箱和手机号仅作登录标识。昵称在学生互助区公开显示。密码使用加盐 scrypt 哈希存储。 |
 | 真实模型 | MODEL_ENDPOINT 填写兼容 chat/completions 的完整 HTTPS 地址，配套填写 MODEL_NAME 和 MODEL_API_KEY。需能输出所约定的 JSON。输入缺少条件时会追问，来源缺失、引用校验失败、超时或配额不足时显示资料检索。 |
 | 管理员 | 站点负责人先注册并登录，访问同站的 `/api/bootstrap`，查看当前登录用户的 `user.id`。将 `ADMIN_USER_ID` 设为自己账号的数字 ID 并重启或重新部署，之后从页脚进入编辑后台。 |
 | 发布配置 | 在目标主机上配置持久化磁盘、备份、HTTPS 反向代理、NODE_ENV=production、HOST 与 APP_ORIGIN。Secure 会话依赖 HTTPS。 |
