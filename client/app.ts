@@ -88,10 +88,11 @@ function home(){
  <figure class="heroPhoto"><img src="/assets/campus.webp" alt="武汉大学樱园的绿色屋顶与秋日林木" fetchpriority="high"><figcaption>${icon('pin')} <a href="/about#photo-credit">武汉大学 · 樱园</a></figcaption></figure></div>
  <div id="home-triage-preview" aria-live="polite"></div>
  ${renderHomeRegionBar()}
- <section class="section homeRoutes" aria-label="校园事务导航">
+ <section class="section homeRoutes" aria-label="首页快捷入口">
   ${homeDoor('/new-students','compass','新生清单','从报到准备到开学第一个月。')}
   ${homeDoor('/help','staff','组织与求助','查学校部门和港澳台学生组织。')}
   ${homeDoor('/scholarships','award','奖助学金','查适用对象、通知和申请材料。')}
+  ${homeDoor('/games/jiajia-pixel','compass','珈珈像素冒险','进入像素世界，挑战 50 道关卡。')}
  </section>
  <section class="companion-home"><div><small>你的情况，值得单独说清楚</small><h2>来到珞珈，办事也有人陪。</h2><p>学信网没有同样的选项？想申请的奖学金要看哪份通知？让珈珈陪你对照资料，把已试的方法和下一步留在任务单。</p></div><a class="smallbtn" href="/assistant">去珈珈陪办台 →</a></section>
  ${campusStart()}
