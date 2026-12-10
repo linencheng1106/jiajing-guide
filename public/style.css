@@ -68,3 +68,6 @@
 @media(max-width:650px){.profileDrawer{margin-left:0;width:100%}}
 
 .review-card .meta{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.review-reply{margin-top:16px;padding:16px 20px;border-left:3px solid #74977b;background:#edf3e9}.review-form{margin-top:20px}.review-wall .review-form{max-width:760px}.review-reply .posttext{margin-bottom:0}
+
+.reviews-heading{display:flex;align-items:center;justify-content:space-between;gap:24px}.reviews-heading>.button{flex:none}.reviews-heading .pageHead{flex:1}.reviews-list{width:100%;margin:12px 0 36px}.review-composer{max-width:800px;margin:8px 0 24px}.review-composer[hidden]{display:none}.review-composer>.review-form{margin-top:0}.review-composer>.smallbtn{margin-top:12px}
+@media(max-width:640px){.reviews-heading{align-items:flex-start;gap:12px}.reviews-heading>.button{margin-top:8px;white-space:nowrap}.reviews-heading h1{font-size:28px}}

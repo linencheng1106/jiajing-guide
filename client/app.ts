@@ -156,6 +156,9 @@ function reviewList(rows:any[],compact=false){
  const roots=rows.filter(p=>!p.parent),shown=compact?roots.slice(0,3):roots;
  return shown.map(p=>`<article class="box review-card" id="review-${p.id}"><div class="meta"><strong>${h(p.nickname)}</strong><time datetime="${h(p.created)}">${h(p.created.slice(0,10))}</time></div><p class="posttext">${h(p.body)}</p>${rows.filter(a=>a.parent===p.id).reverse().map(a=>`<div class="review-reply"><div class="meta"><strong>${a.isTeam?'珈境团队回复':h(a.nickname)}</strong><time datetime="${h(a.created)}">${h(a.created.slice(0,10))}</time></div><p class="posttext">${h(a.body)}</p></div>`).join('')}${!compact?reviewForm(p.id):''}</article>`).join('')||'<p class="muted">还没有公开评价，欢迎留下第一条建议。</p>';
 }
+
 function reviewsPage(){
- return wrap(head('网站评价与建议','谢谢你愿意把想法告诉我们。留言会公开展示，团队会在评价下回复。')+`<div class="narrow stack">${reviewForm()}${reviewList(reviewRows)}</div>`);
+ const expanded=!!state.user&&params().get('write')==='1';
+ const action=state.user?`<button type="button" class="button" data-act="review-compose" data-review-compose aria-expanded="${expanded}" aria-controls="review-composer">写评价</button>`:`<a class="button" href="/login?next=${enc('/reviews?write=1')}">写评价</a>`;
+ return wrap(`<div class="bread"><a href="/">首页</a> / 网站评价与建议</div><div class="reviews-heading"><div class="pageHead"><h1>网站评价与建议</h1><p>谢谢你愿意把想法告诉我们。留言会公开展示，团队会在评价下回复。</p></div>${action}</div>${state.user?`<section id="review-composer" class="box review-composer" ${expanded?'':'hidden'}>${reviewForm()}<button type="button" class="smallbtn" data-act="review-compose">收起填写区</button></section>`:''}<div class="stack reviews-list">${reviewList(reviewRows)}</div>`);
 }

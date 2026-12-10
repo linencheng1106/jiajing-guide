@@ -234,6 +234,13 @@ document.addEventListener('click',async ev=>{
  const el=(ev.target as HTMLElement).closest<HTMLElement>('[data-act]');if(!el)return;
  const act=el.dataset.act,id=Number(el.dataset.id);
  try{
+ if(act==='review-compose'){
+  const composer=document.getElementById('review-composer');if(!composer)return;
+  composer.hidden=!composer.hidden;
+  const trigger=main.querySelector<HTMLElement>('[data-review-compose]');trigger?.setAttribute('aria-expanded',String(!composer.hidden));
+  if(!composer.hidden)composer.querySelector<HTMLTextAreaElement>('textarea')?.focus();else trigger?.focus();
+  return;
+ }
  if(act==='toggle-script'){toggleScriptMode();await render();applyScriptTo(document.querySelector('.jiajia-pet'));return}
  if(act==='menu'){const m=$('#menu');m.classList.toggle('hidden');el.setAttribute('aria-expanded',String(!m.classList.contains('hidden')))}
  if(act==='copy-wechat'){await navigator.clipboard.writeText(authorWeChat);notice('微信号已复制。')}
