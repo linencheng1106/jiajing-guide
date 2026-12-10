@@ -24,8 +24,8 @@
 .officialNotes p{padding:6px 0}
 .imageViewer{overflow:auto;max-height:70vh}.imageViewer.nativeSize img{max-width:none!important;max-height:none;width:auto!important}
 #modal:has(#dialog-body img){width:min(1200px,96vw)}#dialog-body img{width:auto;max-width:100%;display:block;margin:auto}
-@media(max-width:1160px){.mast .utilityCommunity{display:none}}
-@media(max-width:970px){.mast nav{display:none}.mobile-nav{display:inline-flex}.guideShelves{grid-template-columns:repeat(2,minmax(0,1fr))}.manualReading{grid-template-columns:1fr}.docAside{grid-row:1;position:static;padding:14px 18px}.docAside .actions{margin:9px 0 0}.docAside .toc{max-height:30vh}.sourceFigure img{max-height:560px}}
+@media(max-width:1200px){.mast .utilityCommunity{display:none}}
+@media(max-width:1040px){.mast nav{display:none}.mobile-nav{display:inline-flex}.guideShelves{grid-template-columns:repeat(2,minmax(0,1fr))}.manualReading{grid-template-columns:1fr}.docAside{grid-row:1;position:static;padding:14px 18px}.docAside .actions{margin:9px 0 0}.docAside .toc{max-height:30vh}.sourceFigure img{max-height:560px}}
 @media(max-width:540px){.guideShelves{grid-template-columns:1fr;gap:17px;margin:18px 0}.shelf{padding-top:12px}.shelf h2{font-size:20px}.shelf .tileicon{width:29px;height:29px;border-radius:5px}.shelf .tileicon svg{width:18px;height:18px}.shelf ul{margin-top:6px}.shelf li a{padding:9px 4px}.sourceTable table{min-width:540px}.docSection h2{font-size:21px}.sourceFigure{margin:12px 0 22px}.sourceFigure button{padding:2px}.docPaper{padding:15px}.agenda a{gap:6px 10px}.eventFacts div{display:block}.eventFacts dd{margin-bottom:8px}}
 
 /* Quick routes, directories and reading layouts */
@@ -90,4 +90,11 @@
  .eventRow{grid-template-columns:minmax(0,1fr) max-content;gap:3px 8px}
  .eventRow time{grid-column:1/-1}
 }
+.shelfNo{font:700 13px/1 Georgia,serif;color:#5a7860;padding:3px 6px;border:1px solid #cbd7ca;border-radius:4px;letter-spacing:.06em}
+.regionBadge{justify-self:start;font-size:12px;font-weight:600;color:#315840;background:#edf3eb;border:1px solid #cad8c8;border-radius:4px;padding:1px 7px;margin-bottom:2px}
+.docSecHead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin-bottom:8px}
+.docSecHead h2{margin-bottom:0}
+.stepAskLink{font-size:13px;font-weight:500;color:#3c694b;background:transparent;border:1px solid #d2ddd0;border-radius:6px;padding:3px 9px;white-space:nowrap}
+.stepAskLink:hover{background:#edf3eb;border-color:#94b098}
+.asideTools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #e2e8df}
 

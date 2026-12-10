@@ -69,17 +69,27 @@ function eventInfo(e:Entry){
 }
 
 function documentChapters(e:Entry){
- return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><h2>${h(s.title)}</h2><div class="actions"><button type="button" class="smallbtn guide-ask-step" data-guide-ask="step-${i+1}">问珈珈这一步</button><button type="button" class="smallbtn" data-care="remember" data-slug="${h(e.slug)}" data-anchor="step-${i+1}">记住这一节</button><a class="textlink" href="/feedback?target=${enc(e.title+' #step-'+(i+1))}&amp;note=${enc('这一步失效了。\n发生日期：\n网页或 App：\n页面提示（请脱敏）：\n已经尝试：')}">这一步失效了</a></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
+ return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><div class="docSecHead"><h2>${h(s.title)}</h2><button type="button" class="stepAskLink" data-guide-ask="step-${i+1}">问这一步</button></div><div class="actions"><button type="button" class="smallbtn" data-care="remember" data-slug="${h(e.slug)}" data-anchor="step-${i+1}">记住这一节</button><a class="textlink" href="/feedback?target=${enc(e.title+' #step-'+(i+1))}&amp;note=${enc('这一步失效了。\n发生日期：\n网页或 App：\n页面提示（请脱敏）：\n已经尝试：')}">这一步失效了</a></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
 }
 
+const regionalHint:Record<string,string>={
+ chsi:'内地教育部官方学籍学历核验平台（与武大教务系统各自独立），港澳台同学需留意学校上报的证件号与姓名繁简字形。',
+ 'campus-card':'武大校园卡相当于校内版八达通 / 悠游卡，集中了食堂消费、宿舍门禁、图书借阅与校巴乘车功能。',
+ healthcare:'武汉市大学生医保已覆盖港澳台学生；普通门诊先赴校医院首诊，需转往中南医院等三甲医院时先开转诊单报销比例更高。',
+ 'alipay-student':'部分内地 App 校园认证默认校验 18 位居住证，持回乡证或台胞证的同学可先完成学信网认证再走人工核验通道。',
+ haidilao:'海底捞学生优惠需先通过支付宝校园认证；暂未持居住证时可留意人工上传学籍证明通道。',
+ 'student-ticket':'12306 火车票学生优惠每学年限 4 次单程，首次购票前须带通行证原件与贴有优惠磁条的学生证到车站窗口或指定自助机核验。'
+};
 function guideIntro(e:Entry){
+ const hint=regionalHint[e.slug]?`<p><strong>三地对照</strong>　${h(regionalHint[e.slug])}</p>`:'';
  if(e.slug==='chsi')return `<div class="taskIntro">
    <p><strong>先确认</strong>　请学院教务核对你上报学籍时使用的证件和姓名写法，再按下面的步骤注册或检查已有账号。</p>
+   ${hint}
    ${sectionLinks([{label:'还没注册',href:'#step-1'},{label:'已经注册',href:'#step-2'},{label:'找不到途径3',href:'#step-4'},{label:'打开学信档案',href:'https://my.chsi.com.cn/archive/index.jsp'}])}
  </div>`;
  if(e.kind!=='guide'||e.sections.length<2)return '';
  const chapters=e.sections.slice(0,4).map((s,i)=>({label:s.title.replace(/^\d+[\s.　]+/,''),href:'#step-'+(i+1)}));
- return `<div class="taskIntro"><p><strong>适用对象</strong>　${h(e.audience)}</p>${sectionLinks(chapters)}</div>`;
+ return `<div class="taskIntro"><p><strong>适用对象</strong>　${h(e.audience)}</p>${hint}${sectionLinks(chapters)}</div>`;
 }
 
 function readingPage(e:Entry,title=e.title,utility=''){
@@ -88,10 +98,12 @@ function readingPage(e:Entry,title=e.title,utility=''){
  const toc=`${chapters}${e.sources.length?'<a href="#sources">来源与办理入口</a>':''}`;
  const intro=utility||guideIntro(e)||(e.kind==='help'?organizationIntro(e):'')||(e.kind==='scholarship'?scholarshipIntro(e):'');
  const back=e.kind==='event'?`<p><a class="inlink" href="/events?status=${enc(e.status)}&amp;cat=${enc(e.category)}">返回活动列表</a></p>`:'';
- return wrap(head(title,e.summary,e.kind==='manual'?'':kindLabel[e.kind])+careEvidence(e)+careReadingTools(e)+
+ const readingProgressBtns=e.sections.length>=2?`<button class="smallbtn" type="button" data-care="remember" data-slug="${h(e.slug)}">记住阅读位置</button><button class="smallbtn" type="button" data-care="resume" data-slug="${h(e.slug)}">回到上次位置</button>`:'';
+ return wrap(head(title,e.summary,e.kind==='manual'?'':kindLabel[e.kind])+
     `${intro}<div class="reading manualReading"><article class="paper docPaper" data-guide-slug="${h(e.slug)}">${back}${eventInfo(e)}${eventIllustration(e)}${e.courseRows?courseTable(e):''}${documentChapters(e)}${officialNotes(e)}<section class="companion-empty-experience"><h2>这一步，我也遇到过</h2><p>有些差异，只有亲自操作才会发现。如果你的页面不同，欢迎留下发生日期、提示和已试方法。投稿先由编辑核对，不会直接变成珈珈的答案。</p><a class="inlink" href="/feedback?target=${enc(e.title+' · 实操经验投稿')}&amp;note=${enc('发生日期：\n适用情况：\n具体章节：\n页面提示（请脱敏）：\n试过什么：\n最后如何处理：\n可核对的公开来源：')}">分享真实经验 →</a></section>
     ${e.sources.length?`<section id="sources" class="sources"><h2>来源与办理入口</h2>${e.sources.map(s=>`<p>${sourceLink(s)}</p>`).join('')}</section>`:''}
+    ${careEvidence(e)}
     <div class="readmeta small muted">${h(e.status)}${e.verified?' · 核对日期 '+h(e.verified):''}${e.audience?' · '+h(e.audience):''}</div>
-    </article><aside class="box aside docAside"><details ${matchMedia('(min-width:971px)').matches?'open':''}><summary>本页目录</summary><nav class="toc" aria-label="本页目录">${toc}</nav></details><div class="actions"><a class="smallbtn" href="/community/new?topic=${enc(title)}">向同学提问</a><a class="smallbtn" href="/assistant?q=${enc(title)}">问 AI</a><a class="smallbtn" href="/feedback?target=${enc(e.slug)}">纠错</a></div></aside></div>`);
+    </article><aside class="box aside docAside"><details ${matchMedia('(min-width:971px)').matches?'open':''}><summary>本页目录</summary><nav class="toc" aria-label="本页目录">${toc}</nav></details><div class="asideTools">${readingProgressBtns}<button type="button" class="smallbtn" data-care="handoff">整理求助卡</button><a class="smallbtn" href="/assistant?q=${enc(title)}">问珈珈</a><a class="smallbtn" href="/community/new?topic=${enc(title)}">向同学提问</a><a class="smallbtn" href="/feedback?target=${enc(e.slug)}">纠错</a></div></aside></div>`);
 }
 

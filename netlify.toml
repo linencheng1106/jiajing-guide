@@ -1,0 +1,78 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+  environment = { NODE_VERSION = "24", JIAJING_SITE_NAME = "珈境指南" }
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["pg"]
+
+[[redirects]]
+  from = "/guides/chsi-start"
+  to = "/guides/chsi"
+  status = 302
+
+[[redirects]]
+  from = "/guides/chsi-record"
+  to = "/guides/chsi"
+  status = 302
+
+[[redirects]]
+  from = "/guides/chsi-report"
+  to = "/guides/chsi"
+  status = 302
+
+[[redirects]]
+  from = "/guides/chsi-verify"
+  to = "/guides/chsi"
+  status = 302
+
+[[redirects]]
+  from = "/guides/chsi-account"
+  to = "/guides/chsi"
+  status = 302
+
+[[redirects]]
+  from = "/guides/alipay-new"
+  to = "/guides/alipay-student"
+  status = 302
+
+[[redirects]]
+  from = "/guides/student-dining"
+  to = "/guides/student-ticket"
+  status = 302
+
+[[redirects]]
+  from = "/guides/course-select"
+  to = "/guides/course-credit"
+  status = 302
+
+[[redirects]]
+  from = "/guides/transfer-major"
+  to = "/guides/course-credit"
+  status = 302
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/assets/seed-catalog.json"
+  [headers.values]
+    Cache-Control = "public, max-age=300, stale-while-revalidate=86400"

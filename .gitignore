@@ -8,4 +8,5 @@ docs/preview/
 dist/
 .edgeone/
 .edgeone-cache/
+.netlify/
 

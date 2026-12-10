@@ -1,12 +1,23 @@
 import {norm,type Entry} from './data.ts';
 import {scholarshipComparison} from './scholarship-notices.ts';
 
+export type StudentProfile={region?:'hk'|'mo'|'tw',level?:'ug'|'pg',permit?:'no'|'yes'};
+export function parseStudentProfile(raw:unknown):StudentProfile|undefined{
+ if(!raw||typeof raw!=='object')return undefined;
+ const src=raw as Record<string,unknown>;
+ const out:StudentProfile={};
+ if(src.region==='hk'||src.region==='mo'||src.region==='tw')out.region=src.region;
+ if(src.level==='ug'||src.level==='pg')out.level=src.level;
+ if(src.permit==='no'||src.permit==='yes')out.permit=src.permit;
+ return Object.keys(out).length?out:undefined;
+}
 const chsiStages=['start','register','verify','missing','record','report'] as const;
 const awardTracks=['choose','hkmo','tw'] as const;
 const levels=['choose','ug','pg'] as const;
 const journeyIds=new Set([
  ...chsiStages.map(stage=>'chsi:'+stage),
- ...awardTracks.flatMap(track=>levels.map(level=>'award:'+track+':'+level))
+ ...awardTracks.flatMap(track=>levels.map(level=>'award:'+track+':'+level)),
+ 'care:healthcare','verify:alipay','course:national','id:update'
 ]);
 
 export function assistantText(input:string){
@@ -21,7 +32,7 @@ function chsiScreenshot(q:string){
   (/学信网|学信档案/.test(q)||(/高等教育.{0,20}学业信息/.test(q)&&/核验|证件类型/.test(q)));
 }
 
-export function assistantJourney(question:string, incoming:unknown, previous:string){
+export function assistantJourney(question:string, incoming:unknown, previous:string, profile?:StudentProfile){
  const prior=typeof incoming==='string'&&journeyIds.has(incoming)?incoming:'';
  const q=assistantText(question).replace(/证件类型不匹配|证件不匹配/g,'证件类型不支持');
  const historical=assistantText(previous);
@@ -29,25 +40,31 @@ export function assistantJourney(question:string, incoming:unknown, previous:str
  const missing=/((没有|找不到|不见|看不到).{0,8}(途径[三3]|客服协助))|只(有|看到)途径[一1和二2、]+/.test(q);
  const wantsChsi=/学信网|学信档案|途径[三3]|在线验证报告/.test(q)||chsiScreenshot(q);
  const other=/海底捞|学生优惠|学生票|医保|电动车|电单车|校园卡|珞珈e卡|宿舍|选课|退课|支付宝|图书馆|微信学生/.test(q);
- if(other&&!wantsChsi&&!wantsAward)return '';
+ if(other&&!wantsChsi&&!wantsAward&&!prior.startsWith('award:')){}
  if(wantsAward||(!wantsChsi&&(prior.startsWith('award:')||(!prior&&/奖学金/.test(historical))))){
   const [,,savedLevel]=prior.split(':');
   const savedTrack=prior.split(':')[1];
-  const level=/研究生/.test(q)?'pg':/本科|大一|大二|大三|大四/.test(q)?'ug':levels.find(x=>x===savedLevel)||'choose';
-  const track=/台湾|台籍|台胞|^我是台生/.test(q)?'tw':/香港|澳门|港澳(?!台)|华侨|^港生|^澳生/.test(q)?'hkmo':awardTracks.find(x=>x===savedTrack)||'choose';
+  let level=/研究生/.test(q)?'pg':/本科|大一|大二|大三|大四/.test(q)?'ug':levels.find(x=>x===savedLevel)||'choose';
+  let track=/台湾|台籍|台胞|^我是台生/.test(q)?'tw':/香港|澳门|港澳(?!台)|华侨|^港生|^澳生/.test(q)?'hkmo':awardTracks.find(x=>x===savedTrack)||'choose';
+  if(track==='choose'&&profile?.region)track=profile.region==='tw'?'tw':'hkmo';
+  if(level==='choose'&&profile?.level)level=profile.level;
   return 'award:'+track+':'+level;
  }
+ if(!wantsChsi&&!wantsAward&&/换证|换领新|换发|新通行证|更新学籍|修改证件/.test(q))return 'id:update';
  if(wantsChsi||/学籍/.test(q)||prior.startsWith('chsi:')||(!prior&&/学信网|学信档案/.test(historical))){
   if(missing)return 'chsi:missing';
   if(/验证报告/.test(q))return 'chsi:report';
   if(/查不到学籍|查不到.*学籍|看不到.*学籍|没有.*学籍|没有显示学籍/.test(q))return 'chsi:record';
   if(/证件类型不支持/.test(q)&&/注册/.test(historical)&&!/登录|核验/.test(q))return 'chsi:register';
-  if(/身份核验|实名认证|证件类型不支持|登录后.*核验|高等教育.*学业信息/.test(q)&&!/注册/.test(q))return 'chsi:verify';
+  if(/身份核验|实名认证|实名证件|证件类型不支持|登录后.*核验|高等教育.*学业信息/.test(q)&&!/注册/.test(q))return 'chsi:verify';
   if(/注册/.test(q))return 'chsi:register';
   if(prior.startsWith('chsi:'))return prior;
   if(/注册/.test(historical))return 'chsi:register';
   return 'chsi:start';
  }
+ if(/国情课|专设课|思政.*(?:免修|替代)|替代课程/.test(q))return 'course:national';
+ if(/医保|校医院|看病|挂号|转诊|中南医院|医疗报销/.test(q))return 'care:healthcare';
+ if(/(?:支付宝|海底捞|美团|大众点评|学生票|12306).*(?:认证|核验|验证|失败|不了|不通过|不支持|人工|通行证|回乡证|台胞证)|(?:回乡证|台胞证).*(?:支付宝|海底捞|美团|学生优惠|学生认证)/.test(q))return 'verify:alipay';
  return '';
 }
 
@@ -85,6 +102,47 @@ export function journeyAnswer(journey:string,question:string, all:Entry[],previo
     verified:note.verified,image:image?.src,imageCaption:image?.alt,source:note.sources?.[0],
     help:e.sources.find(s=>s.title.includes('联系我们'))},
    links:[],choices:['我的页面没有途径3','登录后查不到学籍']};
+ }
+ if(journey==='care:healthcare'){
+  const e=find('healthcare'),help=find('office-service');
+  if(!e)return;
+  return {mode:'step',message:'武汉市大学生医保覆盖港澳台同学。普通小病先去校医院首诊，需要去中南医院等三甲医院时先请校医院开转诊单，报销比例会高很多。',
+   task:{id:journey,topic:'医保与校内就医',title:e.title,slug:e.slug,anchor:'step-1',
+    condition:'适用于参保武汉市大学生医保、拟赴校医院初诊或转诊校外三甲医院的港澳台同学。',
+    steps:['携带校园卡与通行证/居住证原件，先前往所在学部校医院挂号初诊。','需要转诊中南医院或省人民医院时，由校医院接诊医生开具校外转诊单。','若暂未领到实体医保卡，可向校医院医保科窗口核对证件号登记与零星报销材料。'],
+    verified:e.verified||undefined,source:e.sources?.[0],help:help?{slug:help.slug,title:help.title}:undefined},
+   links:[],choices:[]};
+ }
+ if(journey==='verify:alipay'){
+  const slug=/海底捞/.test(q)?'haidilao':/美团|大众点评|学生票|12306/.test(q)?'student-ticket':'alipay-student';
+  const e=find(slug)||find('alipay-student'),help=find('office-college');
+  if(!e)return;
+  return {mode:'step',message:'内地平台常默认校验 18 位身份证。持回乡证或台胞证的同学，通常需要先完成学信网认证，再走平台内的通行证或人工核验通道。',
+   task:{id:journey,topic:'学生认证与消费优惠',title:e.title,slug:e.slug,anchor:'step-1',
+    condition:'适用于持回乡证、台胞证或居住证办理支付宝校园认证、餐饮及火车票学生优惠。',
+    steps:['先确认学信网（学信档案）已能查到本人学籍，并保存学籍在线验证材料。','在支付宝或消费平台内优先查找「港澳台通行证 / 人工认证」入口，按指引上传校园卡与学籍证明。','办理 12306 学生火车票前，还须带通行证原件与贴有优惠磁条的学生证到车站窗口或指定机器完成年度资质核验。'],
+    verified:e.verified||undefined,source:e.sources?.[0],help:help?{slug:help.slug,title:help.title}:undefined},
+   links:[],choices:[]};
+ }
+ if(journey==='course:national'){
+  const e=find('course-credit'),cat=find('course-catalog'),help=find('office-undergrad');
+  if(!e)return;
+  return {mode:'step',message:'港澳台同学可按培养方案申请免修或替代部分思政理论课。先对照本学院适用方案，再从国情课参考名单中核对专设课与学分。',
+   task:{id:journey,topic:'国情课与替代学分',title:e.title,slug:e.slug,anchor:'step-1',
+    condition:'适用于核对港澳台生思政/国情课免修、替代课程及退补选规则。',
+    steps:['查看本年级与本学院的培养方案，核对港澳台侨学生适用修读要求。','在「国情课参考名单」中筛选带「专设」标记或学院认可的替代课，并按学院通知提交替代或免修表。'],
+    verified:e.verified||undefined,source:e.sources?.[0],example:cat?{slug:cat.slug,anchor:'courses'}:undefined,help:help?{slug:help.slug,title:help.title}:undefined},
+   links:[],choices:[]};
+ }
+ if(journey==='id:update'){
+  const e=find('id-update'),help=find('office-college');
+  if(!e)return;
+  return {mode:'step',message:'换领新回乡证、台胞证或新办 18 位居住证后，需先联系学院或校方更新学籍登记，同步后再在学信网及校园卡系统核对。',
+   task:{id:journey,topic:'换证与学籍信息更新',title:e.title,slug:e.slug,anchor:'step-1',
+    condition:'适用于更换通行证（含回乡证换证次数码变更）或新申领居住证后的信息同步。',
+    steps:['准备好新旧证件信息对照，联系所在学院本科生/研究生教务老师核对校内学籍库字段。','待学校上报学信网完成更新后，再登录学信档案与校园卡系统刷新绑定。'],
+    verified:e.verified||undefined,source:e.sources?.[0],help:help?{slug:help.slug,title:help.title}:undefined},
+   links:[],choices:[]};
  }
  if(!journey.startsWith('award:'))return;
  const [,track,level]=journey.split(':');

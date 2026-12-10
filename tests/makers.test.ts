@@ -4,6 +4,7 @@ import {onRequest} from '../cloud-functions/api/[[default]].ts';
 import {openPostgres} from '../lib/db-postgres.ts';
 import {createApi} from '../lib/api.ts';
 import {createAssistantGuard} from '../lib/assistant-guard.ts';
+import {seedCatalogJson} from '../lib/site-static.ts';
 
 const origin='https://guide.example.com';
 const env={APP_ORIGIN:'',MAKERS_DATABASE_URL:'',MODEL_NAME:'fixture',MODEL_ENDPOINT:'https://unused.example.com',MODEL_API_KEY:'fixture'};
@@ -26,6 +27,11 @@ test('Makers serves guides and search with private services disabled',async()=>{
  assert.equal((await send('ask',{question:'学信网'},'https://example.net')).status,403);
  assert.equal((await send('feedback',{target:'测试',note:'测试'})).status,503);
  assert.deepEqual(await (await send('community')).json(),[]);
+ const sessionData=await (await send('session')).json();
+ assert.deepEqual(sessionData,{name:'珈境指南',subtitle:'武汉大学港澳台学生事务指南',user:null,authMode:'off',modelReady:false,overrides:{updated:[],hidden:[]}});
+ const staticSeed=JSON.parse(seedCatalogJson('珈境指南'));
+ assert.ok(staticSeed.entries.some((e:any)=>e.slug==='chsi'));
+ assert.equal(staticSeed.checklist.length,4);
 });
 
 test('Makers accepts same-origin browser posts when the function URL is rewritten',async()=>{

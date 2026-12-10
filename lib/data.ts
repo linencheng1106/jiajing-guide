@@ -1,21 +1,51 @@
-import { createHmac,randomBytes } from 'node:crypto';
+import { createHash,createHmac,randomBytes } from 'node:crypto';
 import type {Database,SqlRow} from './db.ts';
 import {aliases,readSeed} from './manuals.ts';
 import {organizationEntries} from './organizations.ts';
 export type Entry={slug:string,kind:string,title:string,category:string,summary:string,audience:string,keywords:string[],status:string,verified:string|null,sources:{title:string,url:string}[],sections:{title:string,text:string}[],ai:boolean,[key:string]:any};
+export function catalogSeedEntries(){
+ return catalogEntries(readSeed().map(e=>({slug:e.slug,data:JSON.stringify(e),published:1,edited:0})),false);
+}
 export async function createData(db:Database|null){
  const catalog=readSeed().map(e=>({slug:e.slug,data:JSON.stringify(e),published:1,edited:0}));
+ const seedHash=createHash('sha256').update(JSON.stringify(catalog)).digest('hex');
  const salt=db?await db.transaction(async sql=>{
   await sql.query("INSERT INTO jiajing.secrets VALUES('salt',?) ON CONFLICT(key) DO NOTHING",randomBytes(40).toString('hex'));
   const salt=(await sql.query("SELECT value FROM jiajing.secrets WHERE key='salt'")).rows[0].value as string;
-  const params=catalog.flatMap(e=>[e.slug,e.data]);
-  await sql.query(`INSERT INTO jiajing.entries(slug,data) VALUES ${catalog.map(()=>'(?,?)').join(',')} ON CONFLICT(slug) DO UPDATE SET data=excluded.data WHERE entries.edited=0 AND entries.data<>excluded.data`,...params);
+  const existingSeed=(await sql.query("SELECT value FROM jiajing.secrets WHERE key='seed_hash'")).rows[0]?.value;
+  if(existingSeed!==seedHash){
+   const params=catalog.flatMap(e=>[e.slug,e.data]);
+   await sql.query(`INSERT INTO jiajing.entries(slug,data) VALUES ${catalog.map(()=>'(?,?)').join(',')} ON CONFLICT(slug) DO UPDATE SET data=excluded.data WHERE entries.edited=0 AND entries.data<>excluded.data`,...params);
+   await sql.query("INSERT INTO jiajing.secrets(key,value) VALUES('seed_hash',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",seedHash);
+  }
   return salt;
  }):'';
  const digest=(value:string)=>createHmac('sha256',salt).update(value).digest('hex');
+ const cacheTtl=60000;
+ let cachedRows:SqlRow[]|null=null,cachedAt=0;
+ let cachedEditedRows:SqlRow[]|null=null,cachedEditedAt=0;
+ const invalidateEntriesCache=()=>{cachedRows=null;cachedAt=0;cachedEditedRows=null;cachedEditedAt=0};
  return {
-  db,digest,
-  async entries(all=false){return catalogEntries(db?(await db.query('SELECT slug,data,published,edited FROM jiajing.entries ORDER BY slug')).rows:catalog,all)},
+  db,digest,invalidateEntriesCache,
+  async entries(all=false){
+   if(!db)return catalogEntries(catalog,all);
+   if(all)return catalogEntries((await db.query('SELECT slug,data,published,edited FROM jiajing.entries ORDER BY slug')).rows,true);
+   if(!cachedRows||Date.now()-cachedAt>=cacheTtl){
+    cachedRows=(await db.query('SELECT slug,data,published,edited FROM jiajing.entries ORDER BY slug')).rows;
+    cachedAt=Date.now();
+   }
+   return catalogEntries(cachedRows,false);
+  },
+  async editedEntries(){
+   if(!db)return {updated:[] as Entry[],hidden:[] as string[]};
+   if(!cachedEditedRows||Date.now()-cachedEditedAt>=cacheTtl){
+    cachedEditedRows=(await db.query('SELECT slug,data,published,edited FROM jiajing.entries WHERE edited=1 OR published=0 ORDER BY slug')).rows;
+    cachedEditedAt=Date.now();
+   }
+   const hidden=cachedEditedRows.filter(row=>!aliases[String(row.slug)]&&!row.published).map(row=>String(row.slug));
+   const updated=catalogEntries(cachedEditedRows.filter(row=>row.published),false);
+   return {updated,hidden};
+  },
   async limit(key:string,max:number,ms:number){
    if(!db)fail(503,'数据库尚未配置。');
    const now=Date.now();

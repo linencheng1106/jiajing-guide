@@ -1,6 +1,6 @@
 import {rank,norm,safeText,privateData,fail,type SiteData} from './data.ts';
 import {guideQuestion,conversationalReply,createAssistantGuard} from './assistant-guard.ts';
-import {assistantJourney,assistantText,journeyAnswer} from './assistant-journey.ts';
+import {assistantJourney,assistantText,journeyAnswer,parseStudentProfile} from './assistant-journey.ts';
 import {readingContext} from './assistant-context.ts';
 import {blockedAssistantRequest,casualTopic,personaInstructions,validAssistantMessage,unsupportedScholarshipPromise} from './assistant-persona.ts';
 import type {SiteEnv} from './db.ts';
@@ -22,7 +22,8 @@ export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
  const reading=readingEntries?readingContext(b.reading,readingEntries):undefined;
  const contextualQuestion=reading?.slug==='chsi'&&reading.anchor==='step-4'&&/没|不支持|哪里|在哪|怎么办/.test(normalized)
   ?normalized+' 学信网找不到途径3':normalized;
- let journey=casualTopic(question)?'':assistantJourney(contextualQuestion,b.journey,suppliedPrevious);
+ const profile=parseStudentProfile(b.profile);
+ let journey=casualTopic(question)?'':assistantJourney(contextualQuestion,b.journey,suppliedPrevious,profile);
  const conditions=companionConditions(b.conditions),language=companionLanguage(b.language);
  journey=companionJourney(journey,conditions,b.refreshConditions===true);
  if(/校园卡|珞珈[eE]卡/.test(normalized)||b.journey==='arrival:card'&&!casualTopic(question)&&!/学信|奖学金|医保|选课/.test(normalized))journey='arrival:card';
@@ -42,7 +43,7 @@ export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
  const planQuestion=journey.startsWith('award:')&&typeof b.year==='string'&&/^20\d{2}[–-]20\d{2}$/.test(b.year)&&!/20\d{2}[–—-]20\d{2}|本学年|今年|当期|本期/.test(question)?question+' '+b.year:question;
  const planned=(different?extraPlan:undefined)||companionEvidence(journeyAnswer(journey,planQuestion,all,suppliedPrevious),all,conditions)||((!guard||journey==='chsi:start'&&!/学籍/.test(normalized)||journey==='arrival:card'||normalized==='继续办理')?extraPlan:undefined);
  const awardConversation=planned?.mode==='step'&&journey.startsWith('award:')&&!!(suppliedPrevious||/绩点|gpa|挂科|科研|竞赛|有机会/.test(normalized));
- if(planned&&!awardConversation)return {...planned,journey};
+ if(planned&&!awardConversation)return {...planned,journey,trace:{stage:journey,docsChecked:1,citedCount:planned.task?1:0,verified:Boolean(planned.task)}};
  const hints=general?[]:rank(query,all).slice(0,4);
  const links=(docs:any[])=>[
   ...(reading?[{slug:reading.slug,kind:reading.kind,title:reading.title+' · '+reading.step,anchor:reading.anchor}]:[]),
@@ -67,8 +68,8 @@ export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
  const stageDocs=stageNote?knowledge.filter(d=>d.slug==='chsi'&&d.sectionPrefix===stageNote):[];
  const ranked=rank(query,knowledge);
  const reviewed=[...new Set([...stageDocs,...ranked])].slice(0,4);
- const fallback=planned?{...planned,journey}:general?{mode:'message',journey:'',message:'我在呢。现在对话服务暂时没接上，等一会儿再试；你也可以先去卷轴里看看小纸条，陪自己放松一下。',links:[]}:
-  {mode:'search',journey,message:readingFallback||'这次还没整理出可靠答复，我把相关资料放在下面。你也可以直接说最想先弄清哪一点。',links:links(hints)};
+ const fallback=planned?{...planned,journey,trace:{stage:journey,docsChecked:1,citedCount:planned.task?1:0,verified:Boolean(planned.task)}}:general?{mode:'message',journey:'',message:'我在呢。现在对话服务暂时没接上，等一会儿再试；你也可以先去卷轴里看看小纸条，陪自己放松一下。',links:[]}:
+  {mode:'search',journey,message:readingFallback||'这次还没整理出可靠答复，我把相关资料放在下面。你也可以直接说最想先弄清哪一点。',links:links(hints),trace:{stage:journey||'search',docsChecked:hints.length,citedCount:0,verified:false}};
  if(!guard)return fallback;
  const candidates=(general?[]:reviewed.slice(0,3)).flatMap(d=>d.sections.map((s,i)=>({
   id:d.slug+'#'+(d.sectionPrefix||'step-')+(i+1),title:d.title,step:s.title,
@@ -93,7 +94,7 @@ export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
   model:env.MODEL_NAME,
   messages:[
    {role:'system',content:instructions},
-   {role:'user',content:JSON.stringify({previous,dialogue,journey,reading,question,passages,conversation:general?'日常对话':'校园事务与一般建议',...accompaniment})}
+   {role:'user',content:JSON.stringify({previous,dialogue,journey,reading,question,passages,conversation:general?'日常对话':'校园事务与一般建议',...(profile?{studentProfile:profile}:{}),...accompaniment})}
   ],
   temperature:general?0.65:0.4,
   max_tokens:850,
@@ -124,7 +125,7 @@ export function createAssistant(env:SiteEnv,{db,digest,entries}:SiteData){
  const rawItems=data.items??[];
  if(!Array.isArray(rawItems)||rawItems.length>6||(!data.message&&!rawItems.length))throw Error();
  const items=rawItems.map((x:any)=>{const p=passages.find(y=>y.id===x.source);if(!p||!validAssistantMessage(x.text)||x.text.length>800)throw Error();return {text:x.text,source:p.id,title:p.title+' · '+p.step,verified:p.verified,audience:p.audience,excerpt:p.text.startsWith('{')?'':p.text}});
- const result={mode:general?'conversation':'model',message:data.message||'',items,links:[],generalAdvice:!!data.message&&!general};
+ const result={mode:general?'conversation':'model',message:data.message||'',items,links:[],generalAdvice:!!data.message&&!general,...(general?{}:{trace:{stage:journey||'rag',docsChecked:reviewed.length,passagesChecked:passages.length,citedCount:items.length,verified:items.length>0}})};
  await guard.cacheAnswer(key,result);
  return withTask(result);
  }catch{return fallback}
