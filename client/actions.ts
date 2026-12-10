@@ -378,3 +378,5 @@ function warmDestination(event:Event){
 }
 document.addEventListener('pointerover',warmDestination,{passive:true});
 document.addEventListener('focusin',warmDestination);
+
+applyScriptTo(document.querySelector('#author-note'));

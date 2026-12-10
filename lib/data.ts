@@ -62,7 +62,7 @@ export async function createData(db:Database|null){
    CAST(COALESCE(counts.n,0) AS INTEGER) replies
    FROM jiajing.posts p JOIN jiajing.users u ON u.id=p.author LEFT JOIN jiajing.posts q ON q.id=p.parent
    LEFT JOIN (SELECT parent,COUNT(*) n FROM jiajing.posts WHERE parent IS NOT NULL AND hidden=0 AND withdrawn=0 GROUP BY parent) counts ON counts.parent=p.id
-   WHERE p.hidden=0 AND p.withdrawn=0 AND (p.parent IS NULL OR (q.hidden=0 AND q.withdrawn=0)) ORDER BY p.id DESC`)).rows:[]}
+   WHERE p.hidden=0 AND p.withdrawn=0 AND ((p.parent IS NULL AND p.category<>'网站评价') OR (q.parent IS NULL AND q.category<>'网站评价' AND q.hidden=0 AND q.withdrawn=0)) ORDER BY p.id DESC`)).rows:[]}
  };
 }
 export type SiteData=Awaited<ReturnType<typeof createData>>;

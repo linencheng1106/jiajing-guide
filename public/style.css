@@ -73,3 +73,11 @@
 @media(max-width:640px){.reviews-heading{align-items:flex-start;gap:12px}.reviews-heading>.button{margin-top:8px;white-space:nowrap}.reviews-heading h1{font-size:28px}}
 
 .cardlist>.item,.reviews-list>.review-card{content-visibility:auto;contain-intrinsic-size:auto 190px}
+
+.author-note{width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 40px);margin:auto;padding:28px;border:1px solid #b8c9b3;border-radius:18px;box-shadow:0 22px 80px #102c2440;line-height:1.9}
+.author-note::backdrop{background:#142b246e;backdrop-filter:blur(3px)}
+.author-note-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}.author-note-heading h2{font-size:28px}
+.author-note-close{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:#edf2e9;font-size:25px;line-height:1}
+.author-note p+p{margin-top:16px}.author-note .textlink{text-decoration:underline;text-underline-offset:4px}
+.author-note-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:24px}.review-community-link{margin:0 0 20px}
+@media(max-width:580px){.author-note{padding:22px 20px;font-size:15px}.author-note-heading h2{font-size:25px}.author-note-actions{gap:8px}.author-note-actions>*{flex:1;white-space:nowrap}.sectionhead>.actions{flex-wrap:wrap}}

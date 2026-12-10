@@ -110,11 +110,17 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
  assert.equal(publicReviews.status,200);
  assert.ok(publicReviews.data.some((p:any)=>p.id===review.data.id));
  assert.ok(publicReviews.data.some((p:any)=>p.id===teamReply.data.id&&p.isTeam));
+ const studentDiscussions=await req('community');
+ assert.ok(!studentDiscussions.data.some((p:any)=>p.id===review.data.id||p.id===teamReply.data.id));
+ assert.ok(!(await req('search?q='+encodeURIComponent('攻略很清楚'))).data.some((p:any)=>p.kind==='community'&&p.slug===String(review.data.id)));
+
  await req('admin',{action:'moderate',id:review.data.id,hide:true},a);
  assert.ok(!(await req('reviews')).data.some((p:any)=>p.id===review.data.id||p.id===teamReply.data.id));
  await req('admin',{action:'moderate',id:review.data.id,hide:false},a);
  const q=await req('posts',newPost,a);assert.equal(q.status,200);assert.equal((await req('posts',newPost,a)).data.id,q.data.id);
  const reply=await req('posts',{parent:q.data.id,body:'这里是测试回答',nonce:crypto.randomUUID()},b);assert.equal(reply.status,200);
+ const discussionsAfterQuestion=await req('community');assert.ok(discussionsAfterQuestion.data.some((p:any)=>p.id===q.data.id));assert.ok(discussionsAfterQuestion.data.some((p:any)=>p.id===reply.data.id));
+ assert.ok(!(await req('reviews')).data.some((p:any)=>p.id===q.data.id||p.id===reply.data.id));
  assert.equal((await req('post-action',{action:'edit',id:q.data.id,title:'新的测试问题',body:'越权编辑'},b)).status,403);
  assert.equal((await req('post-action',{action:'accept',id:q.data.id,answer:reply.data.id},a)).status,200);
  assert.equal((await req('feedback',{target:'测试条目',note:'请更新来源'})).status,200);

@@ -21,6 +21,14 @@ if(pixel||doodle||rankings){
   const loading=main.querySelector('[role="status"]');if(loading)loading.textContent='暂时未能加载，请刷新重试。';
  }
 }else{
+ const note=document.querySelector('#author-note'),noteKey='jiajing.author-note.2026-12-v1';
+ if(note){
+  let seen=false;try{seen=sessionStorage.getItem(noteKey)==='1'}catch{}
+  const remember=()=>{try{sessionStorage.setItem(noteKey,'1')}catch{}};
+  note.addEventListener('close',remember);
+  note.addEventListener('click',event=>{if(event.target instanceof Element&&event.target.closest('[data-author-close],a[href]')){remember();note.close()}});
+  if(!seen)note.showModal();
+ }
  globalThis.__jiajingSeed=fetch('/assets/seed-catalog.json').then(r=>r.ok?r.json():null).catch(()=>null);
- await import('/app.js?v=nav-1');
+ await import('/app.js?v=author-1');
 }
