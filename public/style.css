@@ -67,12 +67,4 @@
 .postPrecheck{margin:-4px 0 12px;padding:10px 13px;background:#f4f8f2;border:1px solid #cddcca;border-radius:7px;font-size:14px;color:#365442}
 @media(max-width:650px){.profileDrawer{margin-left:0;width:100%}}
 
-.pixel-feature{margin:24px 0;border:1px solid #c4d3c1;background:#f2f5ee;color:#193f36}
-.pixel-feature-link{display:grid;grid-template-columns:160px 1fr;align-items:center;color:inherit;text-decoration:none;min-height:150px}
-.pixel-feature-copy{padding:18px 24px}.pixel-feature-copy h2{font-size:clamp(18px,2vw,24px);line-height:1.5;color:#193f36;margin:4px 0 8px}.pixel-feature-copy p{color:#526957;font-size:14px;margin:4px 0}.pixel-feature-start{display:inline-flex;gap:12px;color:#193f36;padding:4px 0;font-weight:700;font-size:14px;margin-top:4px}
-.pixel-feature-art{position:relative;align-self:stretch;min-height:150px;overflow:hidden;background:#e1e9db;image-rendering:pixelated}.pixel-feature-floor{position:absolute;height:18px;bottom:0;left:0;right:0;border-top:3px solid #a9c096;background:repeating-linear-gradient(90deg,#789382 0 28px,#5c7765 28px 30px)}.pixel-feature-moon{display:none}.pixel-feature-cloud{position:absolute;width:45px;height:10px;top:30px;right:10%;background:#c0cebb;box-shadow:8px -6px 0 -1px #c0cebb}
-.pixel-feature-link:focus-visible{outline:3px solid #527768;outline-offset:4px}.pixel-feature-link:hover .pixel-feature-start{text-decoration:underline}
 .review-card .meta{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.review-reply{margin-top:16px;padding:16px 20px;border-left:3px solid #74977b;background:#edf3e9}.review-form{margin-top:20px}.review-wall .review-form{max-width:760px}.review-reply .posttext{margin-bottom:0}
-@media(max-width:640px){.pixel-feature-link{grid-template-columns:90px 1fr}.pixel-feature-art{min-height:150px}.pixel-feature-copy{padding:14px}.pixel-feature-copy h2{font-size:18px}.pixel-feature-copy>p{display:none}.review-wall .sectionhead{align-items:start;gap:12px}}
-
-.pixel-feature-character{position:absolute;bottom:18px;left:calc(50% - 33px);width:66px;height:106px;background:url(/assets/jiajia-pixel-character-v2.png) no-repeat;background-size:443.5px 221.75px;background-position:-23.75px -2.75px;image-rendering:pixelated}

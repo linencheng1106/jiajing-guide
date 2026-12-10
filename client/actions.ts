@@ -38,7 +38,7 @@ async function render(){const version=++renderVersion,p=path();const current=()=
  page=p==='/me'?me():p==='/community'?community():p==='/community/new'?newPost():post?thread(post):wrap(head('问题暂不可见')+empty('这篇问题尚未发布或已被撤下。'))}
  else{const parts=p.slice(1).split('/'),kind=Object.keys(bases).find(k=>bases[k]==='/'+parts[0]);const e=docs.find(d=>d.kind===kind&&d.slug===parts[1]);page=kind&&parts.length===1?catalogue(kind):e&&parts.length===2?article(e):wrap(head('没有找到这个页面')+'<a class="button" href="/search">搜索站内资料</a>')}
  if(!current())return;
- show(page);if(p==='/')void loadHomeReviews();document.title=(main.querySelector('h1')?.textContent||state.name)+(p==='/'?'':' · '+state.name);
+ show(page);document.title=(main.querySelector('h1')?.textContent||state.name)+(p==='/'?'':' · '+state.name);
  if(isTradScript())document.title=toTraditionalText(document.title);
  followHash();markReadingPosition();
 }
