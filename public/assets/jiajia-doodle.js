@@ -1,4 +1,4 @@
-import {createChallenge,mountRankings} from './jiajia-rankings.js';
+import {createChallenge,mountRankings} from './jiajia-challenge-board.js';
 import {createTilt} from './jiajia-doodle-input.js';
 import {shoot,aimForSources} from './jiajia-doodle-combat.js';
 import {rules,tools,makeRun,step,developerRevive} from './jiajia-doodle-world.js';

@@ -59,7 +59,7 @@ export function mountRankings(host,initialGame='doodle',inline=false){
    dialog.querySelector('.ranking-explain').textContent=game.value==='doodle'?'按最高高度排名，同高度并列。复活局会标记。首次指首个有效结束的正式挑战。':'按全程死亡次数从少到多，再按有效用时从短到长。必须完整通关 50 关。';
    try{
     const r=await api('rankings?game='+game.value+'&kind='+kind.value);if(seq!==sequence)return;
-    content.innerHTML=!r.available?'排行榜服务暂不可用。':`<p>规则 ${escape(r.version)} · ${r.mine?'我的名次：'+escape(r.mine.rank):'暂无本人的入榜记录'}</p><table><thead><tr><th>名次</th><th>昵称</th><th>成绩</th></tr></thead><tbody>${r.rows.map(row=>`<tr${row.mine?' class="ranking-mine"':''}><td>${escape(row.rank)}</td><td>${escape(row.nickname)}</td><td>${game.value==='doodle'?escape(row.score)+' 米':escape(row.deaths)+' 次 / '+(row.duration/1000).toFixed(2)+' 秒'}${row.revived?' · 复活×1':''}</td></tr>`).join('')}</tbody></table>${r.rows.length?'':'<p>还没有成绩，第一张榜等你来写。</p>'}<small>显示前 50 位和本人的完整榜单名次。昵称相同的账号仍分别计分。</small>`;
+    content.innerHTML=!r.available?'排行榜服务暂不可用。':`<p>${r.mine?'我的名次：'+escape(r.mine.rank):'暂无本人的入榜记录'}</p><table><thead><tr><th>名次</th><th>昵称</th><th>成绩</th></tr></thead><tbody>${r.rows.map(row=>`<tr${row.mine?' class="ranking-mine"':''}><td>${escape(row.rank)}</td><td>${escape(row.nickname)}</td><td>${game.value==='doodle'?escape(row.score)+' 米':escape(row.deaths)+' 次 / '+(row.duration/1000).toFixed(2)+' 秒'}${row.revived?' · 复活×1':''}</td></tr>`).join('')}</tbody></table>${r.rows.length?'':'<p>还没有成绩，第一张榜等你来写。</p>'}<small>显示前 50 位和本人的完整榜单名次。昵称相同的账号仍分别计分。</small>`;
    }catch(e){if(seq===sequence)content.textContent=e.message}
   };
   game.onchange=kind.onchange=refresh;if(!inline){dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal()}refresh();

@@ -2,7 +2,7 @@ import {trollHint,uiActions} from './jiajia-pixel-fifty.js';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js';
 import {artSize,cameraFor,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js';
-import {createChallenge,mountRankings} from './jiajia-rankings.js';
+import {createChallenge,mountRankings} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js';
 import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame} from './jiajia-pixel-world.js';
 import {drawWorld} from './jiajia-pixel-art.js';

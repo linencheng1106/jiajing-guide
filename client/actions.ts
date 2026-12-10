@@ -278,7 +278,7 @@ function openPixelGame(){
  stylesheet.rel='stylesheet';stylesheet.href='/assets/jiajia-pixel.css';
  document.head.append(stylesheet);
  const script=document.createElement('script');
- script.type='module';script.src='/assets/jiajia-pixel.js';
+ script.type='module';script.src='/assets/jiajia-pixel.js?board=current';
  script.addEventListener('error',()=>{main.querySelector('#pixel-loading')!.textContent='游戏未能加载，请刷新重试。'});
  document.head.append(script);
 }
@@ -295,7 +295,7 @@ function openDoodleGame(){
  state={name:'珈境指南'};document.body.classList.add('doodle-game-page');show(doodleGamePage());
  document.title='珈珈的云端涂鸦 · 珈境指南';
  const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/jiajia-doodle.css';document.head.append(css);
- const script=document.createElement('script');script.type='module';script.src='/assets/jiajia-doodle.js';
+ const script=document.createElement('script');script.type='module';script.src='/assets/jiajia-doodle.js?board=current';
  script.addEventListener('error',()=>{main.querySelector('#doodle-loading')!.textContent='游戏未能加载，请刷新重试。'});document.head.append(script);
 }
 document.addEventListener('click',ev=>{
@@ -315,7 +315,7 @@ window.addEventListener('popstate',()=>{
  if(path().startsWith('/games/')){location.reload();return}
  void render().then(()=>{if(path()==='/assistant')openJiajiaFromLink()});
 });
-async function openGameRankings(){state={name:'珈境指南'};show(wrap(head('珈珈的挑战榜','两个游戏，首次游玩与历史最佳分别记录。')+'<div id="game-rankings-entry"></div><p><a href="/games/jiajia-doodle">去云端涂鸦</a> · <a href="/games/jiajia-pixel">去像素异世界</a> · <a href="/assistant?scroll=games">回珈珈的卷轴</a></p>'));const mod=await import('/assets/jiajia-rankings.js');mod.mountRankings(main.querySelector('#game-rankings-entry'),'doodle',true);}
+async function openGameRankings(){state={name:'珈境指南'};show(wrap(head('珈珈的挑战榜','两个游戏，首次游玩与历史最佳分别记录。')+'<div id="game-rankings-entry"></div><p><a href="/games/jiajia-doodle">去云端涂鸦</a> · <a href="/games/jiajia-pixel">去像素异世界</a> · <a href="/assistant?scroll=games">回珈珈的卷轴</a></p>'));const mod=await import('/assets/jiajia-challenge-board.js');mod.mountRankings(main.querySelector('#game-rankings-entry'),'doodle',true);}
 if(path()==='/games/leaderboards')openGameRankings();
 else if(path()==='/games/jiajia-doodle')openDoodleGame();
 else if(path()==='/games/jiajia-pixel')openPixelGame();
