@@ -92,11 +92,12 @@ function home(){
   ${homeDoor('/new-students','compass','新生清单','从报到准备到开学第一个月。')}
   ${homeDoor('/help','staff','组织与求助','查学校部门和港澳台学生组织。')}
   ${homeDoor('/scholarships','award','奖助学金','查适用对象、通知和申请材料。')}
-  ${homeDoor('/games/jiajia-pixel','compass','珈珈像素冒险','进入像素世界，挑战 50 道关卡。')}
  </section>
+ ${pixelAdventureFeature()}
  <section class="companion-home"><div><small>你的情况，值得单独说清楚</small><h2>来到珞珈，办事也有人陪。</h2><p>学信网没有同样的选项？想申请的奖学金要看哪份通知？让珈珈陪你对照资料，把已试的方法和下一步留在任务单。</p></div><a class="smallbtn" href="/assistant">去珈珈陪办台 →</a></section>
  ${campusStart()}
- <section class="section">${sec('近期截止事项','/events','比赛与活动')}${upcoming()}</section>`);
+ <section class="section">${sec('近期截止事项','/events','比赛与活动')}${upcoming()}</section>
+ ${reviewSection()}`);
 }
 function homeDoor(url:string,i:string,title:string,summary:string){
  return `<a class="qcard" href="${url}">${tile(i)}<span><strong>${title}</strong><small>${summary}</small></span></a>`;
@@ -137,3 +138,30 @@ function searchPage(failed=false){
   ${q?sectionLinks([{label:'浏览办事指南',href:'/guides'},{label:'找相关组织',href:'/help'},{label:'问 AI 助手',href:'/assistant?q='+enc(q)},{label:'向同学提问',href:'/community/new?topic='+enc(q)}]):''}`);
 }
 
+
+
+function pixelAdventureFeature(){
+ return `<section class="pixel-feature" aria-labelledby="pixel-feature-title"><a href="/games/jiajia-pixel" class="pixel-feature-link"><div class="pixel-feature-art" aria-hidden="true"><span class="pixel-feature-moon"></span><span class="pixel-feature-cloud"></span><span class="pixel-feature-character"></span><span class="pixel-feature-floor"></span></div><div class="pixel-feature-copy"><p>珈珈的像素冒险 · 50 关</p><h2 id="pixel-feature-title">关于珈珈转生到像素异世界的这档事</h2><p>跳过塌板，躲开史莱姆。看起来安全的下一步，也许藏着新的机关。</p><span class="pixel-feature-start">进入像素异世界 <span aria-hidden="true">▶</span></span></div></a></section>`;
+}
+let reviewRows:any[]=[];
+function reviewForm(parent?:number){
+ if(!state.user)return parent?'':loginLink('/reviews','登录后留下评价');
+ if(parent&&!state.user.admin)return '';
+ const label=parent?'回复这条评价':'写下你的网站评价或建议';
+ return `<form class="review-form" data-review-form ${parent?'data-parent="'+parent+'"':''}><label class="field">${label}<textarea name="body" minlength="2" maxlength="4000" rows="${parent?2:3}" required placeholder="${parent?'和这位同学聊一聊':'哪份攻略帮到了你？还有哪些地方可以改进？'}"></textarea></label><p class="small muted">内容与昵称会公开展示，请省略私人信息。</p><button class="button" type="submit">${parent?'发布团队回复':'发表评价'}</button><p data-review-status role="status"></p></form>`;
+}
+function reviewList(rows:any[],compact=false){
+ const roots=rows.filter(p=>!p.parent),shown=compact?roots.slice(0,3):roots;
+ return shown.map(p=>`<article class="box review-card" id="review-${p.id}"><div class="meta"><strong>${h(p.nickname)}</strong><time datetime="${h(p.created)}">${h(p.created.slice(0,10))}</time></div><p class="posttext">${h(p.body)}</p>${rows.filter(a=>a.parent===p.id).reverse().map(a=>`<div class="review-reply"><div class="meta"><strong>${a.isTeam?'珈境团队回复':h(a.nickname)}</strong><time datetime="${h(a.created)}">${h(a.created.slice(0,10))}</time></div><p class="posttext">${h(a.body)}</p></div>`).join('')}${!compact?reviewForm(p.id):''}</article>`).join('')||'<p class="muted">还没有公开评价，欢迎留下第一条建议。</p>';
+}
+function reviewSection(){
+ return `<section class="section review-wall" aria-labelledby="review-title"><div class="sectionhead"><div><h2 id="review-title">听听你的声音</h2><p>留下使用感受、想法或建议，我们会在这里回复。</p></div><a class="inlink" href="/reviews">查看全部评价</a></div><div id="home-review-list" class="stack" aria-live="polite"><p>正在读取大家的留言…</p></div>${reviewForm()}</section>`;
+}
+function reviewsPage(){
+ return wrap(head('网站评价与建议','谢谢你愿意把想法告诉我们。留言会公开展示，团队会在评价下回复。')+`<div class="narrow stack">${reviewForm()}${reviewList(reviewRows)}</div>`);
+}
+async function loadHomeReviews(){
+ const holder=document.getElementById('home-review-list');if(!holder)return;
+ try{const rows=await api('reviews');if(holder.isConnected){holder.innerHTML=reviewList(rows,true);applyScriptTo(holder)}}
+ catch{if(holder.isConnected)holder.innerHTML='<p>留言暂时未能加载。<a href="/reviews">打开评价区重试</a></p>'}
+}

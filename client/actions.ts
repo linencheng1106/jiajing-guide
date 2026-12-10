@@ -25,6 +25,7 @@ async function render(){const version=++renderVersion,p=path();const current=()=
  else if(p==='/experience')page=careExperience();
  else if(p==='/games/jiajia-pixel')page=pixelGamePage();
  else if(p==='/games/jiajia-doodle')page=doodleGamePage();
+ else if(p==='/reviews'){try{const rows=await api('reviews');if(!current())return;reviewRows=rows;page=reviewsPage()}catch{page=wrap(head('网站评价与建议')+empty('评价暂时无法加载，请稍后重试。'))}}
  else if(p==='/login')page=login();
  else if(p==='/about')page=about();
  else if(p==='/scholarships/examples'){
@@ -37,7 +38,7 @@ async function render(){const version=++renderVersion,p=path();const current=()=
  page=p==='/me'?me():p==='/community'?community():p==='/community/new'?newPost():post?thread(post):wrap(head('问题暂不可见')+empty('这篇问题尚未发布或已被撤下。'))}
  else{const parts=p.slice(1).split('/'),kind=Object.keys(bases).find(k=>bases[k]==='/'+parts[0]);const e=docs.find(d=>d.kind===kind&&d.slug===parts[1]);page=kind&&parts.length===1?catalogue(kind):e&&parts.length===2?article(e):wrap(head('没有找到这个页面')+'<a class="button" href="/search">搜索站内资料</a>')}
  if(!current())return;
- show(page);document.title=(main.querySelector('h1')?.textContent||state.name)+(p==='/'?'':' · '+state.name);
+ show(page);if(p==='/')void loadHomeReviews();document.title=(main.querySelector('h1')?.textContent||state.name)+(p==='/'?'':' · '+state.name);
  if(isTradScript())document.title=toTraditionalText(document.title);
  followHash();markReadingPosition();
 }
@@ -148,6 +149,16 @@ document.addEventListener('submit',async ev=>{
   }
   ev.preventDefault();
   void navigateSpa('/search?q='+enc(input.value.trim()));
+  return;
+ }
+ if(f.matches('[data-review-form]')){
+  ev.preventDefault();const button=f.querySelector<HTMLButtonElement>('button[type=submit]')!,status=f.querySelector<HTMLElement>('[data-review-status]')!;
+  if(button.disabled)return;button.disabled=true;
+  try{
+   f.dataset.nonce??=crypto.randomUUID();
+   await api('posts',{...dataForm(f),parent:f.dataset.parent||null,title:'网站评价与建议',category:'网站评价',nonce:f.dataset.nonce});
+   await navigateSpa('/reviews');notice('已公开发表，谢谢你的留言。');
+  }catch(e:any){status.textContent=e.message;button.disabled=false}
   return;
  }
  if(!f.id)return;

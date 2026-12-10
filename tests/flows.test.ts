@@ -77,6 +77,18 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
  const b=(await req('auth/login',{identifier:'STUDENT@example.test',password},second)).cookie;
  assert.ok(a&&b&&a!==b&&a!==first&&b!==second);
  assert.equal((await req('bootstrap',undefined,first)).data.user,null);
+ const review=await req('posts',{title:'网站评价与建议',category:'网站评价',body:'攻略很清楚，希望增加更多校园经验。',nonce:crypto.randomUUID()},b);
+ assert.equal(review.status,200);
+ assert.equal((await req('posts',{parent:review.data.id,body:'普通账号不能冒充团队',nonce:crypto.randomUUID()},b)).status,403);
+ const teamReply=await req('posts',{parent:review.data.id,body:'谢谢建议，我们会继续整理。',nonce:crypto.randomUUID()},a);
+ assert.equal(teamReply.status,200);
+ const publicReviews=await req('reviews');
+ assert.equal(publicReviews.status,200);
+ assert.ok(publicReviews.data.some((p:any)=>p.id===review.data.id));
+ assert.ok(publicReviews.data.some((p:any)=>p.id===teamReply.data.id&&p.isTeam));
+ await req('admin',{action:'moderate',id:review.data.id,hide:true},a);
+ assert.ok(!(await req('reviews')).data.some((p:any)=>p.id===review.data.id||p.id===teamReply.data.id));
+ await req('admin',{action:'moderate',id:review.data.id,hide:false},a);
  const q=await req('posts',newPost,a);assert.equal(q.status,200);assert.equal((await req('posts',newPost,a)).data.id,q.data.id);
  const reply=await req('posts',{parent:q.data.id,body:'这里是测试回答',nonce:crypto.randomUUID()},b);assert.equal(reply.status,200);
  assert.equal((await req('post-action',{action:'edit',id:q.data.id,title:'新的测试问题',body:'越权编辑'},b)).status,403);

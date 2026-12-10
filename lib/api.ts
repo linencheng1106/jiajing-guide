@@ -111,6 +111,10 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
      const posts=(await communityRows()).map(p=>({...publicPost(p),kind:'community',slug:String(p.parent||p.id),title:p.title||String(p.topic_title||'回答'),summary:p.body,sections:[],keywords:[p.category],status:'同学经验',verified:String(p.created).slice(0,10),sources:[]}));
      return json(searchEntries(q,[...guides,...posts] as any).slice(0,100));
     }
+    if(path==='/api/reviews'){
+     const rows=await communityRows(),ids=new Set(rows.filter(p=>!p.parent&&p.category==='网站评价').map(p=>p.id));
+     return json(rows.filter(p=>ids.has(p.id)||ids.has(p.parent)).map(p=>({...publicPost(p),isTeam:Number(p.author)===Number(env.ADMIN_USER_ID)})));
+    }
     if(path==='/api/community')return json((await communityRows()).map(publicPost));
     if(path==='/api/admin'){
      if(!database||!(await session(cookie))?.admin)fail(403,'需要编辑权限。');
@@ -148,7 +152,13 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
     else fail(400,'操作无效。');
     return json({ok:true});
    }
-   if(path==='/api/posts')return json(await createPost(database,user.id,limit,b));
+   if(path==='/api/posts'){
+    if(b.parent){
+     const parent=(await database.query('SELECT category FROM jiajing.posts WHERE id=? AND parent IS NULL',Number(b.parent))).rows[0];
+     if(parent?.category==='网站评价'&&!user.admin)fail(403,'网站评价由团队回复。');
+    }
+    return json(await createPost(database,user.id,limit,b));
+   }
    if(path==='/api/post-action'){
     await updatePost(database,user.id,b);
     return json({ok:true});
