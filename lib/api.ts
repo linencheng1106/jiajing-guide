@@ -89,7 +89,7 @@ function acceptsSubmission(request:Request,url:URL,options:ApiOptions){
 export async function createApi(env:SiteEnv,database:Database|null,options:ApiOptions){
  const store=await createData(database);
  const {entries,editedEntries,invalidateEntriesCache,communityRows,limit}=store;
- const {auth,session,logout,authMode}=createAuth(env,store,!!options.local);
+ const {auth,session,logout,authMode,isAdminUser}=createAuth(env,store,!!options.local);
  const {answer,modelReady}=createAssistant(env,store);
  const rankings=await createGameRankings(database);
  const name=siteName(env),subtitle=env.SITE_SUBTITLE||'武汉大学港澳台学生事务指南';
@@ -113,7 +113,10 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
     }
     if(path==='/api/reviews'){
      const rows=await communityRows(),ids=new Set(rows.filter(p=>!p.parent&&p.category==='网站评价').map(p=>p.id));
-     return json(rows.filter(p=>ids.has(p.id)||ids.has(p.parent)).map(p=>({...publicPost(p),isTeam:Number(p.author)===Number(env.ADMIN_USER_ID)})));
+     const visible=rows.filter(p=>ids.has(p.id)||ids.has(p.parent));
+     const authors=[...new Set(visible.map(p=>Number(p.author)))];
+     const team=new Set((await Promise.all(authors.map(async id=>await isAdminUser(id)?id:null))).filter(id=>id!==null));
+     return json(visible.map(p=>({...publicPost(p),isTeam:team.has(Number(p.author))})));
     }
     if(path==='/api/community')return json((await communityRows()).map(publicPost));
     if(path==='/api/admin'){

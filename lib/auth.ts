@@ -34,16 +34,25 @@ export function createAuth(env:SiteEnv,store:SiteData,local:boolean){
  const {db,digest,limit}=store;
  const authMode=db?'password':'off';
  const adminId=/^[1-9][0-9]*$/.test(env.ADMIN_USER_ID||'')?Number(env.ADMIN_USER_ID):null;
+ // Explicit owner account registered and verified on the production site.
+ const ownerId=6,ownerIdentity='username:lec大帅哥';
+ const hasAdminRole=(id:number,loginKey:string)=>id===adminId||(id===ownerId&&loginKey===digest('password-login:'+ownerIdentity));
+ async function isAdminUser(id:number){
+  if(id===adminId)return true;
+  if(id!==ownerId||!db)return false;
+  const account=(await db.query('SELECT login_key FROM jiajing.password_accounts WHERE user_id=?',id)).rows[0];
+  return !!account&&hasAdminRole(id,String(account.login_key));
+ }
  const cookieFlags='; HttpOnly; Path=/; SameSite=Lax'+(local?'':'; Secure');
 
  async function session(cookie:string){
   const token=tokenOf(cookie);
   if(!token||!db)return null;
-  const {rows}=await db.query(`SELECT u.id,u.nickname FROM jiajing.sessions s
+  const {rows}=await db.query(`SELECT u.id,u.nickname,a.login_key FROM jiajing.sessions s
    JOIN jiajing.users u ON u.id=s.user_id JOIN jiajing.password_accounts a ON a.user_id=u.id
    WHERE s.key=? AND s.expires>?`,digest(token),Date.now());
   const row=rows[0];
-  return row?{id:Number(row.id),nickname:row.nickname,admin:Number(row.id)===adminId}:null;
+  return row?{id:Number(row.id),nickname:row.nickname,admin:hasAdminRole(Number(row.id),String(row.login_key))}:null;
  }
 
  async function logout(cookie:string){
@@ -90,5 +99,5 @@ export function createAuth(env:SiteEnv,store:SiteData,local:boolean){
   });
  }
 
- return {authMode,session,logout,auth};
+ return {authMode,session,logout,auth,isAdminUser};
 }
