@@ -43,8 +43,20 @@ function resourceLanding(kind:string){
   return readingPage(e,title,newcomerIntro());
 }
 
-function inlineText(text:string){
-  return h(text).replace(/https?:\/\/[a-zA-Z0-9./?=%#&;_~:+-]+/g,url=>`<a href="${url}" rel="noopener noreferrer" target="_blank" class="inlink">${url}</a>`);
+function inlineText(text:string,emphasis:string[]=[]){
+ const ranges:{start:number,end:number}[]=[];
+ for(const phrase of emphasis){
+  if(typeof phrase!=='string'||!phrase)continue;
+  let start=text.indexOf(phrase);
+  while(start>=0){ranges.push({start,end:start+phrase.length});start=text.indexOf(phrase,start+phrase.length)}
+ }
+ ranges.sort((a,b)=>a.start-b.start);
+ const merged:{start:number,end:number}[]=[];
+ for(const range of ranges){const last=merged.at(-1);if(last&&range.start<=last.end)last.end=Math.max(last.end,range.end);else merged.push({...range})}
+ let output='',cursor=0;
+ for(const range of merged){output+=h(text.slice(cursor,range.start))+'<strong>'+h(text.slice(range.start,range.end))+'</strong>';cursor=range.end}
+ output+=h(text.slice(cursor));
+ return output.replace(/https?:\/\/[a-zA-Z0-9./?=%#&;_~:+-]+/g,url=>`<a href="${url}" rel="noopener noreferrer" target="_blank" class="inlink">${url}</a>`);
 }
 function renderBlock(b:any){
  const id=typeof b.anchor==='string'&&/^[a-zA-Z0-9_-]+$/.test(b.anchor)?` id="${b.anchor}"`:'';
@@ -57,7 +69,7 @@ function renderBlock(b:any){
     const row=(cells:any[],head=false)=>`<tr>${cells.map(c=>head?`<th scope="col">${h(c)}</th>`:`<td>${h(c)}</td>`).join('')}</tr>`;
     return `<div class="sourceTable"${id} tabindex="0" role="region" aria-label="原文表格，可横向查看"><table><thead>${row(b.headers||[],true)}</thead><tbody>${(b.rows||[]).map((cells:any[])=>row(cells)).join('')}</tbody></table></div>`;
  }
- return `<p${id}>${inlineText(b.text||'').replace(/^(\d+(?:\.\d+)+[.\s　]+)/,'<strong>$1</strong>')}</p>`;
+ return `<p${id}>${inlineText(b.text||'',b.emphasis||[]).replace(/^(\d+(?:\.\d+)+[.\s　]+)/,'<strong>$1</strong>')}</p>`;
 }
 function officialNotes(e:Entry){
   if(!e.officialNotes?.length)return '';
@@ -69,7 +81,7 @@ function eventInfo(e:Entry){
 }
 
 function documentChapters(e:Entry){
- return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><div class="docSecHead"><h2>${h(s.title)}</h2><button type="button" class="stepAskLink" data-guide-ask="step-${i+1}">问这一步</button></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text)}</p>`}</section>`).join('');
+ return e.sections.map((s,i)=>`<section class="docSection" id="step-${i+1}"><div class="docSecHead"><h2>${h(s.title)}</h2><button type="button" class="stepAskLink" data-guide-ask="step-${i+1}">问这一步</button></div>${s.blocks?.length?s.blocks.map(renderBlock).join(''):`<p>${inlineText(s.text,(s as any).emphasis||[])}</p>`}</section>`).join('');
 }
 
 const regionalHint:Record<string,string>={
