@@ -26,6 +26,7 @@ async function render(){const version=++renderVersion,p=path();const current=()=
  else if(p==='/games/jiajia-pixel')page=pixelGamePage();
  else if(p==='/games/jiajia-doodle')page=doodleGamePage();
  else if(p==='/reviews'){try{const rows=await api('reviews');if(!current())return;reviewRows=rows;page=reviewsPage()}catch{page=wrap(head('网站评价与建议')+empty('评价暂时无法加载，请稍后重试。'))}}
+ else if(p==='/forgot-password')page=forgotPassword();
  else if(p==='/login')page=login();
  else if(p==='/about')page=about();
  else if(p==='/scholarships/examples'){
@@ -170,13 +171,24 @@ document.addEventListener('submit',async ev=>{
  const parent=f.dataset.parent||null;const nonce=f.dataset.nonce||crypto.randomUUID();f.dataset.nonce=nonce;
  const v=await api('posts',{...b,nonce,parent});sessionStorage.removeItem('draft:'+(parent||'new'));location.href='/community/'+(parent||v.id)+(parent?'#answer-'+v.id:'')
  }else if(f.id==='login-form'){
- await api(f.dataset.mode==='register'?'auth/register':'auth/login',{identifier:b.identifier,password:b.password,nickname:b.nickname});let next=params().get('next')||'/me';
+ await api(f.dataset.mode==='register'?'auth/register':'auth/login',{identifier:b.identifier,password:b.password,nickname:b.nickname,securityQuestion:b.securityQuestion,securityAnswer:b.securityAnswer});let next=params().get('next')||'/me';
  const dest=new URL(next,location.origin);location.href=dest.origin===location.origin&&!dest.pathname.startsWith('/login')?dest.href:'/me'
+ }else if(f.id==='recovery-question-form'){
+ const result=await api('auth/recovery-question',{identifier:b.identifier});
+ const container=main.querySelector<HTMLElement>('[data-recovery-step]')!;
+ container.innerHTML=`<form id="reset-password-form"><input type="hidden" name="identifier" value="${h(b.identifier)}"><input type="hidden" name="securityQuestion" value="${h(result.question)}"><p><strong>密保问题</strong>　${h(result.question)}</p><label class="field">密保答案<input type="password" name="securityAnswer" maxlength="500" autocomplete="off" required></label><label class="field">新密码<input type="password" name="newPassword" autocomplete="new-password" required></label><label class="field">确认新密码<input type="password" name="confirmPassword" autocomplete="new-password" required></label><button class="button" type="submit">验证并重设密码</button><a class="inlink" href="/forgot-password">更换账号</a></form>`;
+ f.hidden=true;main.querySelector<HTMLElement>('[data-recovery-status]')!.textContent='';applyScriptTo(container);container.querySelector<HTMLInputElement>('[name=securityAnswer]')?.focus();
+ }else if(f.id==='reset-password-form'){
+ if(b.newPassword!==b.confirmPassword)throw Error('两次输入的新密码不一致。');
+ await api('auth/reset-password',b);await syncSession();
+ main.querySelector('#password-recovery')!.innerHTML='<p role="status">密码已重设，请使用新密码登录。</p><a class="button" href="/login">去登录</a>';
+ }else if(f.id==='recovery-settings-form'){
+ await api('auth/recovery-settings',b);f.reset();f.querySelector<HTMLElement>('[data-recovery-status]')!.textContent='密保已保存，可以用它找回密码。';
  }else if(f.id==='ask-form'){await ask(b.question)}
  else if(f.id==='feedback-form'){await api('feedback',b);f.innerHTML='<p role="status">已收到反馈，编辑可在后台查看。</p><a class="inlink" href="/">返回首页</a>'}
  else if(f.id==='edit-form'){await api('post-action',{...b,action:'edit',id:Number(f.dataset.id)});modal.close();await render()}
  else if(f.id==='entry-form'){await api('admin',{action:'entry',entry:JSON.parse(b.entry),published:b.published==='on'});await boot(true);await render();notice('已保存，搜索及 AI 资料同步生效。')}
- }catch(e:any){notice(e.message)}finally{if(btn)btn.disabled=false}
+ }catch(e:any){const status=f.querySelector<HTMLElement>('[data-recovery-status]')||main.querySelector<HTMLElement>('#password-recovery [data-recovery-status]');if(status)status.textContent=e.message;else notice(e.message)}finally{if(btn)btn.disabled=false}
 });
 document.addEventListener('input',e=>{
  const target=e.target as HTMLElement;

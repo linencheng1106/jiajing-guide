@@ -58,6 +58,7 @@ export async function openPostgres(connectionString:string,ca?:string):Promise<D
     for(const statement of schema.split(';').filter(s=>s.trim()))await sql.query(statement);
    }
    if(!tables.password_accounts)await sql.query(passwordAccountsMigration);
+   await sql.query('CREATE TABLE IF NOT EXISTS jiajing.account_recovery(user_id INTEGER PRIMARY KEY REFERENCES jiajing.users(id),question TEXT NOT NULL,answer_hash TEXT NOT NULL);');
   });
   return {...db,close:()=>pool.end()};
  }catch(error){await pool.end();throw error}

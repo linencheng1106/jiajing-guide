@@ -89,7 +89,7 @@ function acceptsSubmission(request:Request,url:URL,options:ApiOptions){
 export async function createApi(env:SiteEnv,database:Database|null,options:ApiOptions){
  const store=await createData(database);
  const {entries,editedEntries,invalidateEntriesCache,communityRows,limit}=store;
- const {auth,session,logout,authMode,isAdminUser}=createAuth(env,store,!!options.local);
+ const {auth,session,logout,authMode,isAdminUser,recoveryQuestion,setRecovery,resetPassword}=createAuth(env,store,!!options.local);
  const {answer,modelReady}=createAssistant(env,store);
  const rankings=await createGameRankings(database);
  const name=siteName(env),subtitle=env.SITE_SUBTITLE||'武汉大学港澳台学生事务指南';
@@ -136,6 +136,9 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
     const result=await auth(path.endsWith('/register')?'register':'login',b,ip,cookie);
     return json(result.body,200,result.cookie);
    }
+   if(path==='/api/auth/recovery-question')return json(await recoveryQuestion(b,ip));
+   if(path==='/api/auth/recovery-settings')return json(await setRecovery(b,cookie));
+   if(path==='/api/auth/reset-password')return json(await resetPassword(b,ip));
    if(path.startsWith('/api/auth/'))fail(404,'接口不存在。');
    if(!database)fail(503,'此部署正在提供指南浏览与搜索，数据库功能尚未启用。');
    if(path==='/api/feedback'){

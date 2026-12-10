@@ -42,13 +42,13 @@ function login(){
   ${register?'<p class="small muted">用户名用 3 至 32 个字符，须含字母或汉字。港澳台手机号请加区号，例如 +852。</p>':''}
   <label class="field">密码<input type="password" autocomplete="${register?'new-password':'current-password'}" name="password" required></label>
   ${register?`<p class="small muted">请妥善保存密码。</p>
-  <label class="field">昵称（选填）<input name="nickname" maxlength="20" autocomplete="nickname"></label>
+  ${securityQuestionFields()}<label class="field">昵称（选填）<input name="nickname" maxlength="20" autocomplete="nickname"></label>
   <p class="small">注册前请阅读 <a class="inlink" href="/about#privacy">隐私与使用说明</a>。</p>`:''}
-  <div class="actions"><button type="submit" class="button">${register?'注册并登录':'登录'}</button><a class="inlink" href="/login?next=${next}${register?'':'&amp;mode=register'}">${register?'已有账号，去登录':'还没有账号？注册'}</a></div>
+  <div class="actions"><a class="inlink" href="/forgot-password">忘记密码？</a><button type="submit" class="button">${register?'注册并登录':'登录'}</button><a class="inlink" href="/login?next=${next}${register?'':'&amp;mode=register'}">${register?'已有账号，去登录':'还没有账号？注册'}</a></div>
  </form>`);
 }
 function me(){if(!state.user)return wrap(head('个人中心')+loginLink('/me'));const own=posts.filter(p=>p.author===state.user.id);
- return wrap(head('个人中心',state.user.nickname)+`<button class="smallbtn" data-act="logout">退出登录</button><section class="section">${sec('我的问题与回答')}<div class="cardlist">${own.map(p=>`<a class="item" href="/community/${p.parent||p.id}${p.parent?'#answer-'+p.id:''}">${tag(p.parent?'回答':'问题')} ${h(p.title||p.body.slice(0,90))}</a>`).join('')||empty('你尚未发布内容。')}</div></section>`)}
+ return wrap(head('个人中心',state.user.nickname)+`<button class="smallbtn" data-act="logout">退出登录</button><section class="section"><h2>设置或修改密保问题</h2><p>密保用于找回密码。选择你记得住、其他人不容易猜到的答案。</p><form class="box narrow" id="recovery-settings-form"><label class="field">当前密码<input type="password" name="currentPassword" autocomplete="current-password" required></label>${securityQuestionFields()}<button class="button" type="submit">保存密保</button><p data-recovery-status role="status"></p></form></section><section class="section">${sec('我的问题与回答')}<div class="cardlist">${own.map(p=>`<a class="item" href="/community/${p.parent||p.id}${p.parent?'#answer-'+p.id:''}">${tag(p.parent?'回答':'问题')} ${h(p.title||p.body.slice(0,90))}</a>`).join('')||empty('你尚未发布内容。')}</div></section>`)}
 function assistantMessage(m:any){
  if(m.role==='user')return `<div class="bubble mine"><span class="chat-name">你</span><div class="chat-text">${h(m.text)}</div></div>`;
  const sources=(m.items||[]).map((x:any)=>{
@@ -116,8 +116,16 @@ function about(){return wrap(head('关于本站')+`<article class="paper narrow 
 <p>欢迎直接分享本站或具体攻略的原始链接，方便读者查阅完整内容及后续更新。除法律允许或本站明确授权的情形外，请勿擅自转载、整篇复制、搬运图文、删改署名或将本站成果冒充为自己的原创。需要转载、改编或作其他使用时，请通过<a class="inlink" href="/feedback?target=原创内容使用与授权">本站反馈</a>说明拟使用的内容、用途及发布渠道，事先取得相应授权。</p>
 <p>对于抄袭、剽窃、冒用署名及其他涉嫌侵权的行为，本站将保留相关证据，视情况要求停止传播、删除侵权内容或更正署名，并保留通过平台投诉、诉讼等途径依法追究相关责任的权利。</p>
 </section>
-<section id="privacy"><h2>隐私与使用说明</h2><p>本站由学生团队整理校园办事资料。当前指南会标明来源、适用对象和复核情况。当期资格、期限和具体材料请核对原通知。</p><h2>账号和公开内容</h2><p>用户名、邮箱或手机号用于登录。本站保存登录名的带密钥摘要、密码的加盐哈希、昵称与有效期内的会话。提问和回答公开展示昵称、内容与日期，作者可在个人中心编辑或撤下内容。</p><p>请只分享可公开的经验。涉及他人隐私或错误信息，可使用条目上的举报或纠错入口。新生清单存在当前浏览器；登录前的合规草稿保留在本次浏览器会话，最长半小时。</p><h2>AI 与数据使用</h2><p>配置外部模型后，提问及必要的上文与检索到的公开资料会发送给配置的模型服务。对话保留在当前页面内存。你主动保存的办理任务、备注和偏好保留在当前浏览器，可以在陪办台清除；不在设备之间同步。截图只在本机裁剪和识别，确认后的文字才用于提问，原截图不上传。请避免输入身份证明、验证码和其他个人资料。</p></section><h2 id="photo-credit">校园影像</h2><p>樱园照片 © <a class="inlink" href="https://commons.wikimedia.org/wiki/File:Wuhan_University_Sakura_Castle_2.jpg">Howchou</a>，使用 <a class="inlink" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可，已缩放并调色。教程流程示意由项目绘制。</p>${jiajiaLandmarkCredits()}<a class="inlink" href="/feedback">提交反馈</a></article>`)}
+<section id="privacy"><h2>隐私与使用说明</h2><p>本站由学生团队整理校园办事资料。当前指南会标明来源、适用对象和复核情况。当期资格、期限和具体材料请核对原通知。</p><h2>账号和公开内容</h2><p>用户名、邮箱或手机号用于登录。本站保存登录名的带密钥摘要、密码的加盐哈希、昵称与有效期内的会话。设置密保后，本站还会保存自定义问题和答案的加盐哈希，用于验证找回密码的请求。提问和回答公开展示昵称、内容与日期，作者可在个人中心编辑或撤下内容。</p><p>请只分享可公开的经验。涉及他人隐私或错误信息，可使用条目上的举报或纠错入口。新生清单存在当前浏览器；登录前的合规草稿保留在本次浏览器会话，最长半小时。</p><h2>AI 与数据使用</h2><p>配置外部模型后，提问及必要的上文与检索到的公开资料会发送给配置的模型服务。对话保留在当前页面内存。你主动保存的办理任务、备注和偏好保留在当前浏览器，可以在陪办台清除；不在设备之间同步。截图只在本机裁剪和识别，确认后的文字才用于提问，原截图不上传。请避免输入身份证明、验证码和其他个人资料。</p></section><h2 id="photo-credit">校园影像</h2><p>樱园照片 © <a class="inlink" href="https://commons.wikimedia.org/wiki/File:Wuhan_University_Sakura_Castle_2.jpg">Howchou</a>，使用 <a class="inlink" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可，已缩放并调色。教程流程示意由项目绘制。</p>${jiajiaLandmarkCredits()}<a class="inlink" href="/feedback">提交反馈</a></article>`)}
 function admin(){
  if(!state.user?.admin)return wrap(head('编辑后台')+empty('本页面需要具备编辑权限的已验证账号。'));
  return wrap(head('编辑后台','更新来源、发布状态、审核反馈和社区内容。')+`<div class="stack"><details class="box" open><summary>资料维护</summary><label class="field">选择条目<select id="admin-slug"><option value="">新增条目</option>${adminData.entries.map((d:Entry)=>`<option value="${h(d.slug)}">${h(d.title)}</option>`).join('')}</select></label><form id="entry-form"><label class="field">结构化内容 JSON<textarea name="entry" rows="14" required></textarea></label><label><input type="checkbox" name="published"> 公开发布</label><button class="smallbtn">保存</button></form></details><section class="box"><h2>投稿、举报与纠错</h2>${adminData.feedback.filter((x:any)=>!x.closed).map((x:any)=>`<p>${h(x.target)} · ${h(x.note)} <button class="smallbtn" data-act="resolve" data-id="${x.id}">标为已处理</button></p>`).join('')||'<p>暂无待处理反馈</p>'}</section><section class="box"><h2>社区管理</h2>${adminData.moderation.map((p:any)=>`<p>${h(p.title||p.body)} <button class="smallbtn" data-act="moderate" data-id="${p.id}" data-hide="${p.hidden?0:1}">${p.hidden?'恢复':'隐藏'}</button></p>`).join('')}</section></div>`)}
 
+
+
+function securityQuestionFields(){
+ return `<label class="field">自定义密保问题<input name="securityQuestion" minlength="2" maxlength="160" placeholder="例如：我给第一盆植物取的名字是什么？" required autocomplete="off"></label><label class="field">密保答案<input type="password" name="securityAnswer" maxlength="500" required autocomplete="off"></label><p class="small muted">找回密码时需回答此问题。答案开头和结尾的空格不计，请记住准确写法。</p>`;
+}
+function forgotPassword(){
+ return wrap(head('找回密码','输入注册时的用户名、邮箱或手机号，通过密保问题重设密码。')+`<div class="narrow box" id="password-recovery"><form id="recovery-question-form"><label class="field">用户名、邮箱或手机号<input name="identifier" autocomplete="username" required maxlength="254"></label><button class="button" type="submit">查看密保问题</button></form><div data-recovery-step></div><p data-recovery-status role="status"></p><p><a class="inlink" href="/login">返回登录</a></p></div>`);
+}
