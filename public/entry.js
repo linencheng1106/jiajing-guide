@@ -15,7 +15,7 @@ if(pixel||doodle||rankings){
    if(pixel){const img=document.createElement('link');img.rel='preload';img.as='image';img.href='/assets/jiajia-pixel-character-v2.webp';document.head.append(img)}
    document.title=(pixel?'关于珈珈转生到像素异世界的这档事':'珈珈的云端涂鸦')+' · 珈境指南';
    main.innerHTML=pixel?'<section class="pixel-page" id="pixel-game" aria-labelledby="pixel-title"><div class="pixel-page-heading"><a href="/assistant?scroll=games">‹ 珈珈的卷轴</a><h1 id="pixel-title">关于珈珈转生到像素异世界的这档事</h1></div><p id="pixel-loading" role="status">正在打开像素异世界…</p></section>':'<section class="doodle-page" id="doodle-game" aria-label="珈珈的云端涂鸦"><p id="doodle-loading" role="status">正在展开云端涂鸦…</p></section>';
-   await import('/assets/jiajia-'+game+'.js?board=nav-1');
+   await import('/assets/jiajia-'+game+'.js?board=dark-1');
   }
  }catch{
   const loading=main.querySelector('[role="status"]');if(loading)loading.textContent='暂时未能加载，请刷新重试。';
@@ -30,5 +30,5 @@ if(pixel||doodle||rankings){
   if(!seen)note.showModal();
  }
  globalThis.__jiajingSeed=fetch('/assets/seed-catalog.json').then(r=>r.ok?r.json():null).catch(()=>null);
- await import('/app.js?v=author-1');
+ await import('/app.js?v=dark-1');
 }

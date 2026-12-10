@@ -36,11 +36,11 @@ test('Level 8 gives a long invincible run before the late height restriction',()
  const m=r.troll.monsters[0];Object.assign(r.player,{x:m.x,y:m.y,w:25,h:35});tick(r);assert.equal(m.alive,false);
  r.troll.shots=[];Object.assign(r.player,{x:690,y:125,vy:0,grounded:true});for(let f=0;f<60;f++)tick(r,1);assert.ok(r.player.x+r.player.w<=tunnel.x+.01);
 });
-test('The complete blackout route fits the initial view before memorization starts',()=>{
- const r=createRun(10),s=scenes[10],v=cameraFor(s,r);assert.equal(s.right,352);assert.equal(stepBodies(s).length,4);
- for(const b of [...stepBodies(s),s.exit])assert.ok(b.x>=v.x&&b.x+b.w<=v.x+v.width&&b.y>=v.y&&b.y+b.h<=v.y+v.height);
- assert.equal(s.combo.length,0);r.sceneTime=5;assert.deepEqual(cameraFor(s,r),v);
+test('The dark exploration route extends beyond one view and keeps the camera with Jiajia',()=>{
+ const r=createRun(10),s=scenes[10],v=cameraFor(s,r);assert.ok(s.right>v.width*2);assert.ok(s.exit.x>v.x+v.width);assert.ok(s.combo.length>=4);
+ Object.assign(r.player,{x:900,y:143});r.sceneTime=5;const moved=cameraFor(s,r);assert.ok(moved.x>v.x+v.width);assert.ok(r.player.x>=moved.x&&r.player.x<moved.x+moved.width);assert.equal(s.lightRadius,34);
 });
+
 test('A dodge really vacates the expected landing, then returns for another attempt',()=>{
  const r=createRun(18),s=scenes[18],base=stepBodies(s)[1];r.troll.at.p1=0;r.sceneTime=.3;
  const moved=trollSolids(r,s).find(b=>b.id==='p1');assert.ok(moved.x>=base.x+base.w);

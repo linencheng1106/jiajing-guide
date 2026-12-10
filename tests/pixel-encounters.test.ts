@@ -44,5 +44,5 @@ test('The final draggable message starts inside the arena and resets to a stable
  const r=createRun(49),s=scenes[49];assert.equal(r.troll.drag.meta,false);assert.equal(r.troll.drag.x,0);trollEvent(r,s,{type:'click',x:50,y:40});trollEvent(r,s,{type:'place',x:180,y:148});assert.equal(r.troll.drag.meta,false);assert.ok(trollSolids(r,s).some(b=>b.id==='sign'));
 });
 test('About three quarters of the rooms have a deliberately placed head surprise',()=>{
- const count=scenes.filter(s=>s.hidden.length||[17,19].includes(s.troll)).length;assert.equal(count,38);
+ const count=scenes.filter(s=>s.hidden.length||[17,19].includes(s.troll)).length;assert.equal(count,39);
 });

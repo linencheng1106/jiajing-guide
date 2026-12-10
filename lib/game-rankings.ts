@@ -6,7 +6,7 @@ import {makeRun,step,developerRevive} from '../public/assets/jiajia-doodle-world
 import {shoot} from '../public/assets/jiajia-doodle-combat.js';
 import {createRun,simulate,startScene,retryRun} from '../public/assets/jiajia-pixel-world.js';
 
-export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-50-refined-v10'};
+export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-50-refined-v11'};
 export function replayGame(game:string,seed:number,log:any[]){
  if(!Object.hasOwn(gameRules,game))fail(400,'未知游戏。');
  if(!Array.isArray(log)||!log.length||log.length>18000)fail(400,'操作记录长度无效。');

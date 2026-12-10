@@ -1,5 +1,5 @@
-import {cameraFor} from './jiajia-pixel-detail.js?v=nav-1';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=nav-1';
+import {cameraFor} from './jiajia-pixel-detail.js?v=dark-1';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=dark-1';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -50,7 +50,9 @@ export function resetTroll(r,s,preserve=false){
  if([12,29,43,50].includes(n))t.drag={...B(n===29?s.exit.x-27:138,n===29?80:35,n===29?48:(n===12||n===50)?125:65,n===29?80:12),id:'sign',text:n===12?'很多时候，道具远在天边近在眼前':n===29?'谢谢游玩！本关尚未完成，敬请期待！':n===43?'暂停':'这次真的谢谢游玩'};
  if([16,8,26,33,45].includes(n))t.monsters=[{...B(n===33?35:160,148,n===33?45:18,12),vx:23,vy:0,alive:true,copy:n===26||n===33}];
  if(n===8)t.monsters=[160,265,420,570,620].map((x,i)=>({...B(x,148,18,12),vx:i%2?-32:27,vy:0,alive:true}));
+ if(n===11)t.monsters=[{...B(250,148,18,12),vx:18,vy:0,alive:true},{...B(522,148,18,12),vx:-16,vy:0,alive:true},{...B(1030,148,18,12),vx:24,vy:0,alive:true}];
  for(const m of t.monsters){const floor=[...s.platforms,...comboSolids(r,s)].filter(b=>m.x<b.x+b.w&&m.x+m.w>b.x).sort((a,b)=>a.y-b.y)[0];if(floor){m.x=Math.max(floor.x,Math.min(floor.x+floor.w-m.w,m.x));m.y=floor.y-m.h;m.grounded=true;m.left=floor.x;m.right=floor.x+floor.w-m.w;}}
+ if(n===11)for(const [i,m] of t.monsters.entries()){m.left=[248,518,1020][i];m.right=[270,540,1057][i];}
  if(n===30||n===40||n===50)t.king={...B(-90,128,58,32),vx:n===40?66:58};
  if(n===20||n===50)t.fake={...s.exit,smile:true};
  if(n===34)t.falling={...B(n===34?140:-90,n===34?20:100,n===34?90:65,17),text:n===34?'陷阱':'开发者的提示'};
@@ -226,6 +228,16 @@ export function visibleHidden(s,r,b){return r?.revealed.has(b.id)&&!(s.troll===2
 export function stepBodies(s){if(s.steps)return s.steps.map(([x,y,w])=>B(x,y,w));const out=[];for(let x=92,k=0;x<s.right-110;x+=s.troll===37?37:48,k++)out.push(B(x,146-(k%3)*9,s.troll===37?15:27));return out;}
 function deepen(s){
  const n=s.troll;if(!n)return s;
+ if(n===11){
+  s.right=1127;s.exit=B(1100,134,18,26);s.steps=[];s.darkAfter=2;s.lightRadius=34;
+  s.platforms=[F(-32,110),B(100,142,34),B(156,124,34),F(218,90),F(466,100),B(595,139,32),F(718,100),B(906,120,32),F(972,155)];
+  s.combo=[{kind:'slide',box:B(340,140,34),dx:-26,dy:0,trigger:306,delay:0},{kind:'collapse',box:B(404,123,32),delay:.34},{kind:'slide',box:B(655,120,34),dx:26,dy:0,trigger:622,delay:0},{kind:'collapse',box:B(847,139,32),delay:.3},{kind:'roof',box:B(765,70,12,15),trigger:735,delay:.18}];
+  s.spikes=[B(287,150,10,10),B(550,150,10,10),B(800,150,10,10),B(1080,150,10,10)];
+  s.hidden=[{...B(178,90,14,7),id:'dark-head-1'},{...B(615,105,14,7),id:'dark-head-2'},{...B(927,86,14,7),id:'dark-head-3'}];
+  s.checkpoints=[{id:'dark-rest',box:B(473,134,22,26),start:[478,160]}];
+  s.route=[[117,142],[166,124],[232,160],[273,160],[350,140],[420,123],[481,160],[532,160],[610,139],[671,120],[734,160],[783,160],[861,139],[918,120],[990,160],[1062,160]];
+  s.intro='灯快熄了。卷轴还留着一点光，慢慢看清脚边。';s.hint='光会跟着珈珈走。探近板子先留退路，裂纹板别停，落下的史莱姆可以踩。中间旗子能存档。';
+ }
  if(n===26){s.platforms=[F(-32,120),B(112,140,28),F(166,185),B(380,132,40),F(450,160)];s.right=610;s.exit=B(583,134,18,26);s.combo=[];s.route=[[126,140],[185,160],[310,160],[400,132],[480,160]];}
  if(n===37){
   s.steps=Array.from({length:100},(_,k)=>[92+k*37,146-k%3*9,15]);s.right=3900;s.decoyFinishX=3800;s.platforms=[F(3790,110)];

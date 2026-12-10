@@ -318,7 +318,7 @@ function openPixelGame(){
  stylesheet.rel='stylesheet';stylesheet.href='/assets/jiajia-pixel.css';
  document.head.append(stylesheet);
  const script=document.createElement('script');
- script.type='module';script.src='/assets/jiajia-pixel.js?board=nav-1';
+ script.type='module';script.src='/assets/jiajia-pixel.js?board=dark-1';
  script.addEventListener('error',()=>{main.querySelector('#pixel-loading')!.textContent='游戏未能加载，请刷新重试。'});
  document.head.append(script);
 }
@@ -335,7 +335,7 @@ function openDoodleGame(){
  state={name:'珈境指南'};document.body.classList.add('doodle-game-page');show(doodleGamePage());
  document.title='珈珈的云端涂鸦 · 珈境指南';
  const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/jiajia-doodle.css';document.head.append(css);
- const script=document.createElement('script');script.type='module';script.src='/assets/jiajia-doodle.js?board=nav-1';
+ const script=document.createElement('script');script.type='module';script.src='/assets/jiajia-doodle.js?board=dark-1';
  script.addEventListener('error',()=>{main.querySelector('#doodle-loading')!.textContent='游戏未能加载，请刷新重试。'});document.head.append(script);
 }
 document.addEventListener('click',ev=>{
@@ -372,7 +372,7 @@ function warmDestination(event:Event){
  if(url.pathname==='/reviews'){if(!reviewsLoaded||Date.now()-reviewsFetchedAt>30000)void fetchReviews().catch(()=>{});return}
  const game=url.pathname==='/games/jiajia-pixel'?'pixel':url.pathname==='/games/jiajia-doodle'?'doodle':null;
  if(!game||warmedDestinations.has(game))return;warmedDestinations.add(game);
- const module=document.createElement('link');module.rel='modulepreload';module.href='/assets/jiajia-'+game+'.js?board=nav-1';document.head.append(module);
+ const module=document.createElement('link');module.rel='modulepreload';module.href='/assets/jiajia-'+game+'.js?board=dark-1';document.head.append(module);
  const css=document.createElement('link');css.rel='prefetch';css.href='/assets/jiajia-'+game+'.css';document.head.append(css);
  if(game==='pixel'){const sprite=document.createElement('link');sprite.rel='prefetch';sprite.as='image';sprite.href='/assets/jiajia-pixel-character-v2.webp';document.head.append(sprite)}
 }

@@ -1,7 +1,7 @@
-import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=nav-1';
-import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=nav-1';
-import {trollSolids,trollHazards,bushBodies} from './jiajia-pixel-fifty.js?v=nav-1';
-import {drawSprite} from './jiajia-pixel-character.js?v=nav-1';
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=dark-1';
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=dark-1';
+import {trollSolids,trollHazards,bushBodies} from './jiajia-pixel-fifty.js?v=dark-1';
+import {drawSprite} from './jiajia-pixel-character.js?v=dark-1';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
@@ -38,4 +38,11 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  if(t.fake){portal(rect,t.fake);text('☺',t.fake)}
  if((s.troll!==20||t.open)&&!(s.troll===29&&t.drag.x<t.door.x+t.door.w&&t.drag.x+t.drag.w>t.door.x&&t.drag.y<t.door.y+t.door.h&&t.drag.y+t.drag.h>t.door.y)){if(s.troll===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);else portal(rect,t.door);}
 }
-export function drawDarkness(ctx,s,r,view){if(s.troll!==11||!r||r.sceneTime<4)return;const p=r.player;ctx.save();ctx.fillStyle='#060b13';ctx.fillRect(view.x,view.y,view.width,view.height);drawSprite(ctx,p,r.phase==='dead'?'hurt':p.grounded?'idle':p.vy<0?'jump':'fall',r.sceneTime);ctx.restore()}
+export function drawDarkness(ctx,s,r,view){
+ if(s.troll!==11||!r||r.sceneTime<(s.darkAfter??2))return;
+ const p=r.player,radius=s.lightRadius||34,cx=p.x+p.w/2,cy=p.y+p.h*.55;
+ ctx.save();
+ const light=ctx.createRadialGradient(cx,cy,radius*.58,cx,cy,radius);
+ light.addColorStop(0,'rgba(6,11,19,0)');light.addColorStop(.45,'rgba(6,11,19,.2)');light.addColorStop(1,'#060b13');
+ ctx.fillStyle=light;ctx.fillRect(view.x,view.y,view.width,view.height);ctx.restore();
+}
