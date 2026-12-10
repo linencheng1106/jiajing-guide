@@ -67,7 +67,7 @@ function renderBlock(b:any){
  if(b.type==='link'&&/^\/(?!\/)|^https?:\/\//.test(b.href||''))return `<p${id}><a class="inlink" href="${h(b.href)}">${h(b.label||b.href)}</a></p>`;
  if(b.type==='table'){
     const row=(cells:any[],head=false)=>`<tr>${cells.map(c=>head?`<th scope="col">${h(c)}</th>`:`<td>${h(c)}</td>`).join('')}</tr>`;
-    return `<div class="sourceTable"${id} tabindex="0" role="region" aria-label="原文表格，可横向查看"><table><thead>${row(b.headers||[],true)}</thead><tbody>${(b.rows||[]).map((cells:any[])=>row(cells)).join('')}</tbody></table></div>`;
+    return `<div class="sourceTable"${id} tabindex="0" role="region" aria-label="课程与事项表格，可横向查看"><table><thead>${row(b.headers||[],true)}</thead><tbody>${(b.rows||[]).map((cells:any[])=>row(cells)).join('')}</tbody></table></div>`;
  }
  return `<p${id}>${inlineText(b.text||'',b.emphasis||[]).replace(/^(\d+(?:\.\d+)+[.\s　]+)/,'<strong>$1</strong>')}</p>`;
 }
