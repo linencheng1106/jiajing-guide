@@ -1,23 +1,39 @@
-import {stepBodies} from '../../public/assets/jiajia-pixel-fifty.js';
+import {on,stepBodies,trollSolids} from '../../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor} from '../../public/assets/jiajia-pixel-detail.js';
 import {createRun,scenes,simulate} from '../../public/assets/jiajia-pixel-world.js';import {navigate,advance,solveOld} from './campaign-pilot.ts';
 export function event(r,type,x=0,y=0){if(['click','place'].includes(type)){const v=cameraFor(scenes[r.index],r);if(x<v.x||x>v.x+v.width||y<v.y||y>v.y+v.height)throw Error('Offscreen pointer target '+r.index+': '+x+','+y)}advance(r,{direction:0,jump:false,event:{type,x,y}})}
-export function solveFinale(r,withoutMushrooms=false){
+export function solveFinale(r,withoutMushrooms=false,through='exit'){
  const accept=withoutMushrooms?q=>q.troll.finalTaken.length===0:undefined;
  const go=(x,y=160,condition?)=>navigate(r,x,y,false,condition,accept);
- while(r.player.x<171&&r.phase==='playing')advance(r,{direction:1,jump:false});
- for(const x of [230,300,390,470,555])go(x);
- go(584,125,q=>q.checkpoint?.id==='final-boarding');
- for(const [x,y] of [[605,160],[625,127],[680,106],[780,106],[900,106],[1040,106],[1090,160]])go(x,y);
- go(1146,160,q=>q.checkpoint?.id==='final-mid');
- if(withoutMushrooms){
-  for(const x of [1189,1237,1263,1300,1340,1375,1416,1490,1540])go(x);
- }else{
-  for(const x of [1180,1240,1300,1405])go(x);
-  for(let i=0;i<130;i++)advance(r,{direction:0,jump:i===0});
-  for(const x of [1490,1540])go(x);
-  for(let i=0;i<150;i++)advance(r,{direction:0,jump:false});
+ if(!r.checkpoint){
+  while(r.player.x<145&&r.phase==='playing')advance(r,{direction:1,jump:false});
+  go(188,160,q=>q.troll.at['final-lever-1']!==undefined);
+  for(const x of [230,300,390,450])go(x);
+  go(470,135);
+  go(554,146);
+  go(584,122,q=>q.checkpoint?.id==='final-boarding');
  }
+ if(through==='boarding')return;
+ if(r.checkpoint?.id!=='final-mid'){
+  const onFirstFerry=q=>q.player.grounded&&on(q.player,trollSolids(q,scenes[49]).find(b=>b.id==='final-ride-a'));
+  const beforeTransfer=q=>!q.troll.swapRide&&(!accept||accept(q));
+  navigate(r,614,127,false,q=>q.troll.at.rideStart!==undefined&&onFirstFerry(q),beforeTransfer);
+  navigate(r,689,127,false,q=>q.troll.at['final-lever-2']!==undefined&&onFirstFerry(q),beforeTransfer);
+  if(through==='first-ferry')return;
+  go(746,106,q=>q.troll.swapRide&&q.player.x>720&&q.player.x<755&&q.player.grounded);
+  for(const [x,y] of [[780,106],[823,106],[900,106],[1040,106],[1090,160]])go(x,y);
+  go(1146,160,q=>q.checkpoint?.id==='final-mid');
+ }
+ if(through==='midpoint')return;
+ if(withoutMushrooms){
+  for(const x of [1189,1237,1263,1300,1340,1375,1416])go(x);
+ }else{
+  go(1167,160,q=>q.troll.size==='big');
+  for(const x of [1180,1240,1300,1405])go(x);
+  go(1420,160,q=>q.troll.finalTaken.includes('final-question-6'));
+ }
+ go(1474,160,q=>q.troll.at['final-lever-3']!==undefined);
+ for(const x of [1515,1548,1598])go(x);
  navigate(r,scenes[49].exit.x,160,true,undefined,accept);
 }
 export function solve(r){const n=r.index+1,s=scenes[r.index];

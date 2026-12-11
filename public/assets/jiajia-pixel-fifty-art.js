@@ -1,7 +1,7 @@
-import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=traps-1';
-import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=traps-1';
-import {trollSolids,trollHazards,bushBodies} from './jiajia-pixel-fifty.js?v=traps-1';
-import {drawSprite} from './jiajia-pixel-character.js?v=traps-1';
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-1';
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-1';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-1';
+import {drawSprite} from './jiajia-pixel-character.js?v=finale-1';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
@@ -17,13 +17,32 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  if(s.troll===21){for(let x=92,k=0;x<s.right-110;x+=48,k++){const age=r.sceneTime-(t.at['fakefall'+k]??Infinity);const b={x,y:146-(k%3)*9+(age>0?Math.min(120,age*110):0),w:27,h:8};if(!t.broken.includes(k))tile(rect,b)}}
  if(s.showers)for(const shower of s.showers)cloud({x:shower.x-21,y:12,w:42,h:15});
  if([25,38,49].includes(s.troll))cloud({x:[38,49].includes(s.troll)?Math.max(30,r.player.x-70):25,y:8,w:190,h:14});
- if(s.troll===50)for(const x of [700,890,1080])cloud({x,y:15,w:42,h:16});
+ if(s.troll===50){
+  for(const shower of t.finalShowers){
+   const vol=shower.volley;
+   const drop=vol?.drops[vol.fall];
+   const offset=shower.board==='final-ride-a'?0:9;
+   const previous=vol?.drops[vol.fall-1];
+   const start=previous?previous.x-offset:shower.x;
+   const end=drop?drop.x-offset:shower.x;
+   const age=vol?r.sceneTime-vol.started:0;
+   const approach=Math.max(0,Math.min(1,(age-(previous?.delay??0))/.16));
+   cloud({x:start+(end-start)*approach-21,y:shower.y,w:42,h:15});
+   if(drop){
+    rect('#b57558',drop.x-6,shower.height+9,12,2);
+    rect('#f0bc76',drop.x-4,shower.height+7,8,2);
+   }
+  }
+  for(const door of t.finalDoors)if(door.active&&!door.danger){portal(rect,door);text('☺',door,'#fff3b3');}
+  if(r.sceneTime-(t.at.terminalCloud??Infinity)>=0&&r.sceneTime-t.at.terminalCloud<.32)cloud({x:1641,y:101,w:23,h:13});
+ }
  for(const b of trollSolids(r,s)){
   if(b.corpse||b.id==='slime-corpse'||b.id==='last-head'||b===t.drag||b.id==='sign'||s.troll===21&&b.w===21)continue;
   if(b.id==='final-umbrella'){
+   const rising=Boolean(t.umbrellaStrike);
    rect('#b45e77',b.x,b.y+4,b.w,4);
-   rect('#e494a1',b.x+5,b.y+1,b.w-10,5);
-   rect('#f0b9aa',b.x+12,b.y,b.w-24,3);
+   rect(rising?'#e38951':'#e494a1',b.x+5,b.y+1,b.w-10,5);
+   rect(rising?'#f3cb86':'#f0b9aa',b.x+12,b.y,b.w-24,3);
    rect('#f4dcb8',b.x+b.w/2,b.y+6,2,11);
    rect('#f4dcb8',b.x+b.w/2-5,b.y+16,6,2);
   }else if(b.cloud)cloud(b);else tile(rect,b,b.crack?.75:0);
@@ -31,18 +50,21 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  if(s.billboard){const b=s.billboard;rect('#806448',b.x,b.y,b.w,b.h);rect('#fff2cc',b.x+1,b.y+1,b.w-2,b.h-2);text(b.text,b);}
  for(const sign of s.finalSigns||[]){
   if(sign.left&&!t.leftFinale)continue;
-  rect('#806448',sign.x+12,sign.y+sign.h,2,160-sign.y-sign.h);
-  rect('#806448',sign.x+sign.w-14,sign.y+sign.h,2,160-sign.y-sign.h);
+  for(const post of sign.posts)rect('#806448',sign.x+post,sign.y+sign.h,2,160-sign.y-sign.h);
   rect('#806448',sign.x,sign.y,sign.w,sign.h);
   rect('#fff2cc',sign.x+1,sign.y+1,sign.w-2,sign.h-2);
-  text(sign.text,sign);
+  ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#234d48';
+  for(const [i,line] of sign.lines.entries()){
+   ctx.fillText(line,sign.x+sign.w/2,sign.y+sign.h/2+(i-(sign.lines.length-1)/2)*12,sign.w-5);
+  }
+  ctx.restore();
  }
  if(t.leftFinale)portal(rect,s.leftFakeDoor);
  // Draggable signs have one world-anchored DOM surface, shared with their pointer target.
  for(const b of t.corpses){ctx.save();ctx.translate(b.x+b.w,b.y+b.h/2);ctx.scale(b.w/27,b.w/27);ctx.rotate(-Math.PI/2);drawSprite(ctx,{x:-6,y:-17,w:12,h:17,facing:1},'hurt',0);ctx.restore()}
  if(t.mushroom&&!t.mushroomTaken){const b=t.mushroom;rect('#fff4dd',b.x+4,b.y+5,5,7);rect(s.troll===8?'#e16e74':'#8f91d5',b.x,b.y,b.w,7);rect('#fff6e9',b.x+2,b.y+1,3,2)}
  for(const b of t.finalMushrooms||[])if(!t.finalTaken.includes(b.id)){rect('#fff4dd',b.x+4,b.y+5,5,7);rect(b.effect==='big'?'#e16e74':b.effect==='small'?'#8f91d5':b.effect==='dark'?'#454665':'#eacb79',b.x,b.y,b.w,7);rect('#fff6e9',b.x+2,b.y+1,3,2)}
- for(const b of s.hidden)if(b.id==='question'||b.id?.startsWith('final-question'))questionBlock(rect,b,r.revealed.has(b.id),r.sceneTime);
+ for(const b of s.hidden)if(b.id==='question'||b.id?.startsWith('final-question'))questionBlock(rect,b,r.revealed.has(b.id)||t.at[b.id]!==undefined,r.sceneTime);
  if(t.head&&r.revealed.has(t.head.id))tile(rect,t.head);
  for(const b of trollHazards(r,s)){
   if(b.type==='ui')continue;
@@ -51,17 +73,18 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   else if(b.type==='poop'){rect('#9d735c',b.x,b.y+4,b.w,b.h-4);rect('#c39a6b',b.x+2,b.y+1,b.w-4,5);rect('#73513f',b.x+b.w/2,b.y,2,3)}
   else if(b.type==='cloud')drawSkyCloud(rect,b,s,true);
   else if(b.type==='door'){portal(rect,b);if(b.smile)text('☺',b,'#fff3b3');}
+  else if(b.type==='umbrella'){for(let x=b.x;x<b.x+b.w;x+=5)rect('#f6d29f',x,b.y+1,3,2);}
   else if(b.type==='sign'){rect('#f6d6a0',b.x,b.y,b.w,b.h);text(t.falling.text,b)}
   else if(b.type==='flag'){rect('#bd8777',b.x,b.y,2,b.h);rect('#f6d695',b.x+2,b.y,10,6)}
   else{for(let x=b.x;x<b.x+b.w;x+=5){rect('#b9506c',x,b.y+3,4,b.h-3);rect('#ffd3b6',x+1,b.y,2,b.h)}}
  }
  for(const m of t.monsters)if(!m.alive&&!m.fell){rect('#89ad92',m.x,m.y+m.h-4,m.w,4);rect('#fff0b3',m.x+3,m.y+m.h-3,2,1)}
  if(s.troll===3)for(const b of bushBodies(s,r)){rect('#547c65',b.x,b.y-5,b.w,5);rect('#7ca47c',b.x+2,b.y-8,b.w-4,7)}
- if(s.levers)for(const lever of s.levers){
+ for(const lever of leverBodies(r,s)){
   const {x,y,w,h,id}=lever,on=t.at[id]!==undefined;
   rect('#705d48',x,y+h-4,w,4);
   for(let i=0;i<6;i++)rect('#d8c190',x+4+(on?1:-1)*Math.floor(i/2),y+12-i*2,2,2);
-  rect(on?'#8bc7a9':'#e8bc74',x+(on?6:0),y,4,4);
+  rect(on?'#8bc7a9':lever.ready===false?'#ab9278':'#e8bc74',x+(on?6:0),y,4,4);
  }
  if(s.upperSpikes&&t.flag){const b=s.upperSpikes;for(let x=b.x;x<b.x+b.w;x+=5){rect('#b9506c',x,b.y+3,4,b.h-3);rect('#ffd3b6',x+1,b.y,2,b.h);}}
  if(s.troll===31||s.troll===32){rect('#705d48',72,155,14,5);rect('#d2b384',77,146,3,10);rect('#805c4a',t.flag?80:74,140,3,10);rect('#e4a65d',t.flag?79:73,138,5,4);}

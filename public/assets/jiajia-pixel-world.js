@@ -1,7 +1,7 @@
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js?v=traps-1';
-import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=traps-1';
-import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=traps-1';
-import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=traps-1';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js?v=finale-1';
+import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=finale-1';
+import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=finale-1';
+import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=finale-1';
 
 const area=(x,y,w,h)=>({x,y,w,h});
 const floor=(x,y,w,kind='stone')=>({...area(x,y,w,180-y),kind});
@@ -133,7 +133,7 @@ export function startScene(run,keepCheckpoint=false){
  run.deathTime=0;
  run.lastThreat='';
  run.phase='playing';
- run.message=scene.intro;
+ run.message=scene.troll===50&&run.checkpoint?(run.troll.reverse?'已从检查点出发。左右仍然对调。':'已从检查点出发。左右方向正常。'):scene.intro;
  run.event='';
 }
 function find(run,id,failure=false){
@@ -381,16 +381,17 @@ export function retryRun(r,clear=false){
 }
 function simulateTroll(r,s,input,dt){
  const p=r.player,old={...p},oldSol=trollSolids(r,s),ride=oldSol.find(b=>p.grounded&&Math.abs(p.y+p.h-b.y)<.1&&p.x<b.x+b.w&&p.x+p.w>b.x);
+ const visibleBlocks=s.hidden.filter(b=>s.troll===50||r.revealed.has(b.id)&&!(s.troll===23&&r.troll.broken.includes('head')));
  r.sceneTime+=dt;
- if(ride?.id){const b=trollSolids(r,s).find(b=>b.id===ride.id);if(b&&Math.abs(b.x-ride.x)<4&&Math.abs(b.y-ride.y)<4){const moved={...p,x:p.x+b.x-ride.x,y:p.y+b.y-ride.y};const blocked=[...s.platforms,...oldSol].some(a=>!a.oneway&&a.id!==ride.id&&overlaps(moved,a));if(!blocked){p.x=moved.x;p.y=moved.y}}}
- const c=trollBefore(r,s,input,dt),solids=[...s.platforms,...trollSolids(r,s),...s.hidden.filter(b=>r.revealed.has(b.id)&&!(s.troll===23&&r.troll.broken.includes('head')))];
+ if(ride?.id){const b=trollSolids(r,s).find(b=>b.id===ride.id);if(b&&Math.abs(b.x-ride.x)<4&&Math.abs(b.y-ride.y)<4){const moved={...p,x:p.x+b.x-ride.x,y:p.y+b.y-ride.y};const blocked=[...s.platforms,...oldSol,...(s.troll===50?visibleBlocks:[])].some(a=>!a.oneway&&a.id!==ride.id&&overlaps(moved,a));if(!blocked){p.x=moved.x;p.y=moved.y}}}
+ const c=trollBefore(r,s,input,dt),solids=[...s.platforms,...trollSolids(r,s),...visibleBlocks];
  r.direction=c.direction;const dx=c.direction*c.speed*dt;p.x=Math.max(s.offscreenLeft??-32,Math.min(s.right-p.w,p.x+dx));if(dx)p.facing=Math.sign(dx);
  for(const b of solids)if(!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&p.y<b.y+b.h&&p.y+p.h>b.y)p.x=dx>0?b.x-p.w:dx<0?b.x+b.w:p.x;
  if(c.jump)p.buffer=.1;else p.buffer=Math.max(0,p.buffer-dt);p.coyote=p.grounded?.09:Math.max(0,p.coyote-dt);
  if(p.buffer>0&&p.coyote>0){p.vy=-225*(c.jumpScale||1)*c.gravity;p.buffer=0;p.coyote=0;p.grounded=false;r.event='jump'}
  const oldY=p.y;p.vy+=630*c.gravity*dt;p.y+=p.vy*dt;p.grounded=false;
  if(p.vy>=0){const b=solids.filter(b=>p.x<b.x+b.w&&p.x+p.w>b.x&&oldY+p.h<=b.y+.05&&p.y+p.h>=b.y).sort((a,b)=>a.y-b.y)[0];if(b){p.y=b.y-p.h;p.vy=0;p.grounded=c.gravity>0}}
- else{const hidden=[...s.hidden.filter(b=>!r.revealed.has(b.id)),...(r.troll.head?[r.troll.head]:[])];const b=[...solids,...hidden].filter(b=>!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.05&&p.y<=b.y+b.h).sort((a,b)=>b.y-a.y)[0];if(b){p.y=b.y+b.h;p.vy=0;p.grounded=c.gravity<0;if(b.id)r.revealed.add(b.id);r.event='bump'}}
+ else{const hidden=[...(s.troll===50?[]:s.hidden.filter(b=>!r.revealed.has(b.id))),...(r.troll.head?[r.troll.head]:[])];const b=[...solids,...hidden].filter(b=>!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.05&&p.y<=b.y+b.h).sort((a,b)=>b.y-a.y)[0];if(b){p.y=b.y+b.h;p.vy=0;p.grounded=c.gravity<0;if(b.id)r.revealed.add(b.id);r.event='bump'}}
  trollTick(r,s,input,dt,old);
  if(!r.trollDeath)for(const point of s.checkpoints||[]){
   if(point.id==='final-mid'&&!r.troll.swapRide)continue;

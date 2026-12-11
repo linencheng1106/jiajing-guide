@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createRun, retryRun, scenes, simulate} from '../public/assets/jiajia-pixel-world.js';
-import {on, trollEvent, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
+import {hit, leverBodies, on, trollEvent, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor} from '../public/assets/jiajia-pixel-detail.js';
-import {navigate} from './helpers/campaign-pilot.ts';
+import {navigate, observeInputs} from './helpers/campaign-pilot.ts';
 import {solveFinale} from './helpers/fifty-pilot.ts';
 
 const tick = (run, direction=0, jump=false) => simulate(run, {direction,jump});
 const wait = (run, ticks) => {for(let i=0;i<ticks;i++)tick(run)};
+function hold(run,ticks,direction=0,jump=false){
+ for(let i=0;i<ticks&&run.phase==='playing';i++)tick(run,direction,jump&&i===0);
+}
 
 test('The next cloud remains armed after waiting for the first shower to end',()=>{
  const run=createRun(14), scene=scenes[14];
@@ -171,23 +174,23 @@ test('The added finale flag only activates on its upper platform and respawns th
  tick(lower);
  assert.equal(lower.deaths,0);
  assert.equal(lower.checkpoint,null);
- Object.assign(run.player,{x:point.start[0],y:point.start[1]-17,grounded:true});
- tick(run);
+ solveFinale(run,true,'boarding');
  assert.equal(run.checkpoint?.id,point.id);
  retryRun(run);
  assert.equal(run.player.y+run.player.h,point.start[1]);
  wait(run,150);
  assert.equal(run.deaths,1);
  retryRun(run);
- for(const [x,y] of [[625,127],[680,106],[780,106]])navigate(run,x,y);
- for(const x of [868,920,948,985])navigate(run,x,105,false,q=>{
-  const board=trollSolids(q,scene).find(b=>b.id==='final-ride-b');
-  return q.player.x>=x-8&&q.player.grounded&&on(q.player,board);
- });
- for(const [x,y] of [[1040,106],[1090,160]])navigate(run,x,y);
- navigate(run,1146,160,false,q=>q.checkpoint?.id==='final-mid');
+ solveFinale(run,true,'midpoint');
  assert.ok(run.troll.swapRide);
  assert.equal(run.deaths,2);
+ assert.equal(run.checkpoint?.id,'final-mid');
+ retryRun(run);
+ assert.equal(run.player.x,1140);
+ assert.equal(run.troll.reverse,false);
+ solveFinale(run,true);
+ assert.equal(run.phase,'won');
+ assert.equal(run.deaths,3);
 });
 
 test('One descending stomp kills both overlapping slimes and side contact still hurts',()=>{
@@ -212,6 +215,23 @@ test('The complete finale can be cleared without collecting any mushrooms',()=>{
  assert.equal(run.phase,'won');
  assert.equal(run.deaths,0);
  assert.deepEqual(run.troll.finalTaken,[]);
+ assert.ok(scenes[49].levers.every(lever=>run.troll.at[lever.id]!==undefined));
+});
+
+test('The other finale route grows, defeats slimes with contact and shrinks to normal',()=>{
+ const run=createRun(49);
+ let big=false, defeatedWhileBig=0;
+ observeInputs(run,r=>{
+  if(r.troll.size!=='big')return;
+  big=true;
+  defeatedWhileBig=Math.max(defeatedWhileBig,r.troll.monsters.filter(m=>m.knock===1).length);
+ });
+ solveFinale(run);
+ assert.equal(run.phase,'won');
+ assert.equal(run.deaths,0);
+ assert.deepEqual(run.troll.finalTaken.slice(-2),['final-question-5','final-question-6']);
+ assert.ok(big&&defeatedWhileBig>=3);
+ assert.equal(run.troll.size,'normal');
 });
 
 test('Both finale flags spring immediately for all sizes and preserve only the true checkpoint',()=>{
@@ -236,22 +256,153 @@ test('Both finale flags spring immediately for all sizes and preserve only the t
 
 test('Both finale boards return to their original boarding area after missed departures',()=>{
  const run=createRun(49),scene=scenes[49];
- while(run.player.x<171)tick(run,1);
- for(const x of [230,300,390,470])navigate(run,x,160);
- navigate(run,539,160,false,q=>q.player.grounded&&q.player.x>=531&&q.player.x<=537);
+ solveFinale(run,true,'boarding');
+ navigate(run,621,160,false,q=>q.player.x>604&&q.player.grounded&&q.player.y+q.player.h===160);
+ navigate(run,584,122,false,q=>q.player.grounded&&q.player.x<590&&q.player.y+q.player.h===122);
  const seen=new Map();
+ const docks=trollSolids(createRun(49),scene).filter(b=>b.id?.startsWith('final-ride'));
+ const visitedEnd=new Set();
  for(let i=0;i<3800&&run.phase==='playing';i++){
-  for(const board of trollSolids(run,scene).filter(b=>b.id?.startsWith('final-ride'))){
+  const boards=trollSolids(run,scene).filter(b=>b.id?.startsWith('final-ride'));
+  for(const [j,board] of boards.entries()){
    const positions=seen.get(board.id)||[];
    positions.push(board.x);
    seen.set(board.id,positions);
+   if(board.x-docks[j].x>395)visitedEnd.add(board.id);
   }
+  if(visitedEnd.size===docks.length&&boards.every((b,j)=>b.x-docks[j].x<5))break;
   tick(run);
  }
  assert.equal(run.deaths,0);
- for(const positions of seen.values()){
-  assert.ok(Math.max(...positions)-positions[0]>395);
+ for(const [id,positions] of seen){
+  const dock=docks.find(b=>b.id===id);
+  assert.ok(Math.max(...positions)-dock.x>395,id);
   const turnaround=positions.indexOf(Math.max(...positions));
-  assert.ok(positions.slice(turnaround).some(x=>x<positions[0]+25));
+  assert.ok(positions.slice(turnaround).some(x=>x<dock.x+25),id);
  }
+ navigate(run,625,127,false,q=>q.player.grounded&&on(q.player,trollSolids(q,scene).find(b=>b.id==='final-ride-a')));
+ assert.equal(run.deaths,0);
+});
+
+test('The first ferry rains on a standing rider, allows a dodge and carries a rider into the spikes',()=>{
+ const run=createRun(49),scene=scenes[49];
+ const onFirst=q=>q.player.grounded&&on(q.player,trollSolids(q,scene).find(b=>b.id==='final-ride-a'));
+ solveFinale(run,true,'first-ferry');
+ assert.equal(run.troll.reverse,false);
+ assert.ok(onFirst(run));
+ const oldDirection=structuredClone(run);
+ hold(oldDirection,210,-1);
+ assert.equal(oldDirection.phase,'dead');
+ assert.ok(oldDirection.player.x<645);
+ for(let i=0;i<200&&!run.troll.finalShowers[0].volley;i++)tick(run);
+ assert.ok(run.troll.finalShowers[0].volley);
+ assert.equal(run.troll.finalShowers[1].volley,undefined);
+ const standing=structuredClone(run);
+ hold(standing,150);
+ assert.equal(standing.lastThreat,'ferry-shower');
+ assert.ok(onFirst(standing));
+ assert.ok(trollHazards(standing,scene).some(b=>b.id===standing.lastThreat&&hit(standing.player,b)));
+ hold(run,24,-1);
+ hold(run,160);
+ assert.equal(run.deaths,0);
+ assert.ok(onFirst(run));
+ for(const x of [773,823,852,877,922,953,971])navigate(run,x,127,false,
+  q=>onFirst(q)&&Math.abs(q.player.x-x)<4,q=>!q.troll.swapRide);
+ hold(run,350);
+ assert.equal(run.lastThreat,'wrong-ferry-spikes');
+ assert.ok(onFirst(run));
+ assert.equal(run.troll.swapRide,false);
+});
+
+test('Normal input branches can hit independently aimed finale hazards',()=>{
+ const run=createRun(49),scene=scenes[49],samples=[],leverCrossings=new Map();
+ let frame=0;
+ observeInputs(run,r=>{
+  if(++frame%6===0)samples.push(structuredClone(r));
+  for(const lever of scene.levers)if(r.troll.at[lever.id]!==undefined&&!leverCrossings.has(lever.id)){
+   leverCrossings.set(lever.id,structuredClone(r));
+  }
+ });
+ solveFinale(run,true);
+ for(const [lever,spike] of [['final-lever-1','approach-spikes'],['final-lever-3','return-spikes']]){
+  const branch=leverCrossings.get(lever);
+  for(let i=0;i<100&&!branch.player.grounded&&branch.phase==='playing';i++)tick(branch);
+  hold(branch,145,1);
+  assert.equal(branch.lastThreat,spike);
+ }
+ const pending=new Map([
+  ['approach-spikes',[10,179]],['landing-spikes',[438,502]],['transfer-shower',[718,820]],
+  ['drop-door',[775,850]],['rising-umbrella',[805,930]],['side-door',[1070,1185]],
+  ['return-spikes',[1250,1460]],['exit-spikes',[1450,1530]],['rise-door',[1495,1563]],['terminal-cloud',[1585,1640]],
+ ]);
+ for(const sample of samples){
+  if(![...pending.values()].some(([left,right])=>sample.player.x>=left&&sample.player.x<=right))continue;
+  for(const direction of [-1,0,1])for(const jump of [false,true]){
+   const branch=structuredClone(sample);
+   hold(branch,180,direction,jump);
+   if(branch.phase!=='dead'||!pending.has(branch.lastThreat))continue;
+   assert.ok(trollHazards(branch,scene).some(b=>b.id===branch.lastThreat&&hit(branch.player,b)),branch.lastThreat);
+   pending.delete(branch.lastThreat);
+  }
+  if(!pending.size)break;
+ }
+ assert.deepEqual([...pending.keys()],[]);
+
+ for(const [id,x,y] of [['final-vanish',1044,133],['combo-1',1108,160]] as const){
+  const branch=structuredClone(samples.find(r=>r.player.x>x-75&&r.player.x<x-30));
+  navigate(branch,x,y,false,r=>{
+   const board=trollSolids(r,scene).find(b=>b.id===id);
+   return board&&r.player.grounded&&Math.abs(r.player.x-x)<3&&on(r.player,board);
+  });
+  hold(branch,65);
+  assert.ok(!trollSolids(branch,scene).some(b=>b.id===id),id);
+  assert.ok(branch.player.y+branch.player.h>y+10,id);
+ }
+ const headRoute=structuredClone(samples.find(r=>r.player.x>1050&&r.player.x<1070));
+ navigate(headRoute,1082,160,false,r=>r.player.grounded&&r.player.y+r.player.h===160&&r.player.x>=1072&&r.player.x<1085);
+ hold(headRoute,30,0,true);
+ assert.ok(headRoute.revealed.has('final-question-4'));
+ navigate(headRoute,1100,132,false,r=>r.player.grounded&&Math.abs(r.player.y+r.player.h-132)<.1&&r.player.x>1092&&r.player.x<1104);
+ hold(headRoute,23,-1,true);
+ hold(headRoute,75);
+ assert.equal(headRoute.lastThreat,'brick-spikes');
+});
+
+test('Finale signs, checkpoint flags and question blocks have independent visible space',()=>{
+ const scene=scenes[49],run=createRun(49),view=cameraFor(scene,run);
+ const [sign,hiddenSign]=scene.finalSigns;
+ assert.equal(sign.lines.join(''),'有的时候路不一定一直向前');
+ assert.equal(hiddenSign.lines.join(''),'你以为你很聪明吗？');
+ assert.ok(sign.x>=view.x&&sign.x+sign.w<=view.x+view.width&&sign.y>=view.y&&sign.y+sign.h<=view.y+view.height);
+ assert.ok(hiddenSign.x+hiddenSign.w<view.x);
+ const flags=[...scene.checkpoints.map(p=>p.box),...scene.falseFlags];
+ for(const box of [...scene.hidden,...flags])assert.ok(!hit(sign,box));
+ for(const flag of flags)for(const block of scene.hidden)assert.ok(!hit({...flag,x:flag.x-9,w:flag.w+18},block));
+ assert.ok(!scene.hidden.some(b=>b.x>=1192&&b.x+b.w<=1230),'the gap contains no question block');
+ assert.equal(leverBodies(run,scene).length,3);
+});
+
+test('Finale input inversions compose and temporary effects leave the lever latched',()=>{
+ const run=createRun(49),scene=scenes[49],[lever]=scene.levers;
+ run.player.x=lever.x;
+ tick(run,1);
+ const first=run.troll.at[lever.id];
+ assert.equal(run.troll.reverse,true);
+ assert.equal(run.direction,-1);
+ wait(run,20);
+ assert.equal(run.troll.at[lever.id],first);
+ run.troll.finalEffects.reverse=run.sceneTime+.035;
+ tick(run,1);
+ assert.equal(run.direction,1);
+ run.troll.screenFlip=true;
+ run.troll.finalEffects.flip=run.sceneTime+.07;
+ tick(run,1);
+ assert.equal(run.direction,-1);
+ wait(run,4);
+ tick(run,1);
+ assert.equal(run.direction,1);
+ wait(run,6);
+ tick(run,1);
+ assert.equal(run.direction,-1);
+ assert.equal(run.troll.at[lever.id],first);
 });

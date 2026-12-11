@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=traps-1';
-import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=traps-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=traps-1';
-import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=traps-1';
-import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=traps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=traps-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=finale-1';
+import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=finale-1';
+import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=finale-1';
+import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=finale-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=finale-1';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -161,6 +161,6 @@ export function drawWorld(ctx,scene,run,reduced){
   const pose=run.phase==='dead'?(run.troll?.at.doorFell!==undefined?'idle':'hurt'):run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):run.direction?'run':'idle';
   jiajia(ctx,rect,p,pose,reduced?0:time);
  }else jiajia(ctx,rect,{x:scene.start[0],y:143,w:12,h:17,facing:1},'idle',0);
- if(scene.troll===11&&run)drawDarkness(ctx,scene,run,view);
+ drawDarkness(ctx,scene,run,view);
  ctx.restore();
 }
