@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createRun, retryRun, scenes, simulate} from '../public/assets/jiajia-pixel-world.js';
-import {hit, leverBodies, on, trollEvent, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
+import {hit, leverBodies, on, trollEvent, trollExit, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor} from '../public/assets/jiajia-pixel-detail.js';
 import {navigate, observeInputs} from './helpers/campaign-pilot.ts';
 import {solveFinale} from './helpers/fifty-pilot.ts';
@@ -188,7 +188,7 @@ test('The added finale flag only activates on its upper platform and respawns th
  retryRun(run);
  assert.equal(run.player.x,1140);
  assert.equal(run.troll.reverse,false);
- solveFinale(run,true);
+ solveFinale(run);
  assert.equal(run.phase,'won');
  assert.equal(run.deaths,3);
 });
@@ -209,13 +209,19 @@ test('One descending stomp kills both overlapping slimes and side contact still 
  assert.equal(side.deaths,1);
 });
 
-test('The complete finale can be cleared without collecting any mushrooms',()=>{
- const run=createRun(49);
- solveFinale(run,true);
- assert.equal(run.phase,'won');
- assert.equal(run.deaths,0);
+test('Skipping the growth mushroom blocks both the lower route and the roof gate',()=>{
+ const run=createRun(49),scene=scenes[49];
+ solveFinale(run,true,'midpoint');
+ navigate(run,1188,160,false,r=>r.player.grounded&&r.player.x>1182&&r.player.x<1189,r=>!r.troll.finalTaken.length);
+ hold(run,75,1,true);
+ hold(run,200,1);
+ assert.equal(run.lastThreat,'slime');
  assert.deepEqual(run.troll.finalTaken,[]);
- assert.ok(scenes[49].levers.every(lever=>run.troll.at[lever.id]!==undefined));
+ // Even the two revealed bricks do not open the roof gate while the swarm remains.
+ run.revealed.add('final-head-left');
+ run.revealed.add('final-head-right');
+ assert.ok(trollSolids(run,scene).some(b=>b.id==='final-roof-gate'));
+ assert.equal(trollExit(run,scene),false);
 });
 
 test('Eating the first finale mushroom lets Jiajia walk through the opening spikes',()=>{
@@ -237,20 +243,28 @@ test('Eating the first finale mushroom lets Jiajia walk through the opening spik
  assert.equal(normal.deaths,1);
 });
 
-test('The other finale route grows, defeats slimes with contact and shrinks to normal',()=>{
- const run=createRun(49);
- let big=false, defeatedWhileBig=0;
+test('The finale requires clearing the swarm, backtracking and landing on both new bricks',()=>{
+ const run=createRun(49),scene=scenes[49];
+ let returnedAfterClearing=false;
+ const landings=[];
  observeInputs(run,r=>{
-  if(r.troll.size!=='big')return;
-  big=true;
-  defeatedWhileBig=Math.max(defeatedWhileBig,r.troll.monsters.filter(m=>m.knock===1).length);
+  if(r.troll.finalSwarmCleared&&r.player.x<1100)returnedAfterClearing=true;
+  if(!returnedAfterClearing||!r.player.grounded)return;
+  for(const brick of scene.hidden.filter(b=>b.id.startsWith('final-head-'))){
+   if(r.revealed.has(brick.id)&&on(r.player,brick)&&!landings.includes(brick.id))landings.push(brick.id);
+  }
  });
  solveFinale(run);
  assert.equal(run.phase,'won');
  assert.equal(run.deaths,0);
- assert.deepEqual(run.troll.finalTaken.slice(-2),['final-question-5','final-question-6']);
- assert.ok(big&&defeatedWhileBig>=3);
- assert.equal(run.troll.size,'normal');
+ const guards=run.troll.monsters.filter(m=>m.finalGuard);
+ assert.ok(guards.length>=8&&guards.every(m=>m.knock===1));
+ assert.ok(returnedAfterClearing);
+ assert.deepEqual(landings,['final-head-left','final-head-right']);
+ assert.ok(run.troll.finalTaken.includes('final-question-5'));
+ assert.ok(scene.hidden.every(b=>b.id!=='final-question-6'));
+ assert.ok(scene.levers.every(lever=>run.troll.at[lever.id]!==undefined));
+ assert.equal(run.troll.size,'big');
 });
 
 test('Both finale flags spring immediately for all sizes and preserve only the true checkpoint',()=>{
@@ -342,8 +356,8 @@ test('Normal input branches can hit independently aimed finale hazards',()=>{
    leverCrossings.set(lever.id,structuredClone(r));
   }
  });
- solveFinale(run,true);
- for(const [lever,spike] of [['final-lever-1','approach-spikes'],['final-lever-3','return-spikes']]){
+ solveFinale(run);
+ for(const [lever,spike] of [['final-lever-1','approach-spikes']]){
   const branch=leverCrossings.get(lever);
   for(let i=0;i<100&&!branch.player.grounded&&branch.phase==='playing';i++)tick(branch);
   hold(branch,145,1);
@@ -352,7 +366,7 @@ test('Normal input branches can hit independently aimed finale hazards',()=>{
  const pending=new Map([
   ['approach-spikes',[10,179]],['landing-spikes',[438,502]],['transfer-shower',[718,820]],
   ['drop-door',[775,850]],['rising-umbrella',[805,930]],['side-door',[1070,1185]],
-  ['return-spikes',[1250,1460]],['exit-spikes',[1450,1530]],['rise-door',[1495,1563]],['terminal-cloud',[1585,1640]],
+  ['rise-door',[1495,1563]],['terminal-cloud',[1585,1640]],
  ]);
  for(const sample of samples){
   if(![...pending.values()].some(([left,right])=>sample.player.x>=left&&sample.player.x<=right))continue;
@@ -381,8 +395,8 @@ test('Normal input branches can hit independently aimed finale hazards',()=>{
  navigate(headRoute,1082,160,false,r=>r.player.grounded&&r.player.y+r.player.h===160&&r.player.x>=1072&&r.player.x<1085);
  hold(headRoute,30,0,true);
  assert.ok(headRoute.revealed.has('final-question-4'));
- navigate(headRoute,1100,132,false,r=>r.player.grounded&&Math.abs(r.player.y+r.player.h-132)<.1&&r.player.x>1092&&r.player.x<1104);
- hold(headRoute,23,-1,true);
+ navigate(headRoute,1060,132,false,r=>r.player.grounded&&Math.abs(r.player.y+r.player.h-132)<.1&&r.player.x>1052&&r.player.x<1065);
+ hold(headRoute,23,1,true);
  hold(headRoute,75);
  assert.equal(headRoute.lastThreat,'brick-spikes');
 });

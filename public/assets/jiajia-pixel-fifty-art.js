@@ -1,7 +1,7 @@
-import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-2';
-import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-2';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-2';
-import {drawSprite} from './jiajia-pixel-character.js?v=finale-2';
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-3';
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-3';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-3';
+import {drawSprite} from './jiajia-pixel-character.js?v=finale-3';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
@@ -35,6 +35,13 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   }
   for(const door of t.finalDoors)if(door.active&&!door.danger){portal(rect,door);text('☺',door,'#fff3b3');}
   if(r.sceneTime-(t.at.terminalCloud??Infinity)>=0&&r.sceneTime-t.at.terminalCloud<.32)cloud({x:1641,y:101,w:23,h:13});
+  if(!t.finalPassOpen){
+   const gate=s.finalRoofGate;
+   const sign={x:gate.x-70,y:52,w:65,h:11};
+   rect('#806448',sign.x,sign.y,sign.w,sign.h);
+   rect('#fff2cc',sign.x+1,sign.y+1,sign.w-2,sign.h-2);
+   text(t.finalSwarmCleared?'还有顶头砖没顶出':'史莱姆清完后开闸',sign);
+  }
  }
  for(const b of trollSolids(r,s)){
   if(b.corpse||b.id==='slime-corpse'||b.id==='last-head'||b===t.drag||b.id==='sign'||s.troll===21&&b.w===21)continue;

@@ -25,13 +25,20 @@ export function solveFinale(r,withoutMushrooms=false,through='exit'){
   go(1146,160,q=>q.checkpoint?.id==='final-mid');
  }
  if(through==='midpoint')return;
- if(withoutMushrooms){
-  for(const x of [1189,1237,1263,1300,1340,1375,1416])go(x);
- }else{
-  go(1167,160,q=>q.troll.size==='big');
-  for(const x of [1180,1240,1300,1405])go(x);
-  go(1420,160,q=>q.troll.finalTaken.includes('final-question-6'));
- }
+ go(1167,160,q=>q.troll.size==='big');
+ for(const x of [1180,1240,1300,1375])go(x);
+ go(1382,160,q=>q.troll.finalSwarmCleared);
+ for(const x of [1260,1240,1180])go(x);
+ go(1178,160,q=>q.revealed.has('final-head-right'));
+ go(1140);
+ go(1091,160,q=>q.revealed.has('final-head-left'));
+ go(1059,132,q=>q.player.grounded&&Math.abs(q.player.y+q.player.h-132)<.1);
+ go(1078,103,q=>q.player.grounded&&on(q.player,scenes[49].hidden[4]));
+ go(1108,76,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-left')));
+ go(1168,100,q=>q.player.grounded&&on(q.player,scenes[49].hidden[5]));
+ go(1196,76,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-right')));
+ go(1275,76);
+ go(1404,76);
  go(1474,160,q=>q.troll.at['final-lever-3']!==undefined);
  for(const x of [1515,1548,1598])go(x);
  navigate(r,scenes[49].exit.x,160,true,undefined,accept);
