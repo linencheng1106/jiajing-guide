@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-8';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-8';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-9';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-9';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -541,11 +541,11 @@ function deepen(s){
   s.spikes=[
    {...B(160,151,12,9),id:'approach-spikes'},
    {...B(502,151,13,9),id:'landing-spikes'},
-   {...B(1270,151,14,9),id:'swarm-entry-spikes'},
-   {...B(1320,149,16,11),id:'swarm-middle-spikes'},
-   {...B(1370,151,18,9),id:'swarm-exit-spikes'},
-   {...B(1264,114,24,10),id:'swarm-ceiling-entry',down:true},
-   {...B(1313,114,28,20),id:'swarm-ceiling-middle',down:true},
+   {...B(1268,151,14,9),id:'swarm-entry-spikes'},
+   {...B(1307,114,13,17),id:'swarm-ceiling-entry',down:true},
+   {...B(1340,149,14,11),id:'swarm-middle-spikes'},
+   {...B(1374,114,12,18),id:'swarm-ceiling-middle',down:true},
+   {...B(1402,151,10,9),id:'swarm-exit-spikes'},
    {...B(1438,151,12,9),id:'return-spikes'},
    {...B(1530,151,12,9),id:'exit-spikes'},
   ];

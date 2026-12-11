@@ -255,16 +255,32 @@ test('The shorter large slime can be stomped, but the ceiling and floor spikes g
  const run=createRun(49),scene=scenes[49],slime=run.troll.monsters.find(m=>m.behaviour==='switch'&&m.w===34);
  const roof=scene.platforms.find(b=>b.x===1254);
  assert.ok(160-(roof.y+roof.h)>slime.h+run.player.h);
- const lower=scene.spikes.find(b=>b.id==='swarm-middle-spikes');
- const upper=scene.spikes.find(b=>b.id==='swarm-ceiling-middle');
- assert.ok(lower.x>=upper.x&&lower.x+lower.w<=upper.x+upper.w);
- assert.ok(lower.y-upper.y-upper.h<run.player.h);
- slime.x=1350;
+ const spikes=scene.spikes.filter(b=>b.id.startsWith('swarm-')).sort((a,b)=>a.x-b.x);
+ assert.deepEqual(spikes.map(b=>Boolean(b.down)),[false,true,false,true,false]);
+ for(const [i,spike] of spikes.entries()){
+  if(i)assert.ok(spike.x-spikes[i-1].x-spikes[i-1].w>=run.player.w);
+  if(spike.down){
+   assert.equal(spike.y,roof.y+roof.h);
+   assert.ok(160-spike.y-spike.h>run.player.h);
+  }else assert.equal(spike.y+spike.h,160);
+ }
+ slime.x=1359;
  run.troll.monsters=[slime];
- Object.assign(run.player,{x:slime.x+5,y:slime.y-run.player.h-.05,vy:40,grounded:false});
+ Object.assign(run.player,{x:slime.x-2,y:slime.y-run.player.h-.05,vy:40,grounded:false});
  tick(run);
  assert.equal(run.phase,'playing');
  assert.equal(slime.alive,false);
+});
+
+test('The staggered swarm spikes leave a narrow route with the live slimes present',()=>{
+ const run=createRun(49);
+ Object.assign(run.player,{x:1245,y:143,grounded:true});
+ for(const x of [1296,1332,1364,1394,1420]){
+  navigate(run,x,160,false,r=>r.player.grounded&&Math.abs(r.player.x+r.player.w/2-x)<=2);
+ }
+ assert.equal(run.deaths,0);
+ assert.equal(run.player.h,17);
+ assert.deepEqual(run.troll.finalTaken,[]);
 });
 
 test('Eating the first finale mushroom lets Jiajia walk through the opening spikes',()=>{
