@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=ultimate-1';
-import {cameraFor,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=ultimate-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=ultimate-1';
-import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=ultimate-1';
-import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=ultimate-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=ultimate-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=rework-1';
+import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=rework-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=rework-1';
+import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=rework-1';
+import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=rework-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=rework-1';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -105,7 +105,7 @@ export function drawWorld(ctx,scene,run,reduced){
  const p=run?.player;
  const view=cameraFor(scene,run),{x,y}=view;
  ctx.save();
- if(scene.flipped&&!run?.troll?.unflipped||run?.troll?.screenFlip){ctx.translate(ctx.canvas.width,ctx.canvas.height);ctx.rotate(Math.PI)}
+ if(isWorldFlipped(scene,run)){ctx.translate(ctx.canvas.width,ctx.canvas.height);ctx.rotate(Math.PI)}
  ctx.scale(ctx.canvas.width/view.width,ctx.canvas.height/view.height);
  ctx.translate(-x,-y);
  ctx.imageSmoothingEnabled=false;

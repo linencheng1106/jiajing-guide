@@ -46,5 +46,8 @@ test('The moving ride in level 23 is visible from the start',()=>{
  const r=createRun(22),s=scenes[22],view=cameraFor(s,r),step=trollSolids(r,s).find(b=>b.id==='gauntlet-ride');assert.ok(step.y>=view.y&&step.y+step.h<=view.y+view.height);
 });
 test('The leftward secret route in level 37 keeps a steady camera pace',()=>{
- const r=createRun(36),s=scenes[36],views=[];for(const x of [-50,-100,-150,-200]){r.player.x=x;views.push(cameraFor(s,r).x)}for(let i=1;i<views.length;i++)assert.ok(Math.abs(views[i]-views[i-1]+50)<.01);
+ const r=createRun(36),s=scenes[36],views=[];
+ assert.ok(cameraFor(s,r).x>=-112);
+ for(const x of [-100,-150,-200]){r.player.x=x;views.push(cameraFor(s,r).x)}
+ for(let i=1;i<views.length;i++)assert.ok(Math.abs(views[i]-views[i-1]+50)<.01);
 });

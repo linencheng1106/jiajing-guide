@@ -1,19 +1,33 @@
-import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=ultimate-1';
-import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=ultimate-1';
-import {trollSolids,trollHazards,bushBodies} from './jiajia-pixel-fifty.js?v=ultimate-1';
-import {drawSprite} from './jiajia-pixel-character.js?v=ultimate-1';
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=rework-1';
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=rework-1';
+import {trollSolids,trollHazards,bushBodies} from './jiajia-pixel-fifty.js?v=rework-1';
+import {drawSprite} from './jiajia-pixel-character.js?v=rework-1';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
  const cloud=b=>drawSkyCloud(rect,b,s);
 
  if(s.troll===34&&t.at.fall===undefined){rect('#806448',t.falling.x,t.falling.y,t.falling.w,t.falling.h);rect('#fff2cc',t.falling.x+1,t.falling.y+1,t.falling.w-2,t.falling.h-2);text('陷阱',t.falling);}
+ if(s.troll===34){
+  const age=r.sceneTime-(t.at.press??Infinity);
+  rect(age>=0&&age<.49?'#e0a459':'#7e5656',600,113,12,6);
+ }
  if(s.troll===27&&t.ambushCloud&&['dormant','warning'].includes(t.ambushCloud.phase))cloud(t.ambushCloud);
  if(s.troll===27)for(const c of t.ambushClouds||[])if(['dormant','warning'].includes(c.phase))cloud(c);
  if(s.troll===21){for(let x=92,k=0;x<s.right-110;x+=48,k++){const age=r.sceneTime-(t.at['fakefall'+k]??Infinity);const b={x,y:146-(k%3)*9+(age>0?Math.min(120,age*110):0),w:27,h:8};if(!t.broken.includes(k))tile(rect,b)}}
- if(s.troll===15){const x=120,y=8;rect('#fffdf6',x,y+5,38,7);rect('#fffdf6',x+7,y,22,16);rect('#fffdf6',x+29,y+7,8,5);}else if([25,38,49].includes(s.troll))cloud({x:[38,49].includes(s.troll)?Math.max(30,r.player.x-70):25,y:8,w:190,h:14});
+ if(s.showers)for(const shower of s.showers)cloud({x:shower.x-21,y:12,w:42,h:15});
+ if([25,38,49].includes(s.troll))cloud({x:[38,49].includes(s.troll)?Math.max(30,r.player.x-70):25,y:8,w:190,h:14});
  if(s.troll===50)for(const x of [700,890,1080])cloud({x,y:15,w:42,h:16});
- for(const b of trollSolids(r,s)){if(b.corpse||b.id==='slime-corpse'||b.id==='last-head'||b===t.drag||b.id==='sign'||s.troll===21&&b.w===21)continue;if(b.cloud)cloud(b);else tile(rect,b,b.crack?.75:0)}
+ for(const b of trollSolids(r,s)){
+  if(b.corpse||b.id==='slime-corpse'||b.id==='last-head'||b===t.drag||b.id==='sign'||s.troll===21&&b.w===21)continue;
+  if(b.id==='final-umbrella'){
+   rect('#b45e77',b.x,b.y+4,b.w,4);
+   rect('#e494a1',b.x+5,b.y+1,b.w-10,5);
+   rect('#f0b9aa',b.x+12,b.y,b.w-24,3);
+   rect('#f4dcb8',b.x+b.w/2,b.y+6,2,11);
+   rect('#f4dcb8',b.x+b.w/2-5,b.y+16,6,2);
+  }else if(b.cloud)cloud(b);else tile(rect,b,b.crack?.75:0);
+ }
  if(s.billboard){const b=s.billboard;rect('#806448',b.x,b.y,b.w,b.h);rect('#fff2cc',b.x+1,b.y+1,b.w-2,b.h-2);text(b.text,b);}
  // Draggable signs have one world-anchored DOM surface, shared with their pointer target.
  for(const b of t.corpses){ctx.save();ctx.translate(b.x+b.w,b.y+b.h/2);ctx.scale(b.w/27,b.w/27);ctx.rotate(-Math.PI/2);drawSprite(ctx,{x:-6,y:-17,w:12,h:17,facing:1},'hurt',0);ctx.restore()}
@@ -27,20 +41,31 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   else if(b.type==='confetti'){rect('#d990a6',b.x,b.y,b.w,b.h);rect('#ffe3a4',b.x+1,b.y+1,b.w-2,2);rect('#f8f1da',b.x+2,b.y+4,b.w-4,2)}
   else if(b.type==='poop'){rect('#9d735c',b.x,b.y+4,b.w,b.h-4);rect('#c39a6b',b.x+2,b.y+1,b.w-4,5);rect('#73513f',b.x+b.w/2,b.y,2,3)}
   else if(b.type==='cloud')drawSkyCloud(rect,b,s,true);
-  else if(b.type==='door')portal(rect,b);
+  else if(b.type==='door'){portal(rect,b);if(b.smile)text('☺',b,'#fff3b3');}
   else if(b.type==='sign'){rect('#f6d6a0',b.x,b.y,b.w,b.h);text(t.falling.text,b)}
   else if(b.type==='flag'){rect('#bd8777',b.x,b.y,2,b.h);rect('#f6d695',b.x+2,b.y,10,6)}
   else{for(let x=b.x;x<b.x+b.w;x+=5){rect('#b9506c',x,b.y+3,4,b.h-3);rect('#ffd3b6',x+1,b.y,2,b.h)}}
  }
  for(const m of t.monsters)if(!m.alive&&!m.fell){rect('#89ad92',m.x,m.y+m.h-4,m.w,4);rect('#fff0b3',m.x+3,m.y+m.h-3,2,1)}
  if(s.troll===3)for(const b of bushBodies(s,r)){rect('#547c65',b.x,b.y-5,b.w,5);rect('#7ca47c',b.x+2,b.y-8,b.w-4,7)}
- if(s.troll===14)for(const [x,y] of [[96,145],[187,128],[274,137],[416,145]]){rect('#906e58',x,y,10,15);rect('#d8c190',x+4,y-9,2,12);rect('#e8bc74',x+2,y-10,5,3)}
- if(s.troll===31){if(r.player.y<75){rect('#906e58',196,6,11,15);rect('#d8c190',200,-1,2,11);rect(t.flag?'#a7d8aa':'#eacb79',198,-4,6,4)}if(t.flag)for(let x=132;x<215;x+=5){rect('#789b91',x,-4,4,8);rect('#bdd9bd',x+1,-7,2,4)}}
- if(s.troll===32){rect('#705d48',72,155,14,5);rect('#d2b384',77,146,3,10);rect('#805c4a',t.flag?80:74,140,3,10);rect('#e4a65d',t.flag?79:73,138,5,4);}
+ if(s.levers)for(const lever of s.levers){
+  const {x,y,w,h,id}=lever,on=t.at[id]!==undefined;
+  rect('#705d48',x,y+h-4,w,4);
+  for(let i=0;i<6;i++)rect('#d8c190',x+4+(on?1:-1)*Math.floor(i/2),y+12-i*2,2,2);
+  rect(on?'#8bc7a9':'#e8bc74',x+(on?6:0),y,4,4);
+ }
+ if(s.upperSpikes&&t.flag){const b=s.upperSpikes;for(let x=b.x;x<b.x+b.w;x+=5){rect('#b9506c',x,b.y+3,4,b.h-3);rect('#ffd3b6',x+1,b.y,2,b.h);}}
+ if(s.troll===31||s.troll===32){rect('#705d48',72,155,14,5);rect('#d2b384',77,146,3,10);rect('#805c4a',t.flag?80:74,140,3,10);rect('#e4a65d',t.flag?79:73,138,5,4);}
  if(s.troll===39&&!(t.at.fakeFlag!==undefined&&r.sceneTime-t.at.fakeFlag>.1))drawCheckpointFlag(rect,156,160,false);
  if(t.flagBox){rect('#9b8666',t.flagBox.x,t.flagBox.y,2,20);rect('#d2de93',t.flagBox.x+2,t.flagBox.y,10,6)}
+ for(const flag of s.falseFlags||[])drawCheckpointFlag(rect,flag.x,flag.y+flag.h,false);
+ if(t.sprungFlag){const flag=t.sprungFlag;for(let x=flag.x-4;x<flag.x+flag.w+4;x+=4){rect('#b9506c',x,flag.y+3,3,flag.h-3);rect('#ffd3b6',x+1,flag.y,2,flag.h);}}
  if(t.fake){portal(rect,t.fake);text('☺',t.fake)}
- if((s.troll!==20||t.finalDoor?.y>=-20)&&!(s.troll===29&&t.drag.x<t.door.x+t.door.w&&t.drag.x+t.drag.w>t.door.x&&t.drag.y<t.door.y+t.door.h&&t.drag.y+t.drag.h>t.door.y)){if(s.troll===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);else portal(rect,t.door);}
+ if(s.troll===20){
+  const actor=t.doorShow.actor;
+  if(actor&&!actor.danger){portal(rect,actor);text('☺',actor,'#fff3b3');}
+  if(t.doorShow.stage===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);
+ }else if(!(s.troll===29&&t.drag.x<t.door.x+t.door.w&&t.drag.x+t.drag.w>t.door.x&&t.drag.y<t.door.y+t.door.h&&t.drag.y+t.drag.h>t.door.y)){if(s.troll===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);else portal(rect,t.door);}
 }
 export function drawDarkness(ctx,s,r,view){
  if(!r||!(s.troll===11&&r.sceneTime>=(s.darkAfter??2)||s.troll===50&&r.troll?.finalDark))return;

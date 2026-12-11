@@ -6,18 +6,25 @@ export function solve(r){const n=r.index+1,s=scenes[r.index];
  if([2,10,18,22].includes(n)){solveOld(r);return}
  if(n===23||n===34){
   navigate(r,105,147);const wall=n===23?490:530;
-  while(r.player.x<wall-34)advance(r,{direction:0,jump:false});
-  for(let i=0;i<55;i++)advance(r,{direction:1,jump:i===0});
-  for(let i=0;i<80;i++)advance(r,{direction:0,jump:false});
-  for(let i=0;i<18;i++)advance(r,{direction:1,jump:false});
+  navigate(r,267,147,false,q=>q.player.x>259&&q.player.grounded&&Math.abs(q.player.y+q.player.h-147)<.1);
+  if(n===34)navigate(r,433,147,false,q=>q.player.x>430&&q.player.grounded&&Math.abs(q.player.y+q.player.h-147)<.1);
+  navigate(r,wall-45,147,false,q=>q.player.x>wall-48&&q.player.grounded&&Math.abs(q.player.y+q.player.h-147)<.1);
+  navigate(r,wall+4,124,false,q=>q.player.x>wall-10&&q.player.grounded&&Math.abs(q.player.y+q.player.h-124)<.1);
+  navigate(r,wall+24,147,false,q=>q.player.x>wall+14&&q.player.grounded&&Math.abs(q.player.y+q.player.h-147)<.1);
+  if(n===34){
+   navigate(r,573,147,false,q=>q.player.x>568&&q.player.grounded);
+   navigate(r,635,147,false,q=>q.player.x>620&&q.player.grounded);
+  }
   for(let i=0;i<1600;i++)advance(r,{direction:0,jump:false});
   navigate(r,s.exit.x,160,true);return;
  }
- if(n===41){for(const x of [330,650,970,1290])navigate(r,x,160);navigate(r,s.exit.x,160,true);return}
+ if(n===41){for(const [x,y] of [[330,160],[650,160],[969,20],[1080,160],[1166,20],[1240,160],[1323,20],[1430,160]])navigate(r,x,y);navigate(r,s.exit.x,160,true);return}
  if(n===50){
   while(r.player.x<171)advance(r,{direction:1,jump:false});
   for(const x of [230,300,390,470,555,605])navigate(r,x,160);
-  for(const [x,y] of [[625,127],[680,106],[780,106],[900,106],[1040,106],[1090,160],[1180,160],[1240,160],[1300,160],[1405,160]])navigate(r,x,y);
+  for(const [x,y] of [[625,127],[680,106],[780,106],[900,106],[1040,106],[1090,160]])navigate(r,x,y);
+  navigate(r,1146,160,false,q=>q.checkpoint?.id==='final-mid');
+  for(const [x,y] of [[1180,160],[1240,160],[1300,160],[1405,160]])navigate(r,x,y);
   for(let i=0;i<130;i++)advance(r,{direction:0,jump:i===0});
   for(const x of [1490,1540])navigate(r,x,160);
   for(let i=0;i<150;i++)advance(r,{direction:0,jump:false});
@@ -32,12 +39,18 @@ export function solve(r){const n=r.index+1,s=scenes[r.index];
  if(n===43){event(r,'click',150,50);event(r,'click',150,100);event(r,'place',150,145)}
  if(n===13){for(let i=0;i<5;i++){navigate(r,252,244-i*9);advance(r,{direction:0,jump:false,retry:true})}navigate(r,260,199);}
  if(n===33){navigate(r,110,125);advance(r,{direction:1,jump:true});for(let i=0;i<32;i++)advance(r,{direction:1,jump:false});navigate(r,183,148);navigate(r,191,148);navigate(r,257,160);}
+ if(n===31)navigate(r,82,160);
  if(n===32){navigate(r,80);navigate(r,160,130);navigate(r,155,70);navigate(r,170,-15);navigate(r,300,-15);navigate(r,337,160,true);return;}
 
  if([11,17,19,21,37,38,44,48,49].includes(n)){if(n===37){for(const [x,y] of s.secretRoute)navigate(r,x,y);navigate(r,s.exit.x,160,true);return}for(const [k,b] of stepBodies(s).entries()){if(n===21&&b.x+48<s.right-110&&b.x+96>=s.right-110)continue;navigate(r,b.x+b.w/2+(n===21&&b.x+48<s.right-110?27:0),b.y)}}
- if(s.route)for(const [x,y] of s.route){if(n===24&&y===120){while(r.player.x<125)advance(r,{direction:1,jump:false});for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});}if(n===24&&x===213){navigate(r,207,160);for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});navigate(r,250,160);continue;}navigate(r,n===39&&x===156?185:x,y);if(n===47&&x===606)for(let k=0;k<220;k++)advance(r,{direction:0,jump:false});}
+ if(s.route)for(const [x,y] of s.route){if(n===24&&y===120){while(r.player.x<125)advance(r,{direction:1,jump:false});for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});}if(n===24&&x===213){navigate(r,207,160);for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});navigate(r,250,160);continue;}navigate(r,n===39&&x===156?185:x,y);if(n===47&&x===186)navigate(r,204,160,false,q=>q.checkpoint?.id==='wheel');if(n===47&&x===606)for(let k=0;k<220;k++)advance(r,{direction:0,jump:false});}
  if(n===30){navigate(r,910,125);for(let i=0;i<2200&&r.troll.king.x<r.troll.door.x+21;i++)advance(r,{direction:0,jump:false});}
- if(n===20){navigate(r,462,160);for(let i=0;i<320;i++)advance(r,{direction:0,jump:false});event(r,'click',s.exit.x+6,145);}
+ if(n===20){
+  navigate(r,473,160);
+  for(let stage=2;stage<=4;stage++)navigate(r,478,160,false,q=>q.troll.doorShow.stage===stage);
+  for(let i=0;i<144;i++)advance(r,{direction:0,jump:false});
+  event(r,'click',s.exit.x+6,145);
+ }
  if(n===29){navigate(r,s.exit.x-45,160);event(r,'click',s.exit.x-7,110);event(r,'place',s.exit.x-70,30)}
  if(n===4){navigate(r,s.exit.x-32,160);event(r,'click',s.exit.x+7,145)}
  navigate(r,s.exit.x,s.exit.y+26,true);

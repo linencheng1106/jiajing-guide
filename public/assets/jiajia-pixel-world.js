@@ -1,7 +1,7 @@
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js?v=ultimate-1';
-import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=ultimate-1';
-import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=ultimate-1';
-import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=ultimate-1';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js?v=rework-1';
+import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=rework-1';
+import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=rework-1';
+import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=rework-1';
 
 const area=(x,y,w,h)=>({x,y,w,h});
 const floor=(x,y,w,kind='stone')=>({...area(x,y,w,180-y),kind});
@@ -382,7 +382,7 @@ export function retryRun(r,clear=false){
 function simulateTroll(r,s,input,dt){
  const p=r.player,old={...p},oldSol=trollSolids(r,s),ride=oldSol.find(b=>p.grounded&&Math.abs(p.y+p.h-b.y)<.1&&p.x<b.x+b.w&&p.x+p.w>b.x);
  r.sceneTime+=dt;
- if(ride?.id){const b=trollSolids(r,s).find(b=>b.id===ride.id);if(b&&Math.abs(b.x-ride.x)<4&&Math.abs(b.y-ride.y)<4){const moved={...p,x:p.x+b.x-ride.x,y:p.y+b.y-ride.y};const blocked=[...s.platforms,...oldSol.filter(a=>!a.oneway&&a.id!==ride.id)].some(a=>overlaps(moved,a));if(!blocked){p.x=moved.x;p.y=moved.y}}}
+ if(ride?.id){const b=trollSolids(r,s).find(b=>b.id===ride.id);if(b&&Math.abs(b.x-ride.x)<4&&Math.abs(b.y-ride.y)<4){const moved={...p,x:p.x+b.x-ride.x,y:p.y+b.y-ride.y};const blocked=[...s.platforms,...oldSol].some(a=>!a.oneway&&a.id!==ride.id&&overlaps(moved,a));if(!blocked){p.x=moved.x;p.y=moved.y}}}
  const c=trollBefore(r,s,input,dt),solids=[...s.platforms,...trollSolids(r,s),...s.hidden.filter(b=>r.revealed.has(b.id)&&!(s.troll===23&&r.troll.broken.includes('head')))];
  r.direction=c.direction;const dx=c.direction*c.speed*dt;p.x=Math.max(s.offscreenLeft??-32,Math.min(s.right-p.w,p.x+dx));if(dx)p.facing=Math.sign(dx);
  for(const b of solids)if(!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&p.y<b.y+b.h&&p.y+p.h>b.y)p.x=dx>0?b.x-p.w:dx<0?b.x+b.w:p.x;
@@ -392,7 +392,10 @@ function simulateTroll(r,s,input,dt){
  if(p.vy>=0){const b=solids.filter(b=>p.x<b.x+b.w&&p.x+p.w>b.x&&oldY+p.h<=b.y+.05&&p.y+p.h>=b.y).sort((a,b)=>a.y-b.y)[0];if(b){p.y=b.y-p.h;p.vy=0;p.grounded=c.gravity>0}}
  else{const hidden=[...s.hidden.filter(b=>!r.revealed.has(b.id)),...(r.troll.head?[r.troll.head]:[])];const b=[...solids,...hidden].filter(b=>!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.05&&p.y<=b.y+b.h).sort((a,b)=>b.y-a.y)[0];if(b){p.y=b.y+b.h;p.vy=0;p.grounded=c.gravity<0;if(b.id)r.revealed.add(b.id);r.event='bump'}}
  trollTick(r,s,input,dt,old);
- for(const point of s.checkpoints||[])if(p.grounded&&p.x>point.box.x&&p.x<point.box.x+point.box.w)checkpoint(r,point.start,point.id);
+ if(!r.trollDeath)for(const point of s.checkpoints||[]){
+  if(point.id==='final-mid'&&!r.troll.swapRide)continue;
+  if(p.grounded&&p.x>point.box.x&&p.x<point.box.x+point.box.w)checkpoint(r,point.start,point.id);
+ }
  if(r.trollDeath||p.y>s.bottom||p.y<-85){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id);if(s.troll===32&&r.troll.at.doorFell!==undefined)r.event='failure';r.message=message;return}
  if(trollExit(r,s)){if(r.index===scenes.length-1){r.phase='won';r.event='win'}else{r.index++;startScene(r);r.event='stage'}}
 }

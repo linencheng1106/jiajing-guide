@@ -8,11 +8,11 @@ export function advance(run,input){
  simulate(run,input);observers.get(run)?.(run);
 }
 // Navigation searches only legal key presses. Never modifies player or puzzle state.
-export function navigate(run:any,x:number,y=160,finish=false){
+export function navigate(run:any,x:number,y=160,finish=false,condition?:(r:any)=>boolean){
  const index=run.index;
  let beam=[{r:structuredClone(run),path:[] as any[]}];
  const startDeaths=run.deaths;
- const goal=(r:any)=>finish?r.index!==index||r.phase==='won':r.index===index&&Math.abs(r.player.x+r.player.w/2-x)<6&&Math.abs(r.player.y+r.player.h-y)<21&&r.player.grounded;
+ const goal=(r:any)=>condition?condition(r):finish?r.index!==index||r.phase==='won':r.index===index&&Math.abs(r.player.x+r.player.w/2-x)<6&&Math.abs(r.player.y+r.player.h-y)<21&&r.player.grounded;
  if(goal(run))return;
  const seen=new Map();
  for(let depth=0;depth<100;depth++){
@@ -28,7 +28,7 @@ export function navigate(run:any,x:number,y=160,finish=false){
    const path=[...node.path,...actions];
    if(goal(r)){for(const action of path)advance(run,action);return}
    if(r.index!==index||r.phase!=='playing')continue;
-   const p=r.player,key=[Math.round(p.x/4),Math.round(p.y/4),Math.round(p.vy/30),p.grounded,Math.round(r.sceneTime*2),[...r.revealed].join(':'),[...r.flags].join(':'),r.action?.mode,r.action?.on,Math.round((r.action?.charge||0)*5)].join(',');
+   const p=r.player,key=[Math.round(p.x/4),Math.round(p.y/4),Math.round(p.vy/30),p.grounded,Math.round(r.sceneTime*(condition?10:2)),[...r.revealed].join(':'),[...r.flags].join(':'),r.action?.mode,r.action?.on,Math.round((r.action?.charge||0)*5)].join(',');
    if(seen.has(key))continue;seen.set(key,true);
    const score=Math.abs(p.x+p.w/2-x)+Math.abs(p.y+p.h-y)*.65+depth*.4;
    choices.push({r,path,score});

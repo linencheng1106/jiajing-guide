@@ -1,16 +1,23 @@
 const skyGradientCache=new Map();
-import {drawSprite} from './jiajia-pixel-character.js?v=ultimate-1';
+import {drawSprite} from './jiajia-pixel-character.js?v=rework-1';
 export const artSize={width:960,height:540};
+export function isWorldFlipped(scene,run){
+ return Boolean((scene.flipped&&!run?.troll?.unflipped)||run?.troll?.screenFlip);
+}
 export function cameraFor(scene,run){
  const p=run?.player||{x:scene.start[0],y:scene.start[1]-17};
  const width=384,height=216;
  let x=Math.max((scene.offscreenLeft||-32)-8,Math.min((scene.right||352)-width+8,p.x-width*.4));
- if(scene.number===37)x=Math.max((scene.offscreenLeft??-710)-8,Math.min(scene.right-width+8,p.x-width*.4));
+ if(scene.number===37){
+  const leftEntrance=-112;
+  x=p.x>=-90?Math.max(leftEntrance,x):Math.max((scene.offscreenLeft??-710)-8,leftEntrance+p.x+90);
+ }
  let y=Math.min(-36,p.y-Math.max(15,(p.h||17)*.65));if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
  // Keep the entire original final room and its lower landing area in view.
  if(scene.number===10){y=-36;return {x,y,width:384,height:216}}
  if(scene.number===18&&!run?.flags.has('entered'))y=-36;
  if(scene.number===23&&p.y+(p.h||17)<=198)y=-18;
+ if(scene.number===31)y=Math.min(0,p.y-65);
  if(scene.number===36)y=Math.max(-18,Math.min(22,p.y-138));
  return {x,y,width,height};
 }
