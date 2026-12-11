@@ -13,7 +13,9 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
  <div class="pixel-hud"><div><strong id="pixel-scene">${scenes[0].name}</strong><span id="pixel-deaths">倒下 0 次</span></div>
   <button type="button" data-pixel-action="hint" disabled>开发者的提示</button><button type="button" data-pixel-action="notes" disabled>卷轴</button>
   <button type="button" data-pixel-action="pause" disabled>暂停</button>
+  <button type="button" class="pixel-fullscreen-toggle" data-pixel-action="fullscreen" aria-pressed="false">横屏全屏</button>
  </div>
+ <p class="pixel-rotate-tip" role="status">把手机横过来，画面会自动放大。</p>
  <div class="pixel-stage" tabindex="0" role="region" aria-label="游戏区" aria-describedby="pixel-controls-help">
   <canvas width="${artSize.width}" height="${artSize.height}" aria-hidden="true">珈珈的像素异世界</canvas>
   <div class="pixel-world-label" hidden></div><div class="pixel-overlay" hidden></div>
@@ -33,6 +35,13 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
 
 root.querySelector('#pixel-loading').outerHTML=canvasPanel;
 const challenge=createChallenge('pixel');root.querySelector('.pixel-settings').append(challenge.status);mountRankings(root.querySelector('.pixel-hud'),'pixel');challenge.retryPending();
+const gameConsole=root.querySelector('.pixel-console');
+const hud=root.querySelector('.pixel-hud');
+const fullscreenButton=root.querySelector('.pixel-fullscreen-toggle');
+const retryButton=root.querySelector('.pixel-controls [data-pixel-action="retry"]');
+const retryHome=retryButton.parentElement;
+const retryAnchor=retryButton.nextElementSibling;
+hud.append(fullscreenButton);
 const canvas=root.querySelector('canvas');
 const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=artSize.width*dpr;canvas.height=artSize.height*dpr;
 const ctx=canvas.getContext('2d',{alpha:false});
@@ -81,6 +90,52 @@ function clearInput(){
  pendingJump=false;pendingInteract=false;
  for(const button of controls)button.classList.remove('is-held');
 }
+let changingFullscreen=false;
+let lockedOrientation=false;
+let nativeFullscreen=false;
+function setImmersive(active){
+ if(gameConsole.classList.contains('is-immersive')===active)return;
+ clearInput();
+ gameConsole.classList.toggle('is-immersive',active);
+ if(active)hud.insertBefore(retryButton,fullscreenButton);
+ else retryHome.insertBefore(retryButton,retryAnchor);
+ fullscreenButton.textContent=active?'退出全屏':'横屏全屏';
+ fullscreenButton.setAttribute('aria-pressed',String(active));
+}
+async function toggleFullscreen(){
+ if(changingFullscreen)return;
+ changingFullscreen=true;
+ try{
+  if(gameConsole.classList.contains('is-immersive')){
+   if(document.fullscreenElement===gameConsole){
+    try{await document.exitFullscreen();}catch{return;}
+   }
+   setImmersive(false);
+   return;
+  }
+  setImmersive(true);
+  try{
+   await gameConsole.requestFullscreen?.();
+  }catch{/* The fixed viewport still works when the browser declines native fullscreen. */}
+  if(document.fullscreenElement===gameConsole&&screen.orientation?.lock){
+   try{
+    await screen.orientation.lock('landscape');
+    lockedOrientation=document.fullscreenElement===gameConsole;
+    if(!lockedOrientation)screen.orientation.unlock?.();
+   }catch{/* The phone can still be rotated by hand. */}
+  }
+ }finally{changingFullscreen=false;}
+}
+document.addEventListener('fullscreenchange',()=>{
+ if(document.fullscreenElement===gameConsole){nativeFullscreen=true;return;}
+ if(!nativeFullscreen)return;
+ nativeFullscreen=false;
+ if(lockedOrientation){screen.orientation.unlock?.();lockedOrientation=false;}
+ setImmersive(false);
+});
+matchMedia('(orientation: landscape)').addEventListener?.('change',()=>{
+ if(gameConsole.classList.contains('is-immersive'))clearInput();
+});
 function press(id,key){
  if(key==='jump'&&!held.has(id))pendingJump=true;if(key==='interact'&&!held.has(id))pendingInteract=true;
  held.set(id,key);
@@ -211,7 +266,8 @@ function retry(){
 }
 root.addEventListener('click',event=>{
  const action=event.target.closest('[data-pixel-action]')?.dataset.pixelAction;
- if(action==='official')start(null,true);
+ if(action==='fullscreen')toggleFullscreen();
+ else if(action==='official')start(null,true);
  else if(action==='practice')start({index:Number(root.querySelector('#pixel-practice-level').value),elapsed:0,deaths:0});
  else if(action==='start')start();
  else if(action==='continue'&&savedRun)start(savedRun);
@@ -252,6 +308,9 @@ for(const control of controls){
  });
 }
 document.addEventListener('keydown',event=>{
+ if(event.code==='Escape'&&!event.repeat&&gameConsole.classList.contains('is-immersive')&&document.fullscreenElement!==gameConsole&&(!run||!isRunning())){
+  event.preventDefault();toggleFullscreen();return;
+ }
  if(!run||mode==='won'||!root.contains(document.activeElement)||event.altKey||event.ctrlKey||event.metaKey)return;
  if(event.code==='Escape'){
   event.preventDefault();
@@ -329,13 +388,14 @@ canvas.addEventListener('pointerdown',e=>{if(!isRunning()||e.button!==0)return;e
 canvas.addEventListener('pointerup',e=>{if(dragging){queueEvent({type:'place',...worldPoint(e)});dragging=false}});
 canvas.addEventListener('pointercancel',()=>{dragging=false});
 
-function hudAttackSources(){return [root.querySelector('.pixel-hud > div'),...['hint','notes','pause'].map(a=>root.querySelector('[data-pixel-action='+a+']')),root.querySelector('.pixel-hud [data-ranking-open]')||[...root.querySelectorAll('.pixel-hud button')].find(b=>b.textContent.includes('排行榜')),...['left','right','jump'].map(a=>root.querySelector('[data-pixel-key='+a+']')),root.querySelector('.pixel-controls [data-pixel-action=retry]')];}
+function hudAttackSources(){return [root.querySelector('.pixel-hud > div'),...['hint','notes','pause'].map(a=>root.querySelector('[data-pixel-action='+a+']')),root.querySelector('.pixel-hud [data-ranking-open]')||[...root.querySelectorAll('.pixel-hud button')].find(b=>b.textContent.includes('排行榜')),...['left','right','jump'].map(a=>root.querySelector('[data-pixel-key='+a+']')),retryButton];}
 function paintHudAttacks(){
  const sources=hudAttackSources();for(const source of sources)if(source)source.style.visibility='';
  for(const old of objects.querySelectorAll('.pixel-hud-projectile'))old.remove();
  if(!run||!isRunning()||scenes[run.index].troll!==35)return;
  const v=cameraFor(scenes[run.index],run),stageBox=canvas.getBoundingClientRect();
  for(const actor of run.troll.hudActors||[]){if(actor.age>=1.8)continue;const source=sources[actor.source];if(!source)continue;
+ if(!source.getClientRects().length)continue;
  if(!actor.measured&&!eventQueue.some(e=>e.type==='ui-size-'+actor.source)){const b=source.getBoundingClientRect();queueEvent({type:'ui-origin-'+actor.source,x:v.x+(b.left-stageBox.left)/stageBox.width*v.width,y:v.y+(b.top-stageBox.top)/stageBox.height*v.height});queueEvent({type:'ui-size-'+actor.source,x:b.width/stageBox.width*v.width,y:b.height/stageBox.height*v.height});}
  const clone=source.cloneNode(true),originals=[source,...source.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
  for(let i=0;i<copies.length;i++){const css=getComputedStyle(originals[i]);for(const key of css)copies[i].style.setProperty(key,css.getPropertyValue(key));copies[i].removeAttribute('id');copies[i].removeAttribute('data-pixel-action');copies[i].removeAttribute('data-pixel-key');copies[i].removeAttribute('disabled');}

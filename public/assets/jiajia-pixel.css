@@ -66,3 +66,110 @@
 .pixel-object-ui .pixel-decoy-progress{position:absolute;inset:38% 0 auto;margin:0;text-align:center;font-size:clamp(30px,4vw,64px);font-weight:bold;line-height:1.4;text-shadow:2px 2px #173b31;pointer-events:none;background:transparent;border:0;max-width:none;width:100%;}
 
 .pixel-object-ui .pixel-quiz-question{top:35%;left:50%;transform:translateX(-50%);font-size:clamp(18px,2.3vw,30px);text-align:center;white-space:nowrap;}
+
+.pixel-console :is(.pixel-fullscreen-toggle,.pixel-rotate-tip) { display: none; }
+@media (pointer: coarse), (max-width: 760px) {
+ .pixel-console .pixel-fullscreen-toggle { display: inline-grid; white-space: nowrap; }
+}
+
+html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: none; }
+.pixel-console.is-immersive {
+ --game-width: min(100vw, calc(100vh * 16 / 9));
+ --control-gap: clamp(4px, 1.2vw, 10px);
+ position: fixed;
+ inset: 0;
+ z-index: 1000;
+ box-sizing: border-box;
+ width: 100%;
+ height: 100%;
+ margin: 0;
+ padding: 0;
+ border: 0;
+ display: grid;
+ grid-template: "game" calc(var(--game-width) * 9 / 16) / var(--game-width);
+ place-content: center;
+ background: #10231e;
+}
+@supports (height: 100dvh) {
+ .pixel-console.is-immersive { --game-width: min(100dvw, calc(100dvh * 16 / 9)); }
+}
+.pixel-console.is-immersive :is(.pixel-stage,.pixel-hud,.pixel-controls,.pixel-speech) { grid-area: game; }
+.pixel-console.is-immersive .pixel-stage { border: 0; align-self: center; }
+.pixel-console.is-immersive .pixel-hud {
+ align-self: start;
+ margin: var(--control-gap);
+ gap: 3px;
+ z-index: 12;
+ pointer-events: none;
+}
+.pixel-console.is-immersive .pixel-hud > div {
+ flex: 1 1 70px;
+ display: block;
+ padding: 3px 5px;
+ background: #162e27c9;
+}
+.pixel-console.is-immersive .pixel-hud strong { display: block; font-size: clamp(.65rem, 2vw, .85rem); }
+.pixel-console.is-immersive .pixel-hud span { font-size: .65rem; }
+.pixel-console.is-immersive .pixel-hud button {
+ flex: 0 0 auto;
+ min-height: 44px;
+ padding-inline: clamp(4px, 1vw, 10px);
+ font-size: clamp(.67rem, 2vw, .85rem);
+ white-space: nowrap;
+ pointer-events: auto;
+}
+.pixel-console.is-immersive .pixel-fullscreen-toggle { display: inline-grid; }
+.pixel-console.is-immersive .pixel-controls {
+ position: relative;
+ display: block;
+ z-index: 4;
+ pointer-events: none;
+}
+.pixel-console.is-immersive .pixel-pad { display: contents; }
+.pixel-console.is-immersive .pixel-pad > div {
+ position: absolute;
+ bottom: var(--control-gap);
+ left: var(--control-gap);
+}
+.pixel-console.is-immersive .pixel-pad > button {
+ position: absolute;
+ bottom: var(--control-gap);
+ right: var(--control-gap);
+}
+.pixel-console.is-immersive .pixel-pad > button[data-pixel-key="interact"] { right: calc(78px + var(--control-gap) * 2); }
+.pixel-console.is-immersive :is(.pixel-pad button,.pixel-hud button) {
+ background: #19392bd9;
+ border-color: #cde0b6a8;
+ pointer-events: auto;
+}
+.pixel-console.is-immersive .pixel-pad button.is-held { background: #8fc4a1; }
+.pixel-console.is-immersive .pixel-pad button:disabled { visibility: hidden; pointer-events: none; }
+.pixel-console.is-immersive :is(.pixel-settings,.pixel-character-status,.pixel-help,.pixel-controls > [data-pixel-action="retry"]) { display: none; }
+.pixel-console.is-immersive .pixel-speech {
+ align-self: end;
+ justify-self: center;
+ margin: 0 0 calc(49px + var(--control-gap));
+ max-width: 78%;
+ min-height: 0;
+ z-index: 3;
+ color: #fff1cc;
+ background: #163328b3;
+ padding: 2px 7px;
+ text-align: center;
+ font-size: clamp(.68rem, 2vw, .84rem);
+ pointer-events: none;
+}
+.pixel-console.is-immersive .pixel-speech:empty { display: none; }
+.pixel-console.is-immersive .pixel-overlay { padding-top: 52px; }
+.pixel-console.is-immersive .pixel-object-ui .troll-status:not(.pixel-decoy-progress,.pixel-quiz-question) { top: 52px; }
+@media (orientation: portrait) {
+ .pixel-console.is-immersive .pixel-rotate-tip {
+  position: absolute;
+  display: block;
+  inset: auto 12px calc(100% / 2 + var(--game-width) * 9 / 32 + 4px);
+  margin: 0;
+  text-align: center;
+  font-size: .8rem;
+ }
+ .pixel-console.is-immersive .pixel-hud { justify-content: end; }
+}
