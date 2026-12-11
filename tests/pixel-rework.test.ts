@@ -208,6 +208,9 @@ test('Landing past the finale midpoint flag saves even without a direct board sw
  assert.match(run.message,/到达检查点/);
  const atDoor=structuredClone(run);
  atDoor.troll.open=true;
+ atDoor.troll.openAt=atDoor.sceneTime-.5;
+ atDoor.troll.doorShow.stage=4;
+ atDoor.troll.door.y=scene.exit.y;
  Object.assign(atDoor.player,{x:scene.exit.x,y:scene.exit.y});
  assert.ok(trollExit(atDoor,scene));
 
@@ -248,15 +251,20 @@ test('The lower route punishes a normal-size entry even without a roof gate',()=
  assert.ok(!trollSolids(run,scene).some(b=>b.id==='final-roof-gate'));
 });
 
-test('A downward stomp does not remove the armored slime blocking the lower tunnel',()=>{
- const run=createRun(49),scene=scenes[49],slime=run.troll.monsters.find(m=>m.armored);
+test('The shorter large slime can be stomped, but the ceiling and floor spikes guard the lower tunnel',()=>{
+ const run=createRun(49),scene=scenes[49],slime=run.troll.monsters.find(m=>m.behaviour==='switch'&&m.w===34);
  const roof=scene.platforms.find(b=>b.x===1254);
- assert.ok(160-(roof.y+roof.h)<slime.h+run.player.h);
+ assert.ok(160-(roof.y+roof.h)>slime.h+run.player.h);
+ const lower=scene.spikes.find(b=>b.id==='swarm-middle-spikes');
+ const upper=scene.spikes.find(b=>b.id==='swarm-ceiling-middle');
+ assert.ok(lower.x>=upper.x&&lower.x+lower.w<=upper.x+upper.w);
+ assert.ok(lower.y-upper.y-upper.h<run.player.h);
+ slime.x=1350;
+ run.troll.monsters=[slime];
  Object.assign(run.player,{x:slime.x+5,y:slime.y-run.player.h-.05,vy:40,grounded:false});
  tick(run);
- assert.equal(run.lastThreat,'slime');
- assert.equal(run.phase,'dead');
- assert.ok(slime.alive);
+ assert.equal(run.phase,'playing');
+ assert.equal(slime.alive,false);
 });
 
 test('Eating the first finale mushroom lets Jiajia walk through the opening spikes',()=>{
@@ -281,7 +289,11 @@ test('Eating the first finale mushroom lets Jiajia walk through the opening spik
 test('Normal Jiajia reveals both bricks, takes the roof past living slimes and fits the clearance',()=>{
  const run=createRun(49),scene=scenes[49];
  const landings=[];
+ const doorStages=new Set<number>();
+ let unopened;
  observeInputs(run,r=>{
+  if(r.troll.doorShow.stage)doorStages.add(r.troll.doorShow.stage);
+  if(!unopened&&r.troll.door.y===scene.exit.y&&!r.troll.open)unopened=structuredClone(r);
   if(!r.player.grounded)return;
   for(const brick of scene.hidden.filter(b=>b.id.startsWith('final-head-'))){
    if(r.revealed.has(brick.id)&&on(r.player,brick)&&!landings.includes(brick.id))landings.push(brick.id);
@@ -298,6 +310,11 @@ test('Normal Jiajia reveals both bricks, takes the roof past living slimes and f
  assert.ok(run.player.x>scene.finalClearance.x+scene.finalClearance.w);
  assert.ok(run.troll.drag.bridge);
  assert.equal(run.player.h,17);
+ assert.deepEqual([...doorStages],[1,2,3,4]);
+ assert.ok(run.sceneTime-run.troll.openAt>=.4);
+ hold(unopened,100,unopened.troll.reverse?-1:1);
+ assert.notEqual(unopened.troll.slamAt,undefined);
+ assert.equal(unopened.phase,'dead');
 });
 
 test('The late growth mushroom clears the fast swarm but the exit beam physically blocks giant Jiajia',()=>{
@@ -418,8 +435,8 @@ test('Normal input branches can hit independently aimed finale hazards',()=>{
  }
  const pending=new Map([
   ['approach-spikes',[10,179]],['landing-spikes',[438,502]],['transfer-shower',[718,820]],
-  ['drop-door',[775,850]],['rising-umbrella',[805,930]],['side-door',[1070,1185]],
-  ['rise-door',[1470,1520]],['terminal-cloud',[1585,1640]],
+  ['drop-door',[775,850]],['rising-umbrella',[805,930]],['side-door',[1070,1240]],
+  ['rise-door',[1470,1520]],['clearance-shower',[1599,1690]],
  ]);
  for(const sample of samples){
   if(![...pending.values()].some(([left,right])=>sample.player.x>=left&&sample.player.x<=right))continue;
@@ -444,14 +461,23 @@ test('Normal input branches can hit independently aimed finale hazards',()=>{
   assert.ok(!trollSolids(branch,scene).some(b=>b.id===id),id);
   assert.ok(branch.player.y+branch.player.h>y+10,id);
  }
- const headRoute=structuredClone(samples.find(r=>r.player.x>1050&&r.player.x<1070));
- navigate(headRoute,1082,160,false,r=>r.player.grounded&&r.player.y+r.player.h===160&&r.player.x>=1072&&r.player.x<1085);
- hold(headRoute,30,0,true);
- assert.ok(headRoute.revealed.has('final-question-4'));
- navigate(headRoute,1060,132,false,r=>r.player.grounded&&Math.abs(r.player.y+r.player.h-132)<.1&&r.player.x>1052&&r.player.x<1065);
- hold(headRoute,23,1,true);
- hold(headRoute,75);
- assert.equal(headRoute.lastThreat,'brick-spikes');
+});
+
+test('The two roof bricks reveal only when a normal-size jump starts on the matching question block',()=>{
+ const scene=scenes[49];
+ for(const brick of scene.hidden.filter(b=>b.launchFrom)){
+  const source=scene.hidden.find(b=>b.id===brick.launchFrom);
+  const onFloor=createRun(49);
+  Object.assign(onFloor.player,{x:brick.x+3,y:143,grounded:true});
+  hold(onFloor,55,0,true);
+  assert.equal(onFloor.revealed.has(brick.id),false);
+
+  const launched=createRun(49);
+  Object.assign(launched.player,{x:source.x+8,y:source.y-17,grounded:true});
+  hold(launched,15,0,true);
+  assert.ok(launched.revealed.has(brick.id),brick.id);
+  assert.deepEqual(launched.troll.finalTaken,[]);
+ }
 });
 
 test('Finale signs, checkpoint flags and question blocks have independent visible space',()=>{

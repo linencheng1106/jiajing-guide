@@ -42,19 +42,18 @@ export function solveFinale(r,withoutMushrooms=true,through='exit',carry=through
   go(1146,160,q=>q.checkpoint?.id==='final-mid');
  }
  if(through==='midpoint')return;
- go(1188,160,q=>q.revealed.has('final-head-right'));
- go(1140);
  go(1059,132,q=>q.player.grounded&&Math.abs(q.player.y+q.player.h-132)<.1);
- go(1090,132,q=>q.revealed.has('final-head-left'));
- go(1059,132,q=>q.player.grounded&&Math.abs(q.player.y+q.player.h-132)<.1);
- go(1108,97,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-left')));
+ go(1079,103,q=>q.player.grounded&&on(q.player,scenes[49].hidden[4]));
+ go(1090,103,q=>q.revealed.has('final-head-left'));
+ go(1108,73,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-left')));
  go(1168,100,q=>q.player.grounded&&on(q.player,scenes[49].hidden[5]));
- go(1196,94,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-right')));
+ go(1182,100,q=>q.revealed.has('final-head-right'));
+ go(1196,70,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-right')));
  go(1275,76);
  go(1404,76);
  go(1474,160,q=>q.troll.at['final-lever-3']!==undefined);
  for(const x of [1515,1548,1598])go(x);
- go(1658);
+ go(1631,160,q=>q.player.grounded&&q.player.x>=1615&&q.troll.finalShowers.find(s=>s.id==='clearance-shower').nextAt>0);
  const pit=scenes[49].finalePit;
  go(pit.left-18);
  if(through==='pit')return;
@@ -63,7 +62,13 @@ export function solveFinale(r,withoutMushrooms=true,through='exit',carry=through
  event(r,'place',(pit.left+pit.right)/2,pit.top);
  go((pit.left+pit.right)/2,pit.top,q=>q.troll.drag.bridge&&q.player.grounded&&on(q.player,q.troll.drag));
  go(pit.right+16);
- navigate(r,scenes[49].exit.x,160,true,undefined,accept);
+ const door=scenes[49].exit;
+ go(door.x-59);
+ for(let stage=2;stage<=4;stage++)go(door.x-54,160,q=>q.troll.doorShow.stage===stage);
+ go(door.x-42,160,q=>q.troll.door.y===door.y);
+ if(through==='door')return;
+ event(r,'click',door.x+6,door.y+11);
+ navigate(r,door.x,160,true,undefined,accept);
 }
 export function solve(r){const n=r.index+1,s=scenes[r.index];
  if([2,10,18,22].includes(n)){solveOld(r);return}

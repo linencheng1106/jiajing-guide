@@ -1,7 +1,7 @@
-import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-6';
-import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-6';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-6';
-import {drawSprite} from './jiajia-pixel-character.js?v=finale-6';
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-7';
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-7';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-7';
+import {drawSprite} from './jiajia-pixel-character.js?v=finale-7';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
@@ -34,7 +34,6 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
    }
   }
   for(const door of t.finalDoors)if(door.active&&!door.danger){portal(rect,door);text('☺',door,'#fff3b3');}
-  if(r.sceneTime-(t.at.terminalCloud??Infinity)>=0&&r.sceneTime-t.at.terminalCloud<.32)cloud({x:1641,y:101,w:23,h:13});
   const limit=s.finalClearance;
   text('限高',{x:limit.x,y:limit.y+5,w:limit.w,h:9},'#fff2cc');
   const {left,right,top}=s.finalePit,{w,h}=s.finaleSign,edge=(left+right-w)/2;
@@ -87,8 +86,10 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   else if(b.type==='umbrella'){for(let x=b.x;x<b.x+b.w;x+=5)rect('#f6d29f',x,b.y+1,3,2);}
   else if(b.type==='sign'){rect('#f6d6a0',b.x,b.y,b.w,b.h);text(t.falling.text,b)}
   else if(b.type==='flag'){rect('#bd8777',b.x,b.y,2,b.h);rect('#f6d695',b.x+2,b.y,10,6)}
-  else{for(let x=b.x;x<b.x+b.w;x+=5){rect('#b9506c',x,b.y+3,4,b.h-3);rect('#ffd3b6',x+1,b.y,2,b.h)}}
-  if(b.armored){rect('#435f65',b.x+2,b.y+2,b.w-4,5);rect('#b8d0cd',b.x+6,b.y,b.w-12,2);}
+  else{for(let x=b.x;x<b.x+b.w;x+=5){
+   rect('#b9506c',x,b.y+(b.down?0:3),Math.min(4,b.x+b.w-x),b.h-3);
+   if(x+1<b.x+b.w)rect('#ffd3b6',x+1,b.y,Math.min(2,b.x+b.w-x-1),b.h);
+  }}
  }
  for(const m of t.monsters)if(!m.alive&&!m.fell){rect('#89ad92',m.x,m.y+m.h-4,m.w,4);rect('#fff0b3',m.x+3,m.y+m.h-3,2,1)}
  if(s.troll===3)for(const b of bushBodies(s,r)){rect('#547c65',b.x,b.y-5,b.w,5);rect('#7ca47c',b.x+2,b.y-8,b.w-4,7)}
@@ -105,7 +106,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  for(const flag of s.falseFlags||[])drawCheckpointFlag(rect,flag.x,flag.y+flag.h,false);
  if(t.sprungFlag){const flag=t.sprungFlag;for(let x=flag.x-4;x<flag.x+flag.w+4;x+=4){rect('#b9506c',x,flag.y+3,3,flag.h-3);rect('#ffd3b6',x+1,flag.y,2,flag.h);}}
  if(t.fake){portal(rect,t.fake);text('☺',t.fake)}
- if(s.troll===20){
+ if(t.doorShow){
   const actor=t.doorShow.actor;
   if(actor&&!actor.danger){portal(rect,actor);text('☺',actor,'#fff3b3');}
   if(t.doorShow.stage===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);
