@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-3';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-3';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-4';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-4';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -396,7 +396,17 @@ export function trollTick(r,s,input,dt,old){
   break;
  }
 }
-export function trollExit(r,s){const n=s.troll,t=r.troll;if([4,20,28,46,50].includes(n)&&!t.open)return false;if([4,20].includes(n)&&r.sceneTime-(t.openAt??Infinity)<.4)return false;if(n===31&&!t.flag)return false;if(n===50&&(!t.swapRide||!t.finalPassOpen))return false;if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;if(n===29&&hit(t.drag,t.door))return false;if(n===32&&(t.at.doorFell!==undefined||r.player.x<t.door.x))return false;return hit(r.player,t.door)}
+export function trollExit(r,s){
+ const n=s.troll,t=r.troll;
+ if([4,20,28,46,50].includes(n)&&!t.open)return false;
+ if([4,20].includes(n)&&r.sceneTime-(t.openAt??Infinity)<.4)return false;
+ if(n===31&&!t.flag)return false;
+ if(n===50&&(!t.finalPassOpen||!t.swapRide&&r.checkpoint?.id!=='final-mid'))return false;
+ if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;
+ if(n===29&&hit(t.drag,t.door))return false;
+ if(n===32&&(t.at.doorFell!==undefined||r.player.x<t.door.x))return false;
+ return hit(r.player,t.door);
+}
 export function trollHint(s){return s.hint||s.intro}
 
 export function bushBodies(s,r){const surfaces=[...s.platforms,...(r?comboSolids(r,s):(s.combo||[]).filter(t=>['collapse','slide'].includes(t.kind)).map(t=>t.box))];return [98,170,233].flatMap(x=>{const b=surfaces.find(b=>x>=b.x&&x<b.x+b.w);return b?[{x,y:b.y,w:Math.min(18,b.x+b.w-x),h:7}]:[]})}
@@ -478,7 +488,8 @@ function deepen(s){
  if(n===47){s.checkpoints=[];s.hint='旗子会躲开从左边追来的人。跳到它后面，回头碰旗杆。';}
  if(n===50){
   s.right=1680;s.exit=B(1644,134,18,26);
-  s.platforms=[F(-32,430),F(438,100),F(550,95),F(1060,37),F(1127,65),F(1230,440),B(990,132,34,9),{...B(1059,132,13),oneway:true}];
+  const checkpointLedge=F(1127,65);
+  s.platforms=[F(-32,430),F(438,100),F(550,95),F(1060,37),checkpointLedge,F(1230,440),B(990,132,34,9),{...B(1059,132,13),oneway:true}];
   s.combo=[
    {kind:'slide',box:B(454,135,26),dx:28,dy:0,trigger:424,delay:0},
    {kind:'collapse',box:B(1097,160,30),trigger:1097,delay:.26},
@@ -511,7 +522,7 @@ function deepen(s){
    {...B(1188,134,18,26),id:'side-door',start:1171,end:1199,kind:'side'},
    {...B(1563,176,18,26),id:'rise-door',start:1538,end:1557,kind:'rise'},
   ];
-  s.checkpoints=[{id:'final-mid',box:B(1137,134,20,26),start:[1140,160]}];
+  s.checkpoints=[{id:'final-mid',box:checkpointLedge,start:[1140,checkpointLedge.y]}];
   s.route=[];s.bottom=255;s.hint='两块向右的板要中途换乘。到后段先吃大蘑菇，把矮顶下的史莱姆清完。回身向左，从下方顶出两块砖，再沿左边的小台、问号方块和顶头砖跳到屋顶。保持大体型也能到终点。';s.intro='所有见过的伎俩，都来参加最后一关。';
  }
  const ambush={1:[197,106],3:[238,104],4:[282,108],6:[125,111],7:[112,106],15:[124,108],16:[116,106],20:[388,105],21:[625,94],24:[164,87],25:[232,104],26:[393,98],28:[104,107],29:[386,98],33:[109,91],34:[496,105],35:[448,78],38:[444,88],39:[110,108],42:[282,106],43:[244,126],46:[387,102],47:[555,105]};

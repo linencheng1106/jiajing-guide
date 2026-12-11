@@ -193,6 +193,35 @@ test('The added finale flag only activates on its upper platform and respawns th
  assert.equal(run.deaths,3);
 });
 
+test('Landing past the finale midpoint flag saves even without a direct board swap',()=>{
+ const run=createRun(49),scene=scenes[49];
+ const earlier=scene.checkpoints.find(p=>p.id==='final-boarding');
+ run.checkpoint={id:earlier.id,start:earlier.start,flags:[]};
+ const flag=scene.checkpoints.find(p=>p.id==='final-mid');
+ Object.assign(run.player,{x:1164,y:113,w:25,h:35,vy:32,grounded:false});
+ run.troll.size='big';
+ tick(run);
+ assert.equal(run.checkpoint.id,earlier.id);
+ for(let i=0;i<60&&!run.player.grounded;i++)tick(run);
+ assert.equal(run.checkpoint.id,flag.id);
+ assert.equal(run.troll.swapRide,false);
+ assert.match(run.message,/到达检查点/);
+ const atDoor=structuredClone(run);
+ Object.assign(atDoor.troll,{open:true,finalPassOpen:true});
+ Object.assign(atDoor.player,{x:scene.exit.x,y:scene.exit.y});
+ assert.ok(trollExit(atDoor,scene));
+
+ hold(run,200,1);
+ assert.equal(run.phase,'dead');
+ wait(run,75);
+ assert.equal(run.phase,'playing');
+ assert.equal(run.player.x,flag.start[0]);
+ retryRun(run);
+ assert.equal(run.player.x,flag.start[0]);
+ assert.equal(run.player.y+run.player.h,flag.start[1]);
+ assert.equal(run.checkpoint.id,flag.id);
+});
+
 test('One descending stomp kills both overlapping slimes and side contact still hurts',()=>{
  const makeSlime=(x)=>({x,y:148,w:18,h:12,alive:true,vx:0,vy:0,grounded:true,left:x,right:x});
  const run=createRun(15);
