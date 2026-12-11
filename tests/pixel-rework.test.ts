@@ -218,6 +218,25 @@ test('The complete finale can be cleared without collecting any mushrooms',()=>{
  assert.ok(scenes[49].levers.every(lever=>run.troll.at[lever.id]!==undefined));
 });
 
+test('Eating the first finale mushroom lets Jiajia walk through the opening spikes',()=>{
+ const run=createRun(49),spikes=scenes[49].spikes.find(b=>b.id==='approach-spikes');
+ navigate(run,112,160,false,r=>r.troll.size==='big');
+ assert.deepEqual(run.troll.finalTaken,['final-question-0']);
+ let touchedSpikes=false;
+ for(let i=0;i<160&&run.phase==='playing'&&run.player.x<=spikes.x+spikes.w;i++){
+  tick(run,run.troll.reverse?-1:1);
+  touchedSpikes ||= hit(run.player,spikes);
+ }
+ assert.ok(touchedSpikes);
+ assert.ok(run.player.x>spikes.x+spikes.w);
+ assert.equal(run.deaths,0);
+
+ const normal=createRun(49);
+ hold(normal,250,1);
+ assert.equal(normal.lastThreat,spikes.id);
+ assert.equal(normal.deaths,1);
+});
+
 test('The other finale route grows, defeats slimes with contact and shrinks to normal',()=>{
  const run=createRun(49);
  let big=false, defeatedWhileBig=0;

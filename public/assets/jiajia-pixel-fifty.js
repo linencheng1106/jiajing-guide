@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-1';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-1';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-2';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-2';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -378,7 +378,7 @@ export function trollTick(r,s,input,dt,old){
 
  if(n===50&&p.x>1470){once(t,'finale',time);if(time-t.at.finale>1.1)t.open=true;}
  for(const h of trollHazards(r,s))if(hit(p,h)){
-  if(t.size==='big'&&(n!==50||h.type==='slime'))continue;
+  if(t.size==='big'&&(n!==50||h.type==='slime'||h.type==='spike'))continue;
   if(n===50)r.lastThreat=h.id||h.type;
   r.trollDeath=h.type==='poop'?'被云掉下来的大便砸中了。':h.type==='flag'?'存档失败，倒下成功。':h.type==='ui'?`被「${h.label}」撞到了。`:n===50?({spike:'撞上了尖刺。',door:'被假门撞倒了。',slime:'撞到了史莱姆。',umbrella:'被升上来的雨伞顶到了。',cloud:'被俯冲的云撞倒了。'}[h.type]||'这回看清是谁干的了。'):'这回看清是谁干的了。';
   break;
@@ -495,7 +495,7 @@ function deepen(s){
    {...B(1563,176,18,26),id:'rise-door',start:1538,end:1557,kind:'rise'},
   ];
   s.checkpoints=[{id:'final-mid',box:B(1137,134,20,26),start:[1140,160]}];
-  s.route=[];s.bottom=255;s.hint='问号方块有好有坏。变大能撞开史莱姆，但尖刺和落物仍有危险。不吃也能靠起跳时机过去。乘板留意落影，向右的两块板要中途换乘。';s.intro='所有见过的伎俩，都来参加最后一关。';
+  s.route=[];s.bottom=255;s.hint='问号方块有好有坏。到了后段的史莱姆群，先吃大蘑菇清理怪物，再吃小蘑菇变回原样。变大后可以穿过尖刺，仍要躲开落物。不吃也能靠起跳时机过去。乘板留意落影，向右的两块板要中途换乘。';s.intro='所有见过的伎俩，都来参加最后一关。';
  }
  const ambush={1:[197,106],3:[238,104],4:[282,108],6:[125,111],7:[112,106],15:[124,108],16:[116,106],20:[388,105],21:[625,94],24:[164,87],25:[232,104],26:[393,98],28:[104,107],29:[386,98],33:[109,91],34:[496,105],35:[448,78],38:[444,88],39:[110,108],42:[282,106],43:[244,126],46:[387,102],47:[555,105]};
  if(n===50){
