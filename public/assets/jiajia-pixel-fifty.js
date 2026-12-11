@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=rework-1';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=rework-1';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=traps-1';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=traps-1';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -54,13 +54,32 @@ export function resetTroll(r,s,preserve=false){
  if(n===8)t.monsters=[160,265,420,570,620].map((x,i)=>({...B(x,148,18,12),vx:i%2?-32:27,vy:0,alive:true}));
  if(n===16)t.monsters=[164,400,455,601].map((x,i)=>({...B(x,148,18,12),vx:i%2?-34:29,vy:0,alive:true,behaviour:i%3===0?'jump':'patrol',lastHop:-3}));
  if(n===50)t.monsters=[220,257,285,470,520,566,705,754,905,951,1280,1307,1334,1361,1388].map((x,i)=>({...B(x,148,18,12),vx:i%3===0?45:i%3===1?-31:23,vy:0,alive:true,behaviour:i%4===0?'jump':i%4===1?'dash':'patrol',lastHop:-3}));
- if(n===50)Object.assign(t.monsters[12],{w:34,h:32,behaviour:'patrol'});
+ if(n===50){
+  t.monsters[5].floorY=160;
+  for(const monster of t.monsters.slice(10))monster.floorY=160;
+  Object.assign(t.monsters[12],{w:34,h:32,behaviour:'patrol'});
+  t.monsters.push(
+   {...B(237,116,15,10),alive:true,flight:true,home:237,flightHeight:116,flightRange:16,flightRise:15},
+   {...B(292,151,15,9),alive:true,vx:-35,vy:0,behaviour:'dash',patrolRight:300},
+  );
+ }
  if(n===11)t.monsters=[{...B(250,148,18,12),vx:18,vy:0,alive:true},{...B(522,148,18,12),vx:-16,vy:0,alive:true},{...B(1030,148,18,12),vx:24,vy:0,alive:true}];
- for(const m of t.monsters){const floor=[...s.platforms,...comboSolids(r,s)].filter(b=>m.x<b.x+b.w&&m.x+m.w>b.x&&(n!==50||m.x<1250||b.y===160)).sort((a,b)=>a.y-b.y)[0];if(floor){m.x=Math.max(floor.x,Math.min(floor.x+floor.w-m.w,m.x));m.y=floor.y-m.h;m.grounded=true;m.left=floor.x;m.right=floor.x+floor.w-m.w;}}
+ for(const m of t.monsters){
+  if(m.flight)continue;
+  const floor=[...s.platforms,...comboSolids(r,s)]
+   .filter(b=>m.x<b.x+b.w&&m.x+m.w>b.x&&(m.floorY===undefined||b.y===m.floorY))
+   .sort((a,b)=>a.y-b.y)[0];
+  if(!floor)continue;
+  m.x=Math.max(floor.x,Math.min(floor.x+floor.w-m.w,m.x));
+  m.y=floor.y-m.h;
+  m.grounded=true;
+  m.left=floor.x;
+  m.right=floor.x+floor.w-m.w;
+ }
  if(n===16)for(const m of t.monsters){const floor=s.platforms.find(b=>m.x>=b.x&&m.x+m.w<=b.x+b.w);m.left=Math.max(floor?.x??m.x-15,m.x-15);m.right=Math.min(floor?floor.x+floor.w-m.w:m.x+15,m.x+15);}
  if(n===50)for(const [i,m] of t.monsters.entries()){
   m.left=Math.max(m.left??m.x-25,m.x-25);
-  m.right=Math.min(m.right??m.x+25,m.x+25);
+  m.right=Math.min(m.right??m.x+25,m.x+25,m.patrolRight??Infinity);
   if(i===4){m.x=485;m.left=475;m.right=508;}
   if([6,8].includes(i)){m.flight=true;m.home=m.x;}
  }
@@ -78,7 +97,7 @@ export function resetTroll(r,s,preserve=false){
  if(n===48)t.monsters=[{...B(520,90,18,12),alive:true,flight:true,home:520,vy:0}];
  t.hudActors=[];
  if(n===47)t.flagBox=B(175,140,12,20);
- if(n===50){t.finalMushrooms=[];t.finalTaken=[];t.finalEffects={};t.bigGate=false;t.swapRide=!!(preserve&&r.checkpoint?.id==='final-mid');t.lastRide=t.swapRide?'final-ride-b':null;t.fake=null;t.drag=null;}
+ if(n===50){t.finalMushrooms=[];t.finalTaken=[];t.finalEffects={};t.swapRide=!!(preserve&&r.checkpoint?.id==='final-mid');t.lastRide=t.swapRide?'final-ride-b':null;t.fake=null;t.drag=null;}
  if(n===20){t.fake=null;t.doorShow={stage:0,age:0,actor:null};t.door.y=-55;}
  if(n===50)t.finalDoors=[{...B(727,-35,18,26),start:690,kind:'drop',active:false},{...B(920,134,18,26),start:860,kind:'side',active:false},{...B(1180,223,18,26),start:1130,kind:'rise',active:false}];
 }
@@ -125,6 +144,7 @@ export function trollSolids(r,s){
   if(!t.at['vanish-final'])out.push({...B(1030,133,35,8),id:'final-vanish',oneway:true,crack:t.at['touch-vanish']!==undefined});
   out.push({...B(1120+(t.at['shift-final']!==undefined?25:0),125,36,8),id:'final-shift',oneway:true,moving:true});
   out.push({...B(320,80,55,60),id:'early-big-wall'});
+  if(t.leftFinale)out.push(s.leftGate);
  }
 
  if(n===23&&r.revealed.has('fragile-head')&&!t.broken.includes('head'))out.push(s.hidden[0]);
@@ -250,7 +270,7 @@ export function trollTick(r,s,input,dt,old){
  }
  if(n===44){
   if(!t.boardApproach&&p.x+p.w>=87&&p.x<115){
-   t.boardApproach=true;t.boardCharge=time;t.boardAttempts++;
+   t.boardApproach=true;t.boardCharge=time;t.boardAttempts=t.boardAttempts%3+1;
   }
   if(p.grounded&&p.x+p.w<=76)t.boardApproach=false;
   const brick=s.hidden.find(b=>b.id==='board-head');
@@ -273,8 +293,21 @@ export function trollTick(r,s,input,dt,old){
  for(const b of t.shots){b.x+=b.vx*dt;b.y+=b.vy*dt}t.shots=t.shots.filter(b=>b.y<230);
  if(n===27)tickAmbushCloud(r,s,dt);
  if(n===49&&p.x>85){const a=once(t,'cloud',time);t.cloud=a>3?null:{...B(305-a*105,60+Math.sin(a*4)*18,43,18)};}
+ // Resolve every overlap against the same descending step before applying the bounce.
+ const descending=p.vy>=0;
+ let stomped=false;
+ const tryStomp=monster=>{
+  if(!descending||!hit(p,monster)||old.y+old.h>monster.y+3)return;
+  monster.alive=false;
+  stomped=true;
+ };
  for(const m of t.monsters)if(m.alive){
-  if(m.flight){m.x=m.home+Math.sin(time*2.6)*36;m.y=80+Math.sin(time*3.1)*22;if(hit(p,m)&&old.y+old.h<=m.y+3&&p.vy>=0){m.alive=false;p.vy=-160;}continue;}
+  if(m.flight){
+   m.x=m.home+Math.sin(time*2.6)*(m.flightRange??36);
+   m.y=(m.flightHeight??80)+Math.sin(time*3.1)*(m.flightRise??22);
+   tryStomp(m);
+   continue;
+  }
   if([16,45,50].includes(n)&&m.behaviour==='jump'&&m.grounded&&near(m.x,80)&&time-(m.lastHop??-2)>.95){m.vy=m.power||-235;m.lastHop=time;}
   if([45,50].includes(n)&&m.behaviour==='dash'&&near(m.x,75)&&!m.dashed){m.vx=Math.sign(p.x-m.x)*132;m.dashed=true;}
   if(t.size==='big'&&hit(p,m)){m.alive=false;m.knock=1;continue}
@@ -287,8 +320,9 @@ export function trollTick(r,s,input,dt,old){
   const support=[...s.platforms,...comboSolids(r,s)].filter(b=>m.x<b.x+b.w&&m.x+m.w>b.x&&priorY+m.h<=b.y+.05&&m.y+m.h>=b.y).sort((a,b)=>a.y-b.y)[0];
   if(support&&m.vy>=0){m.y=support.y-m.h;m.vy=0;m.grounded=true;if(n===33&&m.x>124&&m.x<244){m.alive=false;m.w=58;continue}}
   if(m.y>s.bottom){m.alive=false;m.fell=true;continue}
-  if(hit(p,m)&&old.y+old.h<=m.y+3&&p.vy>=0){m.alive=false;p.vy=-160;r.event='bump'}
+  tryStomp(m);
  }
+ if(stomped){p.vy=-160;r.event='bump';}
  if(n===30&&p.grounded&&p.y+p.h<=125.1&&p.x>887)t.shelter=true;
  if(t.king){
   const lateChase=n===40&&t.king.x>330;
@@ -318,7 +352,7 @@ export function trollTick(r,s,input,dt,old){
   break;
  }
 }
-export function trollExit(r,s){const n=s.troll,t=r.troll;if([4,20,28,46,50].includes(n)&&!t.open)return false;if([4,20].includes(n)&&r.sceneTime-(t.openAt??Infinity)<.4)return false;if(n===31&&!t.flag)return false;if(n===50&&(!t.bigGate||!t.swapRide||t.at.finale===undefined||r.sceneTime-t.at.finale<1.1))return false;if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;if(n===29&&hit(t.drag,t.door))return false;if(n===32&&(t.at.doorFell!==undefined||r.player.x<t.door.x))return false;return hit(r.player,t.door)}
+export function trollExit(r,s){const n=s.troll,t=r.troll;if([4,20,28,46,50].includes(n)&&!t.open)return false;if([4,20].includes(n)&&r.sceneTime-(t.openAt??Infinity)<.4)return false;if(n===31&&!t.flag)return false;if(n===50&&(!t.swapRide||t.at.finale===undefined||r.sceneTime-t.at.finale<1.1))return false;if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;if(n===29&&hit(t.drag,t.door))return false;if(n===32&&(t.at.doorFell!==undefined||r.player.x<t.door.x))return false;return hit(r.player,t.door)}
 export function trollHint(s){return s.hint||s.intro}
 
 export function bushBodies(s,r){const surfaces=[...s.platforms,...(r?comboSolids(r,s):(s.combo||[]).filter(t=>['collapse','slide'].includes(t.kind)).map(t=>t.box))];return [98,170,233].flatMap(x=>{const b=surfaces.find(b=>x>=b.x&&x<b.x+b.w);return b?[{x,y:b.y,w:Math.min(18,b.x+b.w-x),h:7}]:[]})}
@@ -355,10 +389,10 @@ function deepen(s){
  s.spikes=[B(294,150,10,10),B(496,150,10,10),B(704,150,10,10)];
  s.route=[[182,140],[254,160],[367,136],[451,160],[583,141],[660,160],[794,138],[855,160]];
  }
- if(n===36){s.platforms=[F(-32,150),B(118,188,104,52),F(222,130)];s.hidden=[{...B(118,153,104,8),id:'prison'}];s.combo=[{kind:'slide',box:B(153,127,26,8),dx:26,dy:0,trigger:100,delay:0}];s.platforms[2]=F(222,78);s.platforms.push(F(440,140));s.combo.push({kind:'slide',box:B(326,140,32),dx:26,dy:0,trigger:300,delay:0},{kind:'collapse',box:B(380,121,32),delay:.24},{kind:'roof',box:B(490,65,12,15),trigger:462,delay:.15});s.hidden.push({...B(300,126,14,7),id:'prison-escape-head'});s.spikes=[B(270,150,10,10),B(514,150,12,10)];s.right=580;s.exit=B(553,134,18,26);s.checkpoints=[];delete s.identity;s.route=[[165,127],[245,160],[342,140],[396,121],[465,160],[545,160]];}
+ if(n===36){s.platforms=[F(-32,150),B(118,188,104,52),F(222,130)];s.hidden=[{...B(118,153,104,8),id:'prison'}];s.combo=[{kind:'slide',box:B(153,127,26,8),dx:26,dy:0,trigger:100,delay:0}];s.platforms[2]=F(222,78);s.platforms.push(F(440,140));s.combo.push({kind:'slide',box:B(326,140,32),dx:26,dy:0,trigger:334,delay:0},{kind:'collapse',box:B(380,121,32),delay:.24},{kind:'roof',box:B(490,65,12,15),trigger:462,delay:.15});s.hidden.push({...B(342,105,14,7),id:'prison-escape-head'});s.spikes=[B(270,150,10,10),B(514,150,12,10)];s.right=580;s.exit=B(553,134,18,26);s.checkpoints=[];delete s.identity;s.route=[[165,127],[245,160],[342,140],[396,121],[465,160],[545,160]];}
  if(n===47){s.platforms=s.platforms.flatMap(b=>b.x===375?[B(375,145,25),B(428,145,26)]:b.x===542?[]:[b]);s.combo.push({kind:'collapse',box:B(400,145,28),delay:.22},{kind:'slide',box:B(542,139,27),dx:26,dy:0,trigger:520,delay:0},{kind:'roof',box:B(654,60,12,15),trigger:594,delay:.14});s.spikes=[B(626,150,12,10)];s.route=[[119,141],[186,160],[296,160],[387,145],[414,145],[440,145],[483,160],[555,139],[606,160]];}
  if(n===14){
-  s.spikes=[B(289,150,11,10),B(407,150,11,10)];
+  s.spikes=[B(113,150,8,10),B(289,150,11,10),B(342,150,10,10),B(407,150,11,10)];
   s.levers=[[99,160],[208,121],[276,160],[391,140]].map(([x,feet],i)=>({...B(x,feet-19,10,19),id:'lever-'+i}));
   s.combo.push({kind:'roof',box:B(482,37,14,15),trigger:453,delay:.12});
   s.hint='碰到一根拉杆，左右就会对调。先在地刺边站稳，确认方向再跳。';
@@ -383,20 +417,34 @@ function deepen(s){
  if(n===31){s.platforms=[F(-32,155),F(245,107),B(189,-31,135)];s.hidden=[];s.upperSpikes=B(122,-27,64,11);s.hint='地面的拉杆拨一下。等升降板到了最高处，再看看上面能不能走。';}
  if(n===32){s.platforms=[F(-32,155),F(245,107),B(189,-15,131)];s.upperSpikes=B(132,-7,57,11);}
  if(n===35){s.hint='按钮真会砸向珈珈。看到它冲来，就改变方向或跳开。';}
- if(n===36){s.bottom=270;s.platforms.push(B(300,191,140,55));s.hidden.push({...B(315,156,110,8),id:'prison-second'});}
+ if(n===36){s.bottom=270;s.platforms.push(B(300,191,140,55));s.hidden.push({...B(300,156,140,8),id:'prison-second'});}
  if(n===40){s.hint='大王会追着你走，不会停在起点。先向上找路，再利用地形甩开它。';}
- if(n===41){s.right=1520;s.exit=B(1481,134,18,26);s.platforms=[F(-32,1552),B(-32,12,1552,8)];s.spikes=[[955,148,55,12],[1040,20,78,12],[1150,148,37,12],[1214,20,45,12],[1290,148,63,12],[1392,20,54,12]].map(args=>B(...args));s.hint='按跳跃键或点画面切换重力。注意后面地板和天花板的刺，按路况决定什么时候翻。';}
+ if(n===41){
+  s.right=1520;s.exit=B(1481,134,18,26);
+  s.platforms=[F(-32,1552),B(-32,12,932,8)];
+  const ceiling=[[900,190,54],[1090,160,78],[1250,110,98],[1360,105,112],[1465,55,124]];
+  for(const [x,width,underside] of ceiling)s.platforms.push(B(x,-25,width,underside+25));
+  s.spikes=[[955,148,55,12],[1040,54,33,10],[1150,148,37,12],[1214,78,30,10],[1290,148,63,12],[1392,112,54,10]].map(args=>B(...args));
+  s.hint='按跳跃键或点画面切换重力。后半段的通道逐渐压低，换边太早或太晚都会撞刺。';
+ }
  if(n===42){s.right=640;s.exit=B(606,134,18,26);s.platforms.push(F(430,210));s.hint='屏幕倒着走。临近终点时会突然转回，别沿着原方向冲。';}
  if(n===44){s.steps=[[92,143,32],[148,125,34],[206,140,32],[263,121,32],[320,147,33],[378,119,36],[441,140,33],[502,116,35],[565,143,35],[631,119,36],[700,140,36]];s.platforms=[F(-32,105),F(783,120)];s.right=903;s.exit=B(866,134,18,26);s.combo.push({kind:'roof',box:B(517,56,12,15),trigger:490,delay:.12});s.hint='有的板子突然错位，有的会碎，有的会长刺。别把上一块的规律套到下一块。';}
  if(n===44)s.hidden.push({...B(172,91,17,7),id:'board-head'});
  if(n===47){s.combo.push({kind:'slide',box:B(715,142,32),dx:-26,dy:0,trigger:680,delay:0},{kind:'roof',box:B(760,48,14,16),trigger:733,delay:.13});s.platforms.push(F(774,105));s.right=879;s.exit=B(844,134,18,26);s.hint='检查点之后，板子会假装等你。注意忽然换位的落点和门前的落刺。';}
  if(n===47){s.checkpoints=[];s.hint='旗子会躲开从左边追来的人。跳到它后面，回头碰旗杆。';}
- if(n===50){s.right=1640;s.exit=B(1604,134,18,26);s.platforms=[F(-32,430),F(438,100),F(550,95),F(1060,132),F(1230,400)];s.combo=[{kind:'slide',box:B(465,138,31),dx:26,dy:0,trigger:437,delay:0},{kind:'roof',box:B(762,27,14,16),trigger:735,delay:.13},{kind:'collapse',box:B(1100,160,32),trigger:1100,delay:.2},{kind:'roof',box:B(1174,35,14,16),trigger:1140,delay:.15},{kind:'slide',box:B(1450,138,35),dx:-26,dy:0,trigger:1417,delay:0}];s.hidden=[150,92,482,848,1040,1215,1410].map((x,i)=>({...B(x,100+(i%2)*5,16,14),id:'final-question-'+i,effect:['big','small','flip','reverse','dark','big','small'][i]}));s.spikes=[B(495,150,13,10),B(1091,150,14,10),B(1456,150,14,10)];s.checkpoints=[{id:'final-mid',box:B(1137,134,20,26),start:[1140,160]}];s.route=[];s.bottom=255;s.hint='问号方块有好有坏：开头变大容易被卡，后段必须变大才能撞开史莱姆墙，再吃变小恢复。两块向右板子要中途换乘；伞、门、云和落刺会轮流变招。';s.intro='所有见过的伎俩，都来参加最后一关。';}
+ if(n===50){s.right=1640;s.exit=B(1604,134,18,26);s.platforms=[F(-32,430),F(438,100),F(550,95),F(1060,132),F(1230,400)];s.combo=[{kind:'slide',box:B(465,138,31),dx:26,dy:0,trigger:437,delay:0},{kind:'roof',box:B(762,27,14,16),trigger:735,delay:.13},{kind:'collapse',box:B(1100,160,32),trigger:1100,delay:.2},{kind:'roof',box:B(1174,35,14,16),trigger:1140,delay:.15},{kind:'slide',box:B(1450,138,35),dx:-26,dy:0,trigger:1417,delay:0}];s.hidden=[78,126,482,848,1040,1215,1410].map((x,i)=>({...B(x,100+(i%2)*5,16,14),id:'final-question-'+i,effect:['big','small','flip','reverse','dark','big','small'][i]}));s.spikes=[B(495,150,13,10),B(1091,150,14,10),B(1456,150,14,10)];s.checkpoints=[{id:'final-mid',box:B(1137,134,20,26),start:[1140,160]}];s.route=[];s.bottom=255;s.hint='问号方块有好有坏：开头变大容易被卡，变大可以撞开史莱姆群，再吃变小恢复。不吃也能靠起跳时机过去。两块向右板子要中途换乘；伞、门、云和落刺会轮流变招。';s.intro='所有见过的伎俩，都来参加最后一关。';}
  const ambush={1:[197,106],3:[238,104],4:[282,108],6:[125,111],7:[112,106],15:[124,108],16:[116,106],20:[388,105],21:[625,94],24:[164,87],25:[232,104],26:[393,98],28:[104,107],29:[386,98],33:[109,91],34:[496,105],35:[448,78],38:[444,88],39:[110,108],42:[282,106],43:[244,126],46:[387,102],47:[555,105]};
  if(n===50){
+  s.offscreenLeft=-266;
+  s.platforms.unshift(F(-266,234));
+  s.leftGate={...B(-35,-89,9,249),id:'final-left-gate',kind:'iron'};
+  s.leftFakeDoor=B(-230,134,18,26);
+  s.finalSigns=[{...B(-10,104,115,16),text:'有的时候路不一定一直向前'},{...B(-220,101,94,16),text:'你以为你很聪明吗？',left:true}];
+  s.platforms.push({...B(568,125,34),oneway:true});
+  s.checkpoints.unshift({id:'final-boarding',box:B(572,105,22,20),start:[578,125]});
   s.platforms.push({...B(51,128,37),oneway:true},{...B(1496,125,28),oneway:true});
   s.falseFlags=[B(67,111,10,17),B(1505,108,10,17)];
-  s.platforms.push(B(1254,81,145,34),B(1544,75,47,65));
+  s.platforms.push(B(1254,76,145,33),B(1544,75,47,65));
  }
  if(ambush[n]){const [x,y]=ambush[n];s.hidden.push({...B(x,y,14,7),id:'ambush-head-'+n});}
  const headPositions={"ambush-head-1":[161,126],"ambush-head-3":[205,126],"ambush-head-4":[253,126],"ambush-head-6":[149,111],"ambush-head-7":[131,106],"combo-head-14":[174,106],"ambush-head-15":[145,108],"ambush-head-16":[87,126],"ambush-head-20":[352,126],"ambush-head-21":[476,103],"ambush-head-24":[130,106],"ambush-head-25":[199,126],"ambush-head-26":[351,126],"combo-head-27":[132,106],"ambush-head-28":[125,107],"ambush-head-29":[352,126],"chase-head":[330,126],"chase-head-2":[545,126],"ambush-head-34":[461,126],"ambush-head-35":[419,103],"ambush-head-38":[409,105],"ambush-head-39":[78,126],"king-head":[153,126],"ambush-head-42":[249,126],"ambush-head-43":[68,126],"ambush-head-46":[352,126],"ambush-head-47":[519,126],"vanish-head":[626,111],"ambush-head-33":[203,122]};
@@ -476,6 +524,14 @@ function setFinalSize(t,p,size){
 }
 function tickFinale(r,s,dt,old){
  const t=r.troll,p=r.player,time=r.sceneTime;
+ if(!t.leftFinale&&p.x+p.w<=s.leftGate.x){
+  t.leftFinale=true;
+  r.message='后面的路被封住了。';
+ }
+ if(t.leftFinale&&hit(p,s.leftFakeDoor)){
+  r.trollDeath='这扇门也不是真的。';
+  return;
+ }
  const falseFlag=s.falseFlags.find(flag=>hit(p,flag));
  if(falseFlag){
   t.sprungFlag=falseFlag;
@@ -489,7 +545,6 @@ function tickFinale(r,s,dt,old){
   t.lastRide=ride.id;
  }
  if(t.lastRide==='final-ride-a'&&p.x>945)r.message='换到上方那块板子！前面是刺。';
- if(p.x>1370&&t.size==='big')t.bigGate=true;
  for(const q of s.hidden){
   if(!r.revealed.has(q.id)||t.at[q.id]!==undefined)continue;
   once(t,q.id,time);
@@ -516,7 +571,10 @@ function tickFinale(r,s,dt,old){
  for(let i=0;i<3;i++)if(p.x>710+i*143)once(t,'final-roof-'+i,time);
  for(let i=0;i<3;i++)if(p.x>670+i*190){const a=once(t,'final-poop-'+i,time);if(a<1.3&&Math.floor(a*3)>Math.floor((a-dt)*3)){const k=Math.floor(a*3);t.shots.push({...B(p.x+84+k*17,12,12,13),vx:-12,vy:105+k*20,kind:'poop'});}}
  for(const d of t.finalDoors)moveTrapDoor(d,p,dt,time);
- if(p.x>1280&&t.size!=='big'&&!t.bigGate)r.message='前面的史莱姆太密，得先找到变大蘑菇。';
+ if(p.x>1235&&t.size!=='big'&&t.at.slimeWarning===undefined){
+  once(t,'slimeWarning',time);
+  r.message='洞里空间很窄。看准起跳间隔，或者用变大蘑菇冲过去。';
+ }
 }
 function tickHudAttacks(r,s){
  const t=r.troll,time=r.sceneTime,p=r.player;

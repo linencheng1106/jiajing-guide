@@ -1,7 +1,7 @@
-import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=rework-1';
-import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=rework-1';
-import {trollSolids,trollHazards,bushBodies} from './jiajia-pixel-fifty.js?v=rework-1';
-import {drawSprite} from './jiajia-pixel-character.js?v=rework-1';
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=traps-1';
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=traps-1';
+import {trollSolids,trollHazards,bushBodies} from './jiajia-pixel-fifty.js?v=traps-1';
+import {drawSprite} from './jiajia-pixel-character.js?v=traps-1';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
@@ -29,6 +29,15 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   }else if(b.cloud)cloud(b);else tile(rect,b,b.crack?.75:0);
  }
  if(s.billboard){const b=s.billboard;rect('#806448',b.x,b.y,b.w,b.h);rect('#fff2cc',b.x+1,b.y+1,b.w-2,b.h-2);text(b.text,b);}
+ for(const sign of s.finalSigns||[]){
+  if(sign.left&&!t.leftFinale)continue;
+  rect('#806448',sign.x+12,sign.y+sign.h,2,160-sign.y-sign.h);
+  rect('#806448',sign.x+sign.w-14,sign.y+sign.h,2,160-sign.y-sign.h);
+  rect('#806448',sign.x,sign.y,sign.w,sign.h);
+  rect('#fff2cc',sign.x+1,sign.y+1,sign.w-2,sign.h-2);
+  text(sign.text,sign);
+ }
+ if(t.leftFinale)portal(rect,s.leftFakeDoor);
  // Draggable signs have one world-anchored DOM surface, shared with their pointer target.
  for(const b of t.corpses){ctx.save();ctx.translate(b.x+b.w,b.y+b.h/2);ctx.scale(b.w/27,b.w/27);ctx.rotate(-Math.PI/2);drawSprite(ctx,{x:-6,y:-17,w:12,h:17,facing:1},'hurt',0);ctx.restore()}
  if(t.mushroom&&!t.mushroomTaken){const b=t.mushroom;rect('#fff4dd',b.x+4,b.y+5,5,7);rect(s.troll===8?'#e16e74':'#8f91d5',b.x,b.y,b.w,7);rect('#fff6e9',b.x+2,b.y+1,3,2)}

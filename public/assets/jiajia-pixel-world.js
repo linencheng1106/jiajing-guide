@@ -1,7 +1,7 @@
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js?v=rework-1';
-import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=rework-1';
-import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=rework-1';
-import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=rework-1';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js?v=traps-1';
+import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=traps-1';
+import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=traps-1';
+import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=traps-1';
 
 const area=(x,y,w,h)=>({x,y,w,h});
 const floor=(x,y,w,kind='stone')=>({...area(x,y,w,180-y),kind});
@@ -394,6 +394,7 @@ function simulateTroll(r,s,input,dt){
  trollTick(r,s,input,dt,old);
  if(!r.trollDeath)for(const point of s.checkpoints||[]){
   if(point.id==='final-mid'&&!r.troll.swapRide)continue;
+  if(point.id==='final-boarding'&&(r.checkpoint?.id==='final-mid'||Math.abs(p.y+p.h-point.start[1])>.1))continue;
   if(p.grounded&&p.x>point.box.x&&p.x<point.box.x+point.box.w)checkpoint(r,point.start,point.id);
  }
  if(r.trollDeath||p.y>s.bottom||p.y<-85){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id);if(s.troll===32&&r.troll.at.doorFell!==undefined)r.event='failure';r.message=message;return}

@@ -8,7 +8,7 @@ export function advance(run,input){
  simulate(run,input);observers.get(run)?.(run);
 }
 // Navigation searches only legal key presses. Never modifies player or puzzle state.
-export function navigate(run:any,x:number,y=160,finish=false,condition?:(r:any)=>boolean){
+export function navigate(run:any,x:number,y=160,finish=false,condition?:(r:any)=>boolean,accept?:(r:any)=>boolean){
  const index=run.index;
  let beam=[{r:structuredClone(run),path:[] as any[]}];
  const startDeaths=run.deaths;
@@ -22,9 +22,9 @@ export function navigate(run:any,x:number,y=160,finish=false,condition?:(r:any)=
    const r=structuredClone(node.r);const actions=[];
    for(let i=0;i<12;i++){
     const input={direction,jump:jump&&i===0};simulate(r,input);actions.push(input);
-    if(r.deaths>startDeaths||r.index!==index||r.phase==='won'||goal(r))break;
+    if(r.deaths>startDeaths||r.index!==index||r.phase==='won'||goal(r)||(accept&&!accept(r)))break;
    }
-   if(r.deaths>startDeaths)continue;
+   if(r.deaths>startDeaths||(accept&&!accept(r)))continue;
    const path=[...node.path,...actions];
    if(goal(r)){for(const action of path)advance(run,action);return}
    if(r.index!==index||r.phase!=='playing')continue;

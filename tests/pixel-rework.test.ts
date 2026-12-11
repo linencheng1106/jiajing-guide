@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createRun, retryRun, scenes, simulate} from '../public/assets/jiajia-pixel-world.js';
-import {trollEvent, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
+import {on, trollEvent, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor} from '../public/assets/jiajia-pixel-detail.js';
 import {navigate} from './helpers/campaign-pilot.ts';
+import {solveFinale} from './helpers/fifty-pilot.ts';
 
 const tick = (run, direction=0, jump=false) => simulate(run, {direction,jump});
 const wait = (run, ticks) => {for(let i=0;i<ticks;i++)tick(run)};
@@ -105,17 +106,112 @@ test('The first level 44 board only counts a new approach and remembers its orde
  wait(run,14);
  assert.equal(run.troll.boardAttempts,3);
  assert.ok(trollSolids(run,scene).find(b=>b.id==='p0').y>143);
+ for(const phase of [1,2,3,1]){
+  retryRun(run);
+  approach();
+  assert.equal(run.troll.boardAttempts,phase);
+  if(phase===1)assert.ok(trollSolids(run,scene).find(b=>b.id==='p0').x>92);
+  if(phase===2){
+   Object.assign(run.player,{x:97,y:126,vy:0,grounded:true});
+   tick(run);
+   assert.ok(run.troll.boardSpike);
+  }
+ }
 });
 
 test('The back half of level 41 requires the player to observe the obstacle timing',()=>{
  const run=createRun(40);
- for(const [x,y] of [[330,160],[650,160],[969,20],[1080,160]])navigate(run,x,y);
+ for(const [x,y] of [[330,160],[650,160],[969,71],[1080,160]])navigate(run,x,y);
  const unchanged=structuredClone(run);
  for(let i=0;i<400&&unchanged.phase==='playing';i++)tick(unchanged);
  assert.equal(unchanged.deaths,1);
- for(const [x,y] of [[1166,20],[1240,160],[1323,20],[1430,160]])navigate(run,x,y);
+ for(const [x,y] of [[1166,95],[1240,160],[1323,115],[1430,160]])navigate(run,x,y);
  navigate(run,scenes[40].exit.x,160,true);
  assert.equal(run.deaths,0);
+});
+
+test('The second pit closes out to both walls and repeated corner jumps cannot escape',()=>{
+ const scene=scenes[35];
+ const ceiling=scene.hidden.find(b=>b.id==='prison-second');
+ const floor=scene.platforms.find(b=>b.y===191);
+ assert.equal(ceiling.x,floor.x);
+ assert.equal(ceiling.x+ceiling.w,floor.x+floor.w);
+ for(const direction of [-1,1]){
+  const run=createRun(35);
+  Object.assign(run.player,{x:direction<0?301:427,y:174,grounded:true});
+  for(let i=0;i<240;i++){
+   tick(run,direction,i%60===0);
+   assert.ok(run.player.y>=ceiling.y+ceiling.h-.1);
+   assert.equal(run.deaths,0);
+  }
+  assert.ok(run.revealed.has(ceiling.id));
+ }
+});
+
+test('The finale left room locks behind the player and its fake exit kills on contact',()=>{
+ const run=createRun(49),scene=scenes[49];
+ assert.ok(cameraFor(scene,run).x>scene.leftFakeDoor.x);
+ for(let i=0;i<120&&!run.troll.leftFinale;i++)tick(run,-1);
+ assert.equal(run.troll.leftFinale,true);
+ for(let i=0;i<150;i++)tick(run,1,i%45===0);
+ assert.ok(run.player.x+run.player.w<=scene.leftGate.x);
+ for(let i=0;i<360&&!run.deaths;i++)tick(run,-1);
+ assert.equal(run.deaths,1);
+ assert.match(run.message,/不是真的/);
+ retryRun(run);
+ assert.equal(run.player.x,scene.start[0]);
+ assert.ok(!run.troll.leftFinale);
+});
+
+test('The added finale flag only activates on its upper platform and respawns there safely',()=>{
+ const run=createRun(49),scene=scenes[49];
+ const point=scene.checkpoints.find(p=>p.id==='final-boarding');
+ const lower=createRun(49);
+ Object.assign(lower.player,{x:590,y:143,grounded:true});
+ tick(lower);
+ assert.equal(lower.deaths,0);
+ assert.equal(lower.checkpoint,null);
+ Object.assign(run.player,{x:point.start[0],y:point.start[1]-17,grounded:true});
+ tick(run);
+ assert.equal(run.checkpoint?.id,point.id);
+ retryRun(run);
+ assert.equal(run.player.y+run.player.h,point.start[1]);
+ wait(run,150);
+ assert.equal(run.deaths,1);
+ retryRun(run);
+ for(const [x,y] of [[625,127],[680,106],[780,106]])navigate(run,x,y);
+ for(const x of [868,920,948,985])navigate(run,x,105,false,q=>{
+  const board=trollSolids(q,scene).find(b=>b.id==='final-ride-b');
+  return q.player.x>=x-8&&q.player.grounded&&on(q.player,board);
+ });
+ for(const [x,y] of [[1040,106],[1090,160]])navigate(run,x,y);
+ navigate(run,1146,160,false,q=>q.checkpoint?.id==='final-mid');
+ assert.ok(run.troll.swapRide);
+ assert.equal(run.deaths,2);
+});
+
+test('One descending stomp kills both overlapping slimes and side contact still hurts',()=>{
+ const makeSlime=(x)=>({x,y:148,w:18,h:12,alive:true,vx:0,vy:0,grounded:true,left:x,right:x});
+ const run=createRun(15);
+ run.troll.monsters=[makeSlime(30),makeSlime(33)];
+ Object.assign(run.player,{x:34,y:130.5,vy:100,grounded:false});
+ tick(run);
+ assert.equal(run.deaths,0);
+ assert.ok(run.troll.monsters.every(m=>!m.alive));
+ assert.equal(run.player.vy,-160);
+ const side=createRun(15);
+ side.troll.monsters=[makeSlime(30),makeSlime(33)];
+ Object.assign(side.player,{x:34,y:143,vy:0,grounded:true});
+ tick(side);
+ assert.equal(side.deaths,1);
+});
+
+test('The complete finale can be cleared without collecting any mushrooms',()=>{
+ const run=createRun(49);
+ solveFinale(run,true);
+ assert.equal(run.phase,'won');
+ assert.equal(run.deaths,0);
+ assert.deepEqual(run.troll.finalTaken,[]);
 });
 
 test('Both finale flags spring immediately for all sizes and preserve only the true checkpoint',()=>{

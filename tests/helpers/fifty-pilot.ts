@@ -2,6 +2,24 @@ import {stepBodies} from '../../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor} from '../../public/assets/jiajia-pixel-detail.js';
 import {createRun,scenes,simulate} from '../../public/assets/jiajia-pixel-world.js';import {navigate,advance,solveOld} from './campaign-pilot.ts';
 export function event(r,type,x=0,y=0){if(['click','place'].includes(type)){const v=cameraFor(scenes[r.index],r);if(x<v.x||x>v.x+v.width||y<v.y||y>v.y+v.height)throw Error('Offscreen pointer target '+r.index+': '+x+','+y)}advance(r,{direction:0,jump:false,event:{type,x,y}})}
+export function solveFinale(r,withoutMushrooms=false){
+ const accept=withoutMushrooms?q=>q.troll.finalTaken.length===0:undefined;
+ const go=(x,y=160,condition?)=>navigate(r,x,y,false,condition,accept);
+ while(r.player.x<171&&r.phase==='playing')advance(r,{direction:1,jump:false});
+ for(const x of [230,300,390,470,555])go(x);
+ go(584,125,q=>q.checkpoint?.id==='final-boarding');
+ for(const [x,y] of [[605,160],[625,127],[680,106],[780,106],[900,106],[1040,106],[1090,160]])go(x,y);
+ go(1146,160,q=>q.checkpoint?.id==='final-mid');
+ if(withoutMushrooms){
+  for(const x of [1189,1237,1263,1300,1340,1375,1416,1490,1540])go(x);
+ }else{
+  for(const x of [1180,1240,1300,1405])go(x);
+  for(let i=0;i<130;i++)advance(r,{direction:0,jump:i===0});
+  for(const x of [1490,1540])go(x);
+  for(let i=0;i<150;i++)advance(r,{direction:0,jump:false});
+ }
+ navigate(r,scenes[49].exit.x,160,true,undefined,accept);
+}
 export function solve(r){const n=r.index+1,s=scenes[r.index];
  if([2,10,18,22].includes(n)){solveOld(r);return}
  if(n===23||n===34){
@@ -18,18 +36,8 @@ export function solve(r){const n=r.index+1,s=scenes[r.index];
   for(let i=0;i<1600;i++)advance(r,{direction:0,jump:false});
   navigate(r,s.exit.x,160,true);return;
  }
- if(n===41){for(const [x,y] of [[330,160],[650,160],[969,20],[1080,160],[1166,20],[1240,160],[1323,20],[1430,160]])navigate(r,x,y);navigate(r,s.exit.x,160,true);return}
- if(n===50){
-  while(r.player.x<171)advance(r,{direction:1,jump:false});
-  for(const x of [230,300,390,470,555,605])navigate(r,x,160);
-  for(const [x,y] of [[625,127],[680,106],[780,106],[900,106],[1040,106],[1090,160]])navigate(r,x,y);
-  navigate(r,1146,160,false,q=>q.checkpoint?.id==='final-mid');
-  for(const [x,y] of [[1180,160],[1240,160],[1300,160],[1405,160]])navigate(r,x,y);
-  for(let i=0;i<130;i++)advance(r,{direction:0,jump:i===0});
-  for(const x of [1490,1540])navigate(r,x,160);
-  for(let i=0;i<150;i++)advance(r,{direction:0,jump:false});
-  navigate(r,s.exit.x,160,true);return;
- }
+ if(n===41){for(const [x,y] of [[330,160],[650,160],[969,71],[1080,160],[1166,95],[1240,160],[1323,115],[1430,160]])navigate(r,x,y);navigate(r,s.exit.x,160,true);return}
+ if(n===50){solveFinale(r);return;}
  if(n===36){navigate(r,100,160);for(let k=0;k<140;k++)advance(r,{direction:0,jump:false});}
  if(n===8)navigate(r,110,160);
 
@@ -43,7 +51,7 @@ export function solve(r){const n=r.index+1,s=scenes[r.index];
  if(n===32){navigate(r,80);navigate(r,160,130);navigate(r,155,70);navigate(r,170,-15);navigate(r,300,-15);navigate(r,337,160,true);return;}
 
  if([11,17,19,21,37,38,44,48,49].includes(n)){if(n===37){for(const [x,y] of s.secretRoute)navigate(r,x,y);navigate(r,s.exit.x,160,true);return}for(const [k,b] of stepBodies(s).entries()){if(n===21&&b.x+48<s.right-110&&b.x+96>=s.right-110)continue;navigate(r,b.x+b.w/2+(n===21&&b.x+48<s.right-110?27:0),b.y)}}
- if(s.route)for(const [x,y] of s.route){if(n===24&&y===120){while(r.player.x<125)advance(r,{direction:1,jump:false});for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});}if(n===24&&x===213){navigate(r,207,160);for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});navigate(r,250,160);continue;}navigate(r,n===39&&x===156?185:x,y);if(n===47&&x===186)navigate(r,204,160,false,q=>q.checkpoint?.id==='wheel');if(n===47&&x===606)for(let k=0;k<220;k++)advance(r,{direction:0,jump:false});}
+ if(s.route)for(const [x,y] of s.route){if(n===24&&y===120){while(r.player.x<125)advance(r,{direction:1,jump:false});for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});}if(n===24&&x===213){navigate(r,207,160);for(let i=0;i<220;i++)advance(r,{direction:0,jump:false});navigate(r,250,160);continue;}if(n===36&&x===342)navigate(r,291,160);navigate(r,n===39&&x===156?185:x,y);if(n===47&&x===186)navigate(r,204,160,false,q=>q.checkpoint?.id==='wheel');if(n===47&&x===606)for(let k=0;k<220;k++)advance(r,{direction:0,jump:false});}
  if(n===30){navigate(r,910,125);for(let i=0;i<2200&&r.troll.king.x<r.troll.door.x+21;i++)advance(r,{direction:0,jump:false});}
  if(n===20){
   navigate(r,473,160);
