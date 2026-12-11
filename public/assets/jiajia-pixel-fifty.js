@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-7';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-7';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-8';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-8';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -237,7 +237,7 @@ export function trollEvent(r,s,e){
  const t=r.troll,n=s.troll;if(!t||r.phase!=='playing')return;
  if(n===35&&Object.hasOwn(uiActions,e.type)){const i=Number(e.type.split('-').at(-1)),a=t.hudActors.find(a=>a.source===i);if(a&&Number.isFinite(e.x)&&Number.isFinite(e.y)){if(e.type.startsWith('ui-origin'))a.origin={x:e.x,y:e.y};else if(e.x>0&&e.x<=384&&e.y>0&&e.y<=100){a.w=e.x;a.h=e.y;a.measured=true;}}return}
  if(e.type==='lec'&&n===28){t.open=true;return}
- if(e.type==='answer'&&n===28){r.trollDeath='四个选项都很帅，可惜开发者不同意。';return}
+ if(e.type==='answer'&&n===28){if(r.noviceStep!==2)r.trollDeath='四个选项都很帅，可惜开发者不同意。';return}
  if(e.type==='clear'){t.corpses=[];return}
  if(e.type==='click'){
   if(n===41){t.gravity*=-1;r.player.vy=0;return}
@@ -320,8 +320,8 @@ export function trollTick(r,s,input,dt,old){
  }
  if(n===5&&t.cage){const c=t.cage;p.x=Math.max(c.x+3,Math.min(c.x+c.w-p.w-3,p.x));p.y=Math.max(c.y+11,Math.min(c.y+c.h-p.h,p.y));}
  if(n===8&&t.size==='big'&&p.grounded)t.safeGiant={x:p.x,y:p.y};
- if(n===8&&t.size==='big'&&p.y>s.bottom-10&&t.safeGiant){Object.assign(p,t.safeGiant,{vy:0});r.message='无敌归无敌，坑还是得跳。';}
- if(n===4&&!t.open&&t.slamAt===undefined&&hit(p,B(t.door.x-2,t.door.y,22,26))){t.slamAt=time;p.vy=-145;r.message='门开了，你先飞一会儿。'}
+ if(n===8&&r.noviceStep!==2&&t.size==='big'&&p.y>s.bottom-10&&t.safeGiant){Object.assign(p,t.safeGiant,{vy:0});r.message='无敌归无敌，坑还是得跳。';}
+ if(n===4&&r.noviceStep!==2&&!t.open&&t.slamAt===undefined&&hit(p,B(t.door.x-2,t.door.y,22,26))){t.slamAt=time;p.vy=-145;r.message='门开了，你先飞一会儿。'}
  if(t.slamAt!==undefined&&time-t.slamAt>.24)r.trollDeath='门打开了，你也飞走了。';
  if([11,17,19,21,37,38,44,48,49].includes(n))for(const b of trollSolids(r,s))if(b.id?.startsWith('p')){
   const k=Number(b.id.slice(1));if(Math.abs(p.x-b.x)<38)once(t,b.id,time);
@@ -421,6 +421,7 @@ export function trollTick(r,s,input,dt,old){
   }
  }
 
+ if(r.noviceStep===2)return;
  for(const h of trollHazards(r,s))if(hit(p,h)){
   if(t.size==='big'&&(n!==50||h.type==='slime'||h.type==='spike'))continue;
   if(n===50)r.lastThreat=h.id||h.type;
@@ -533,8 +534,8 @@ function deepen(s){
    ...B(x,y,16,14),id:'final-question-'+i,effect:['big','small','flip','reverse','dark','big'][i],
   }));
   s.hidden.push(
-   {...B(1086,73,37,10),id:'final-head-left',kind:'brick',launchFrom:'final-question-4'},
-   {...B(1174,70,38,10),id:'final-head-right',kind:'brick',launchFrom:'final-question-5'},
+   {...B(1090,68,28,8),id:'final-head-left',kind:'green',launchFrom:'final-question-4'},
+   {...B(1179,65,29,8),id:'final-head-right',kind:'green',launchFrom:'final-question-5'},
   );
   s.finalClearance=B(1575,75,24,62);
   s.spikes=[
@@ -646,7 +647,7 @@ function tickDoorShow(r,s,dt){
   show.actor={...B(show.target-Math.max(0,a-.85)**2*275,Math.max(134,224-a*165),18,26),danger:a>=.49};
  }else{
   troll.door.y=Math.min(s.exit.y,-55+a*170);
-  if(troll.door.y===s.exit.y&&!troll.open&&troll.slamAt===undefined&&hit(player,troll.door)){
+  if(r.noviceStep!==2&&troll.door.y===s.exit.y&&!troll.open&&troll.slamAt===undefined&&hit(player,troll.door)){
    troll.slamAt=sceneTime;player.vy=-180;r.message='没敲门，珈珈被门撞飞了！';
   }
   return;
@@ -702,7 +703,7 @@ function tickFinale(r,s,dt){
   t.leftFinale=true;
   r.message='后面的路被封住了。';
  }
- if(t.leftFinale&&hit(p,s.leftFakeDoor)){
+ if(r.noviceStep!==2&&t.leftFinale&&hit(p,s.leftFakeDoor)){
   r.lastThreat='left-fake-door';
   r.trollDeath='这扇门也不是真的。';
   return;
@@ -710,9 +711,11 @@ function tickFinale(r,s,dt){
  const falseFlag=s.falseFlags.find(flag=>hit(p,flag));
  if(falseFlag){
   t.sprungFlag=falseFlag;
-  r.lastThreat='fake-checkpoint';
-  r.trollDeath='存档旗是假的！';
-  return;
+  if(r.noviceStep!==2){
+   r.lastThreat='fake-checkpoint';
+   r.trollDeath='存档旗是假的！';
+   return;
+  }
  }
  if(p.x>600)once(t,'rideStart',time);
  const ride=trollSolids(r,s).find(b=>b.id?.startsWith('final-ride')&&on(p,b));

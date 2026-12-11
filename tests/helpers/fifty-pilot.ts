@@ -42,13 +42,14 @@ export function solveFinale(r,withoutMushrooms=true,through='exit',carry=through
   go(1146,160,q=>q.checkpoint?.id==='final-mid');
  }
  if(through==='midpoint')return;
+ const s=scenes[49],leftBrick=s.hidden.find(b=>b.id==='final-head-left'),rightBrick=s.hidden.find(b=>b.id==='final-head-right');
  go(1059,132,q=>q.player.grounded&&Math.abs(q.player.y+q.player.h-132)<.1);
  go(1079,103,q=>q.player.grounded&&on(q.player,scenes[49].hidden[4]));
  go(1090,103,q=>q.revealed.has('final-head-left'));
- go(1108,73,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-left')));
+ go(leftBrick.x+leftBrick.w/2,leftBrick.y,q=>q.player.grounded&&on(q.player,leftBrick));
  go(1168,100,q=>q.player.grounded&&on(q.player,scenes[49].hidden[5]));
  go(1182,100,q=>q.revealed.has('final-head-right'));
- go(1196,70,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-right')));
+ go(rightBrick.x+rightBrick.w/2,rightBrick.y,q=>q.player.grounded&&on(q.player,rightBrick));
  go(1275,76);
  go(1404,76);
  go(1474,160,q=>q.troll.at['final-lever-3']!==undefined);

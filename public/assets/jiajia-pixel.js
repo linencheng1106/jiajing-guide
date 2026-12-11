@@ -1,18 +1,19 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-7';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-7';
-import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-7';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-7';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-8';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-8';
+import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-8';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-8';
 import {createChallenge,mountRankings} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-7';
-import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame} from './jiajia-pixel-world.js?v=finale-7';
-import {drawWorld} from './jiajia-pixel-art.js?v=finale-7';
-import {clearTunes} from './jiajia-pixel-levels.js?v=finale-7';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-8';
+import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=finale-8';
+import {drawWorld} from './jiajia-pixel-art.js?v=finale-8';
+import {clearTunes} from './jiajia-pixel-levels.js?v=finale-8';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
  <div class="pixel-hud"><div><strong id="pixel-scene">${scenes[0].name}</strong><span id="pixel-deaths">倒下 0 次</span></div>
   <button type="button" data-pixel-action="hint" disabled>开发者的提示</button><button type="button" data-pixel-action="notes" disabled>卷轴</button>
   <button type="button" data-pixel-action="pause" disabled>暂停</button>
+  <button type="button" data-pixel-action="novice" disabled>我是菜鸟</button>
   <button type="button" class="pixel-fullscreen-toggle" data-pixel-action="fullscreen" aria-pressed="false">横屏全屏</button>
  </div>
  <p class="pixel-rotate-tip" role="status">把手机横过来，画面会自动放大。</p>
@@ -51,6 +52,7 @@ const message=root.querySelector('.pixel-speech');
 const controls=[...root.querySelectorAll('[data-pixel-key]')];
 const pauseButton=root.querySelector('[data-pixel-action="pause"]');
 const notesButton=root.querySelector('[data-pixel-action="notes"]');
+const noviceButton=root.querySelector('[data-pixel-action="novice"]');
 const motion=root.querySelector('[data-pixel-option="motion"]');
 let run=null, mode='intro', sound=false, audio=null, previous=null, accumulator=0;
 const playingTones=new Set();
@@ -154,6 +156,7 @@ function setOverlay(next,focus=true){
  pauseButton.disabled=next==='intro'||next==='won';
  pauseButton.textContent=next==='play'||next==='intro'?'暂停':'继续';
  notesButton.disabled=next==='intro'||next==='won';
+ paintNoviceButton();
  for(const control of controls)control.disabled=next!=='play'&&next!=='fake-pause';
  if(next!=='play')clearInput();
  if(spawnPause)queueEvent({type:'click',x:150,y:50});
@@ -199,6 +202,12 @@ function soundFor(event,clearedStage){
 }
 const sceneLabel=root.querySelector('#pixel-scene');
 const deathsLabel=root.querySelector('#pixel-deaths');
+function paintNoviceButton(){
+ const step=run?.noviceStep??0;
+ const label=step===0?'我是菜鸟':step===1?'我真的是菜鸟我求你了':'本关无敌';
+ if(noviceButton.textContent!==label)noviceButton.textContent=label;
+ noviceButton.disabled=!isRunning()||run?.phase!=='playing'||step===2;
+}
 function paint(){
  const scene=scenes[run?.index||0];
  const sceneName=run?`第 ${Math.floor(run.index/10)+1} 章 · ${['先别相信地板','云也会记仇','这门不太礼貌','先让大王过去','开发者还没下班'][Math.floor(run.index/10)]}｜${run.index+1} / ${scenes.length} · ${scene.name}`:scene.name;
@@ -209,7 +218,8 @@ function paint(){
  const label=root.querySelector('.pixel-world-label');const caption=run&&scene.remastered?actionCaption(run,scene):'';label.hidden=!(prompt||caption)||!isRunning();label.textContent=prompt?'E / 互动 · '+prompt:caption;
  root.querySelector('[data-pixel-key="interact"]').hidden=!prompt;
  if((prompt||caption)&&run){const view=cameraFor(scene,run),width=stage.clientWidth,height=stage.clientHeight,half=label.offsetWidth/2,top=label.offsetHeight;label.style.left=Math.max(half+8,Math.min(width-half-8,(run.player.x-view.x+6)/view.width*width))+'px';label.style.top=Math.max(top+8,Math.min(height-8,(run.player.y-view.y-12)/view.height*height))+'px';}
- const speech=run?.message||'';
+ paintNoviceButton();
+ const speech=run&&run.elapsed-(run.noviceAt??-Infinity)<4?novicePrompts[run.noviceStep]:run?.message||'';
  root.querySelector('[data-pixel-key="interact"]').setAttribute('aria-label',prompt?'互动：'+prompt:'互动');
  if(message.textContent!==speech)message.textContent=speech;
  drawWorld(ctx,scene,run,motion.checked);
@@ -273,6 +283,11 @@ root.addEventListener('click',event=>{
  else if(action==='continue'&&savedRun)start(savedRun);
  else if(action==='retry'&&run)retry();
  else if(action==='hint'&&run)setOverlay('hint');
+ else if(action==='novice'&&run&&isRunning()&&run.phase==='playing'&&run.noviceStep<2){
+  challenge.record(0,noviceHelpAction,{x:0,y:0});
+  simulate(run,{direction:0,jump:false,event:{type:'novice'}});
+  paint();
+ }
  else if(action==='lec'&&run){queueEvent({type:'lec'});setOverlay('play')}
  else if(action==='fetch-sign'&&run){queueEvent({type:'clear',x:0,y:0});setOverlay('play')}
  else if(action==='clear'&&run){challenge.record(0,256,{x:0,y:0});simulate(run,{direction:0,jump:false,event:{type:'clear'}});retry();}

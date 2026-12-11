@@ -1,5 +1,5 @@
 const skyGradientCache=new Map();
-import {drawSprite} from './jiajia-pixel-character.js?v=finale-7';
+import {drawSprite} from './jiajia-pixel-character.js?v=finale-8';
 export const artSize={width:960,height:540};
 export function isWorldFlipped(scene,run){
  return Boolean((scene.flipped&&!run?.troll?.unflipped)||run?.troll?.screenFlip);
@@ -38,7 +38,10 @@ export function detailTile(rect,b,crack=0){
    if(col+2<w)rect(brick?'#bb8b66':'#648b77',x+col+1,y+2.2+row,Math.min(6,w-col-1),.5);
   }
  }
- if(brick){rect('#ffe3a0',x+w/2-3,y+3,6,.7);rect('#ffe3a0',x+w/2-.7,y+3.7,1.4,3)}
+ if(brick||b.launchFrom){
+  const mark=brick?'#ffe3a0':'#d4e6b8';
+  rect(mark,x+w/2-3,y+3,6,.7);rect(mark,x+w/2-.7,y+3.7,1.4,3);
+ }
  if(crack){const mid=x+w*.55;rect('#203e39',mid,y+1,.6,3);rect('#203e39',mid-1.7,y+3,2.2,.6);rect('#203e39',mid-1.7,y+3,.6,2.5)}
 }
 export function drawCampus(rect,scene,view,time=0){

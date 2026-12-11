@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=finale-7';
-import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-7';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=finale-7';
-import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=finale-7';
-import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=finale-7';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=finale-7';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=finale-8';
+import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-8';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=finale-8';
+import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=finale-8';
+import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=finale-8';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=finale-8';
 
 const palettes={
  training:['#294741','#34534a'],

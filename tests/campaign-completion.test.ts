@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRun,scenes} from '../public/assets/jiajia-pixel-world.js';
+import {createRun,scenes,noviceHelpAction} from '../public/assets/jiajia-pixel-world.js';
 import {recordInputs} from './helpers/campaign-pilot.ts';
 import {solve,solveFinale} from './helpers/fifty-pilot.ts';
 import {replayGame} from '../lib/game-rankings.ts';
@@ -22,4 +22,8 @@ test('All 50 rooms complete with recorded legal inputs and server replay',()=>{
  const result=replayGame('pixel',0,[...log,...finaleLog]);
  assert.equal(result.deaths,finale.deaths);
  assert.equal(result.duration,Math.round(finale.elapsed*1000));
+ const help=[1,0,noviceHelpAction,0,0];
+ const assisted=replayGame('pixel',0,[help,help,...log,...finaleLog]);
+ assert.equal(assisted.deaths,result.deaths);
+ assert.equal(assisted.duration,result.duration);
 });

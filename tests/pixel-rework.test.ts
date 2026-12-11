@@ -467,13 +467,16 @@ test('The two roof bricks reveal only when a normal-size jump starts on the matc
  const scene=scenes[49];
  for(const brick of scene.hidden.filter(b=>b.launchFrom)){
   const source=scene.hidden.find(b=>b.id===brick.launchFrom);
+  assert.equal(brick.kind,'green');
+  assert.equal(source.y-brick.y,35);
+  assert.ok(brick.w<=29);
   const onFloor=createRun(49);
   Object.assign(onFloor.player,{x:brick.x+3,y:143,grounded:true});
   hold(onFloor,55,0,true);
   assert.equal(onFloor.revealed.has(brick.id),false);
 
   const launched=createRun(49);
-  Object.assign(launched.player,{x:source.x+8,y:source.y-17,grounded:true});
+  Object.assign(launched.player,{x:source.x+source.w-4,y:source.y-17,grounded:true});
   hold(launched,15,0,true);
   assert.ok(launched.revealed.has(brick.id),brick.id);
   assert.deepEqual(launched.troll.finalTaken,[]);

@@ -4,9 +4,9 @@ import type {Database} from './db.ts';
 import {fail} from './data.ts';
 import {makeRun,step,developerRevive} from '../public/assets/jiajia-doodle-world.js';
 import {shoot} from '../public/assets/jiajia-doodle-combat.js';
-import {createRun,simulate,startScene,retryRun} from '../public/assets/jiajia-pixel-world.js';
+import {createRun,simulate,startScene,retryRun,noviceHelpAction} from '../public/assets/jiajia-pixel-world.js';
 
-export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-50-traps-v21'};
+export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-50-traps-v22'};
 export function replayGame(game:string,seed:number,log:any[]){
  if(!Object.hasOwn(gameRules,game))fail(400,'未知游戏。');
  if(!Array.isArray(log)||!log.length||log.length>18000)fail(400,'操作记录长度无效。');
@@ -14,7 +14,7 @@ export function replayGame(game:string,seed:number,log:any[]){
  for(const row of log){
   if(!Array.isArray(row)||row.length<3||row.length>5)fail(400,'操作记录格式无效。');
   const [count,direction,action,ax,ay]=row;
-  if(!Number.isInteger(count)||count<1||count>1200||!Number.isFinite(direction)||Math.abs(direction)>1||!Number.isInteger(action)||action<0||(game==='doodle'?(action>3&&action!==8):![0,1,2,3,8,16,32,64,128,256,...Object.values(uiActions)].includes(action)))fail(400,'操作记录无效。');
+  if(!Number.isInteger(count)||count<1||count>1200||!Number.isFinite(direction)||Math.abs(direction)>1||!Number.isInteger(action)||action<0||(game==='doodle'?(action>3&&action!==8):![0,1,2,3,8,16,32,64,128,256,noviceHelpAction,...Object.values(uiActions)].includes(action)))fail(400,'操作记录无效。');
   frames+=count;if(frames>432000)fail(400,'本局超过正式挑战的一小时时限。');
   if(action&8){
    if(count!==1)fail(400,'重试记录无效。');
@@ -22,7 +22,7 @@ export function replayGame(game:string,seed:number,log:any[]){
    else{retryRun(run)}
    continue;
   }
-  if(game==='pixel'&&action>=16){if(count!==1)fail(400,'交互记录必须是单帧。');const type=({...Object.fromEntries(Object.entries(uiActions).map(([k,v])=>[v,k])),16:'click',32:'place',64:'lec',128:'answer',256:'clear'} as any)[action];if(!Number.isFinite(ax)||!Number.isFinite(ay)||Math.abs(ax)>2000||Math.abs(ay)>1000)fail(400,'交互坐标无效。');simulate(run,{direction:0,jump:false,event:{type,x:ax,y:ay}});continue;}
+  if(game==='pixel'&&action>=16){if(count!==1)fail(400,'交互记录必须是单帧。');const type=({...Object.fromEntries(Object.entries(uiActions).map(([k,v])=>[v,k])),16:'click',32:'place',64:'lec',128:'answer',256:'clear',[noviceHelpAction]:'novice'} as any)[action];if(!Number.isFinite(ax)||!Number.isFinite(ay)||Math.abs(ax)>2000||Math.abs(ay)>1000)fail(400,'交互坐标无效。');simulate(run,{direction:0,jump:false,event:{type,x:ax,y:ay}});continue;}
   if(ax!==undefined&&(!Number.isFinite(ax)||!Number.isFinite(ay)||Math.abs(ax)>10000000||Math.abs(ay)>10000000))fail(400,'射击方向无效。');
   for(let i=0;i<count;i++){
    if(game==='doodle'){

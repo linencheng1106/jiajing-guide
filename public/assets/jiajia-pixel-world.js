@@ -1,7 +1,7 @@
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-7';
-import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=finale-7';
-import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=finale-7';
-import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=finale-7';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-8';
+import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=finale-8';
+import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=finale-8';
+import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=finale-8';
 
 const area=(x,y,w,h)=>({x,y,w,h});
 const floor=(x,y,w,kind='stone')=>({...area(x,y,w,180-y),kind});
@@ -108,6 +108,12 @@ const overlaps=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const feetOn=(p,b)=>p.x<b.x+b.w&&p.x+p.w>b.x&&Math.abs(p.y+p.h-b.y)<.03;
 const clamp=(n,low,high)=>Math.min(high,Math.max(low,n));
 export const stepTime=1/120;
+export const noviceHelpAction=384;
+export const novicePrompts=[
+ '',
+ '你以为你是菜鸟你就能跳关了吗？菜就多练！',
+ '开发者大发慈悲可怜可怜你，本关获得无敌效果',
+];
 
 export function createRun(index=0){
  const run={index,elapsed:0,deaths:0,found:new Map(),phase:'playing'};
@@ -116,7 +122,8 @@ export function createRun(index=0){
 }
 export function startScene(run,keepCheckpoint=false){
  const scene=scenes[run.index];
- if(!keepCheckpoint)run.checkpoint=null;
+ if(!keepCheckpoint){run.checkpoint=null;run.noviceStep=0;}
+ run.noviceAt=undefined;
  const [x,y]=run.checkpoint?.start||scene.start;
  run.player={x,y:y-17,w:12,h:17,vy:0,facing:1,grounded:true,coyote:0,buffer:0};
  run.flags=new Set(run.checkpoint?.flags);
@@ -142,8 +149,8 @@ function find(run,id,failure=false){
  run.found.set(id,entry);
  run.message=failure&&entry.failures>=2?notes[id]?.[1]||'观察机关变化，再试一次。':notes[id]?.[0]||'这处机关已经记在卷轴。';
 }
-function die(run,id){
- if(run.phase!=="playing")return;
+function die(run,id,fallen=false){
+ if(run.phase!=="playing"||run.noviceStep===2&&!fallen)return false;
  run.deaths++;
  run.revealed.clear();
  run.deathTime=.58;
@@ -151,6 +158,7 @@ function die(run,id){
  run.event='hurt';
  if(id&&notes[id])find(run,id,true);
  else run.message='这一步踩空了。再来！';
+ return true;
 }
 function activate(run,trap){
  if(trap.remaining!==null)return;
@@ -186,9 +194,7 @@ function advanceFall(run,trap,p,advancing,dt){
  const travel=speed*dt;
  trap.y=Math.abs(target-previous)<=travel?target:previous+Math.sign(target-previous)*travel;
  const impact=fallStrikeBox(trap,previous);
- if(trap.y!==previous&&overlaps(p,impact)){
-  die(run,trap.id);return;
- }
+ if(trap.y!==previous&&overlaps(p,impact)&&die(run,trap.id))return;
  if(trap.y===target){
   trap.fallStep++;
   trap.remaining=null;
@@ -272,7 +278,7 @@ function applyDevices(run,scene,p){
            view.type==='dash'&&view.visible&&overlaps(p,view.box)||
            (view.type==='pendulum'||view.type==='static')&&view.visible!==false&&overlaps(p,view.box)||
            view.type==='sweep'&&view.spikes.some(box=>!box.warning&&overlaps(p,box))){
-   die(run,view.id);return;
+   if(die(run,view.id))return;
   }
  }
  for(const point of scene.checkpoints||[])if(p.grounded&&overlaps(p,point.box))checkpoint(run,point.start,point.id);
@@ -280,6 +286,14 @@ function applyDevices(run,scene,p){
 }
 export function simulate(run,input,dt=stepTime){
  if(input.retry){retryRun(run,input.clear);return}
+ if(input.event?.type==='novice'){
+  if(run.phase==='playing'&&run.noviceStep<2){
+   run.noviceStep++;
+   run.noviceAt=run.elapsed;
+   if(run.noviceStep===2&&run.troll)run.troll.slamAt=undefined;
+  }
+  return;
+ }
  if(input.event?.type==='clear'&&canReturnForFinaleSign(run,scenes[run.index])){
   run.deaths++;
   run.checkpoint=null;
@@ -354,23 +368,26 @@ export function simulate(run,input,dt=stepTime){
   if(trap.remaining===null)continue;
   trap.remaining-=dt;
   if(trap.remaining>0)continue;
-  if(trap.type==='spike'&&trap.remaining>-.72&&overlaps(p,trap.box)){
-   die(run,trap.id);return;
-  }
+  if(trap.type==='spike'&&trap.remaining>-.72&&overlaps(p,trap.box)&&die(run,trap.id))return;
  }
  if(p.grounded&&run.lastThreat){
   const threat=run.traps.find(t=>t.id===run.lastThreat);
   if(threat&&breaksUnderfoot(threat)&&!feetOn(p,threat.box)&&p.y+p.h<=160&&p.x>=threat.box.x+threat.box.w)run.lastThreat='';
   if(run.lastThreat==='brick'&&p.x>=scene.platforms[1].x)run.lastThreat='';
  }
- if(scene.remastered){const before=actionSolids(run,scene),ride=before.find(b=>p.grounded&&feetOn(p,b));actionTick(run,scene,dt,input);if(ride){const after=actionSolids(run,scene).find(b=>b.id===ride.id);if(after){p.x+=after.x-ride.x;p.y+=after.y-ride.y}}if(run.puzzleFailure){const cause=run.failureCause;die(run,scene.id);if(cause)run.message=cause;return}}
- else if(scene.puzzle){puzzleTick(run,scene,dt,input);if(run.puzzleFailure){die(run,scene.id);return}}
+ if(scene.remastered){const before=actionSolids(run,scene),ride=before.find(b=>p.grounded&&feetOn(p,b));actionTick(run,scene,dt,input);if(ride){const after=actionSolids(run,scene).find(b=>b.id===ride.id);if(after){p.x+=after.x-ride.x;p.y+=after.y-ride.y}}}
+ else if(scene.puzzle)puzzleTick(run,scene,dt,input);
+ if(run.puzzleFailure){
+  const cause=run.failureCause;
+  if(die(run,scene.id)){if(cause)run.message=cause;return;}
+  run.puzzleFailure=false;run.failureCause='';
+ }
  applyDevices(run,scene,p);
  if(run.phase==='dead')return;
  const bottom=scene.upperVoid&&!run.flags.has('entered')?scene.upperVoid:scene.bottom||180;
  if(p.y>bottom){
   const missedBrick=scene.theme==='gate'&&run.revealed.has('brick')&&p.x>112&&p.x<scene.platforms[1].x;
-  die(run,run.lastThreat||(missedBrick?'brick':''));return;
+  die(run,run.lastThreat||(missedBrick?'brick':''),true);return;
  }
  if(overlaps(p,scene.exit)&&(!scene.exitFlag||run.flags.has(scene.exitFlag))){
   if(run.index===scenes.length-1){run.phase='won';run.event='win';return}
@@ -405,6 +422,7 @@ function simulateTroll(r,s,input,dt){
  if(p.vy>=0){const b=solids.filter(b=>p.x<b.x+b.w&&p.x+p.w>b.x&&oldY+p.h<=b.y+.05&&p.y+p.h>=b.y).sort((a,b)=>a.y-b.y)[0];if(b){p.y=b.y-p.h;p.vy=0;p.grounded=c.gravity>0}}
  else{const hidden=[...s.hidden.filter(b=>!(s.troll===50&&b.effect)&&!r.revealed.has(b.id)&&(!b.launchFrom||b.launchFrom===r.troll.headLaunch)),...(r.troll.head?[r.troll.head]:[])];const b=[...solids,...hidden].filter(b=>!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&oldY>=b.y+b.h-.05&&p.y<=b.y+b.h).sort((a,b)=>b.y-a.y)[0];if(b){p.y=b.y+b.h;p.vy=0;p.grounded=c.gravity<0;if(b.id)r.revealed.add(b.id);r.event='bump'}}
  trollTick(r,s,input,dt,old);
+ if(r.noviceStep===2)r.trollDeath=null;
  if(!r.trollDeath)for(const point of s.checkpoints||[]){
   if(point.id==='final-mid'){
    if(p.grounded&&feetOn(p,{...point.box,y:point.start[1]}))checkpoint(r,point.start,point.id);
@@ -413,6 +431,7 @@ function simulateTroll(r,s,input,dt){
   if(point.id==='final-boarding'&&(r.checkpoint?.id==='final-mid'||Math.abs(p.y+p.h-point.start[1])>.1))continue;
   if(p.grounded&&p.x>point.box.x&&p.x<point.box.x+point.box.w)checkpoint(r,point.start,point.id);
  }
- if(r.trollDeath||p.y>s.bottom||p.y<-85){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id);if(s.troll===32&&r.troll.at.doorFell!==undefined)r.event='failure';r.message=message;return}
+ const fallen=p.y>s.bottom||p.y<-85;
+ if(fallen||r.trollDeath){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id,fallen);if(s.troll===32&&r.troll.at.doorFell!==undefined)r.event='failure';r.message=message;return}
  if(trollExit(r,s)){if(r.index===scenes.length-1){r.phase='won';r.event='win'}else{r.index++;startScene(r);r.event='stage'}}
 }
