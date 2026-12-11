@@ -1,12 +1,12 @@
-import {trollHint,uiActions} from './jiajia-pixel-fifty.js?v=finale-4';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-4';
-import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-4';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-4';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-6';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-6';
+import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-6';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-6';
 import {createChallenge,mountRankings} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-4';
-import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame} from './jiajia-pixel-world.js?v=finale-4';
-import {drawWorld} from './jiajia-pixel-art.js?v=finale-4';
-import {clearTunes} from './jiajia-pixel-levels.js?v=finale-4';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-6';
+import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame} from './jiajia-pixel-world.js?v=finale-6';
+import {drawWorld} from './jiajia-pixel-art.js?v=finale-6';
+import {clearTunes} from './jiajia-pixel-levels.js?v=finale-6';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -164,7 +164,7 @@ function setOverlay(next,focus=true){
   <div class="pixel-actions">${savedRun?button('continue','继续第 '+(savedRun.index+1)+' 关',true):''}${button('official','正式挑战 · 50 关入榜',true)}${button('start',savedRun?'从第 1 关练习':'练习模式')}</div><details><summary>选关练习（不入榜）</summary><label>关卡 <select id="pixel-practice-level">${scenes.map((s,i)=>`<option value="${i}">${i+1} · ${s.name}</option>`).join('')}</select></label>${button('practice','练这一关')}</details><details><summary>旧版进度（历史）</summary>${historicalProgress()||'<p>本机暂无旧版进度。</p>'}</details></div>`;
  }else if(next==='fake-pause'){overlay.innerHTML='';
  }else if(next==='pause'||next==='suspend'){
-  overlay.innerHTML=`<div class="pixel-dialog"><h2>游戏暂停</h2><div class="pixel-actions">${button('resume','继续',true)}${button('retry','重试本关')}${button('notes','看卷轴')}</div></div>`;
+  overlay.innerHTML=`<div class="pixel-dialog"><h2>游戏暂停</h2><div class="pixel-actions">${button('resume','继续',true)}${button('retry','重试本关')}${button('notes','看卷轴')}${run&&canReturnForFinaleSign(run,scenes[run.index])?button('fetch-sign','回起点找牌子') : ''}</div></div>`;
  }else if(next==='notes'){
   const rows=Array.from(run.found,([id,entry])=>{
    entry.views=(entry.views||0)+1;
@@ -274,6 +274,7 @@ root.addEventListener('click',event=>{
  else if(action==='retry'&&run)retry();
  else if(action==='hint'&&run)setOverlay('hint');
  else if(action==='lec'&&run){queueEvent({type:'lec'});setOverlay('play')}
+ else if(action==='fetch-sign'&&run){queueEvent({type:'clear',x:0,y:0});setOverlay('play')}
  else if(action==='clear'&&run){challenge.record(0,256,{x:0,y:0});simulate(run,{direction:0,jump:false,event:{type:'clear'}});retry();}
  else if(action==='pause'&&run){if(mode==='fake-pause'){setOverlay('play');}else if(isRunning()&&scenes[run.index].troll===43){setOverlay('fake-pause');}else setOverlay(isRunning()?'pause':'play');}
  else if(action==='resume'&&run)setOverlay('play');
@@ -358,17 +359,22 @@ function paintObjects(scene){
   if(!caption){
    caption=document.createElement(drag.pausePanel?'div':'button');caption.className='pixel-sign-caption';if(drag.pausePanel){caption.classList.add('pixel-pause-platform');caption.innerHTML='<h2>游戏暂停</h2><div class="pixel-actions">'+button('resume','继续',true)+button('retry','重试本关')+button('notes','看卷轴')+'</div>';}objects.append(caption);
    caption.addEventListener('pointerdown',e=>{
-    if(!isRunning()||e.button!==0)return;e.preventDefault();e.stopPropagation();clearInput();stage.focus({preventScroll:true});
+    if(!isRunning()||e.button!==0||run.troll.drag.bridge)return;e.preventDefault();e.stopPropagation();clearInput();stage.focus({preventScroll:true});
     const d=run.troll.drag;signGesture={pointer:e.pointerId,start:worldPoint(e),box:{...d},view:cameraFor(scenes[run.index],run),rect:canvas.getBoundingClientRect(),preview:null,action:e.target.closest('[data-pixel-action]')?.dataset.pixelAction};
     queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2});if(e.isTrusted)caption.setPointerCapture(e.pointerId);
    });
    caption.addEventListener('pointermove',e=>{if(!signGesture||e.pointerId!==signGesture.pointer)return;const g=signGesture,v=g.view,b=g.rect,s=scenes[run.index];let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(isWorldFlipped(s,run)){x=1-x;y=1-y}g.preview=dragSignTo(g.box,g.start,{x:v.x+x*v.width,y:v.y+y*v.height});g.preview.x=Math.max(Math.max(s.offscreenLeft??-25,v.x+2),Math.min(s.right-g.box.w,v.x+v.width-g.box.w-2,g.preview.x));g.preview.y=Math.max(v.y+2,Math.min(200,v.y+v.height-g.box.h-2,g.preview.y));paintObjects(scenes[run.index]);});
    caption.addEventListener('pointerup',e=>{if(!signGesture)return;const g=signGesture;signGesture=null;if(g.preview&&Math.hypot(g.preview.x-g.box.x,g.preview.y-g.box.y)>1.5){suppressSignClick=true;queueEvent({type:'place',x:g.preview.x+g.box.w/2,y:g.preview.y});setTimeout(()=>{suppressSignClick=false},0);}else if(g.action){suppressSignClick=true;if(g.action==='resume')setOverlay('play');else if(g.action==='retry')retry();else if(g.action==='notes')setOverlay('notes');setTimeout(()=>{suppressSignClick=false},0);}paintObjects(scenes[run.index]);});
    caption.addEventListener('pointercancel',()=>{signGesture=null;paintObjects(scenes[run.index]);});
-   caption.addEventListener('click',e=>{if(!run?.troll?.drag){e.stopPropagation();return}if(suppressSignClick){e.preventDefault();e.stopPropagation();return}if(run.troll.drag.pausePanel)return;if(e.detail===0){const d=run.troll.drag;queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2})}});
+   caption.addEventListener('click',e=>{if(!run?.troll?.drag){e.stopPropagation();return}if(suppressSignClick){e.preventDefault();e.stopPropagation();return}if(run.troll.drag.pausePanel||run.troll.drag.bridge)return;if(e.detail===0){const d=run.troll.drag;queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2})}});
   }
   const d=signGesture?.preview||drag,v=cameraFor(scene,run),box=signScreenBox(d,v,stage.clientWidth,stage.clientHeight);
-  if(!drag.pausePanel)caption.textContent=drag.text;caption.setAttribute('aria-label',drag.text+'，拖动移动，或点选后点击空位放置');
+  if(scene.troll===50&&isWorldFlipped(scene,run)){box.left=stage.clientWidth-box.left;box.top=stage.clientHeight-box.top;}
+  if(drag.bridge){box.width=d.w/v.width*stage.clientWidth;box.height=d.h/v.height*stage.clientHeight;}
+  if(!drag.pausePanel)caption.textContent=drag.lines?.join('\n')||drag.text;
+  caption.setAttribute('aria-label',drag.bridge?drag.text+'，已架在坑中':drag.text+'，拖动移动，或点选后点击空位放置');
+  caption.classList.toggle('pixel-finale-sign',scene.troll===50);
+  caption.classList.toggle('is-bridge',Boolean(drag.bridge));
   caption.style.width=box.width+'px';caption.style.setProperty('min-height',box.height+'px','important');
   caption.style.left=box.left+'px';caption.style.top=box.top+'px';
   caption.hidden=!box.visible;
@@ -379,7 +385,7 @@ function paintObjects(scene){
  if(run.troll?.achievement&&!achievementSent){achievementSent=document.dispatchEvent(new Event('jiajia:actually-jumped',{cancelable:true}));}
  status.classList.toggle('pixel-quiz-question',scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open);
  status.classList.toggle('pixel-decoy-progress',scene.troll===37&&!run.troll.secret);
- status.textContent=scene.troll===32&&run.troll.at.doorFell!==undefined?'门掉下去了。珈珈还活着，按 R 自己重来。':scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===50&&run.troll.at.finale!==undefined&&run.sceneTime-run.troll.at.finale<2?'通关！？先等等……':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
+ status.textContent=scene.troll===32&&run.troll.at.doorFell!==undefined?'门掉下去了。珈珈还活着，按 R 自己重来。':scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===50&&run.player.x>=scene.finalePit.left-65&&!drag.bridge?'把开场的告示牌拖到坑里的托架上。':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
  for(const b of root.querySelectorAll('[data-pixel-key=left],[data-pixel-key=right],[data-pixel-key=jump]'))b.hidden=scene.troll===41;
 }
 function worldPoint(e){const b=canvas.getBoundingClientRect(),s=scenes[run.index],v=cameraFor(s,run);let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(isWorldFlipped(s,run)){x=1-x;y=1-y}return {x:v.x+x*v.width,y:v.y+y*v.height}}

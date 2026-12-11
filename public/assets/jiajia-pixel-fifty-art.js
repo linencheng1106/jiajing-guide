@@ -1,7 +1,7 @@
-import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-4';
-import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-4';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-4';
-import {drawSprite} from './jiajia-pixel-character.js?v=finale-4';
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-6';
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-6';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-6';
+import {drawSprite} from './jiajia-pixel-character.js?v=finale-6';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
@@ -35,12 +35,16 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   }
   for(const door of t.finalDoors)if(door.active&&!door.danger){portal(rect,door);text('☺',door,'#fff3b3');}
   if(r.sceneTime-(t.at.terminalCloud??Infinity)>=0&&r.sceneTime-t.at.terminalCloud<.32)cloud({x:1641,y:101,w:23,h:13});
-  if(!t.finalPassOpen){
-   const gate=s.finalRoofGate;
-   const sign={x:gate.x-70,y:52,w:65,h:11};
-   rect('#806448',sign.x,sign.y,sign.w,sign.h);
-   rect('#fff2cc',sign.x+1,sign.y+1,sign.w-2,sign.h-2);
-   text(t.finalSwarmCleared?'还有顶头砖没顶出':'史莱姆清完后开闸',sign);
+  const limit=s.finalClearance;
+  text('限高',{x:limit.x,y:limit.y+5,w:limit.w,h:9},'#fff2cc');
+  const {left,right,top}=s.finalePit,{w,h}=s.finaleSign,edge=(left+right-w)/2;
+  for(const x of [edge,edge+w-7]){
+   rect('#577470',x,top+h,7,9);
+   rect('#e1b976',x,top+h-2,7,3);
+   if(!t.drag.bridge){
+    rect('#a8895f',x,top,7,1);
+    rect('#a8895f',x===edge?x:x+6,top,1,6);
+   }
   }
  }
  for(const b of trollSolids(r,s)){
@@ -84,6 +88,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   else if(b.type==='sign'){rect('#f6d6a0',b.x,b.y,b.w,b.h);text(t.falling.text,b)}
   else if(b.type==='flag'){rect('#bd8777',b.x,b.y,2,b.h);rect('#f6d695',b.x+2,b.y,10,6)}
   else{for(let x=b.x;x<b.x+b.w;x+=5){rect('#b9506c',x,b.y+3,4,b.h-3);rect('#ffd3b6',x+1,b.y,2,b.h)}}
+  if(b.armored){rect('#435f65',b.x+2,b.y+2,b.w-4,5);rect('#b8d0cd',b.x+6,b.y,b.w-12,2);}
  }
  for(const m of t.monsters)if(!m.alive&&!m.fell){rect('#89ad92',m.x,m.y+m.h-4,m.w,4);rect('#fff0b3',m.x+3,m.y+m.h-3,2,1)}
  if(s.troll===3)for(const b of bushBodies(s,r)){rect('#547c65',b.x,b.y-5,b.w,5);rect('#7ca47c',b.x+2,b.y-8,b.w-4,7)}

@@ -42,7 +42,7 @@ test('The expanded vanishing route has timed-collapse boards and an aerial obstr
 });
 test('The finale has six question blocks, two roof-route bricks and two transfer platforms',()=>{
  const r=createRun(49),s=scenes[49];
- assert.equal(r.troll.drag,null);
+ assert.equal(r.troll.drag.text,'有的时候路不一定一直向前');
  assert.equal(s.hidden.filter(b=>b.id.startsWith('final-question-')).length,6);
  assert.equal(s.hidden.filter(b=>b.id.startsWith('final-head-')&&!b.effect).length,2);
  assert.ok(s.right>=4*352);

@@ -4,7 +4,7 @@ import {createRun, retryRun, scenes, simulate} from '../public/assets/jiajia-pix
 import {hit, leverBodies, on, trollEvent, trollExit, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor} from '../public/assets/jiajia-pixel-detail.js';
 import {navigate, observeInputs} from './helpers/campaign-pilot.ts';
-import {solveFinale} from './helpers/fifty-pilot.ts';
+import {event,solveFinale} from './helpers/fifty-pilot.ts';
 
 const tick = (run, direction=0, jump=false) => simulate(run, {direction,jump});
 const wait = (run, ticks) => {for(let i=0;i<ticks;i++)tick(run)};
@@ -174,14 +174,14 @@ test('The added finale flag only activates on its upper platform and respawns th
  tick(lower);
  assert.equal(lower.deaths,0);
  assert.equal(lower.checkpoint,null);
- solveFinale(run,true,'boarding');
+ solveFinale(run,true,'boarding',true);
  assert.equal(run.checkpoint?.id,point.id);
  retryRun(run);
  assert.equal(run.player.y+run.player.h,point.start[1]);
  wait(run,150);
  assert.equal(run.deaths,1);
  retryRun(run);
- solveFinale(run,true,'midpoint');
+ solveFinale(run,true,'midpoint',true);
  assert.ok(run.troll.swapRide);
  assert.equal(run.deaths,2);
  assert.equal(run.checkpoint?.id,'final-mid');
@@ -207,7 +207,7 @@ test('Landing past the finale midpoint flag saves even without a direct board sw
  assert.equal(run.troll.swapRide,false);
  assert.match(run.message,/到达检查点/);
  const atDoor=structuredClone(run);
- Object.assign(atDoor.troll,{open:true,finalPassOpen:true});
+ atDoor.troll.open=true;
  Object.assign(atDoor.player,{x:scene.exit.x,y:scene.exit.y});
  assert.ok(trollExit(atDoor,scene));
 
@@ -238,19 +238,25 @@ test('One descending stomp kills both overlapping slimes and side contact still 
  assert.equal(side.deaths,1);
 });
 
-test('Skipping the growth mushroom blocks both the lower route and the roof gate',()=>{
+test('The lower route punishes a normal-size entry even without a roof gate',()=>{
  const run=createRun(49),scene=scenes[49];
  solveFinale(run,true,'midpoint');
- navigate(run,1188,160,false,r=>r.player.grounded&&r.player.x>1182&&r.player.x<1189,r=>!r.troll.finalTaken.length);
- hold(run,75,1,true);
+ navigate(run,1244,160,false,r=>r.player.grounded&&r.player.x>=1231&&r.player.x<1254,r=>!r.troll.finalTaken.length);
  hold(run,200,1);
- assert.equal(run.lastThreat,'slime');
+ assert.ok(['slime','swarm-entry-spikes','swarm-middle-spikes'].includes(run.lastThreat),run.lastThreat);
  assert.deepEqual(run.troll.finalTaken,[]);
- // Even the two revealed bricks do not open the roof gate while the swarm remains.
- run.revealed.add('final-head-left');
- run.revealed.add('final-head-right');
- assert.ok(trollSolids(run,scene).some(b=>b.id==='final-roof-gate'));
- assert.equal(trollExit(run,scene),false);
+ assert.ok(!trollSolids(run,scene).some(b=>b.id==='final-roof-gate'));
+});
+
+test('A downward stomp does not remove the armored slime blocking the lower tunnel',()=>{
+ const run=createRun(49),scene=scenes[49],slime=run.troll.monsters.find(m=>m.armored);
+ const roof=scene.platforms.find(b=>b.x===1254);
+ assert.ok(160-(roof.y+roof.h)<slime.h+run.player.h);
+ Object.assign(run.player,{x:slime.x+5,y:slime.y-run.player.h-.05,vy:40,grounded:false});
+ tick(run);
+ assert.equal(run.lastThreat,'slime');
+ assert.equal(run.phase,'dead');
+ assert.ok(slime.alive);
 });
 
 test('Eating the first finale mushroom lets Jiajia walk through the opening spikes',()=>{
@@ -272,13 +278,11 @@ test('Eating the first finale mushroom lets Jiajia walk through the opening spik
  assert.equal(normal.deaths,1);
 });
 
-test('The finale requires clearing the swarm, backtracking and landing on both new bricks',()=>{
+test('Normal Jiajia reveals both bricks, takes the roof past living slimes and fits the clearance',()=>{
  const run=createRun(49),scene=scenes[49];
- let returnedAfterClearing=false;
  const landings=[];
  observeInputs(run,r=>{
-  if(r.troll.finalSwarmCleared&&r.player.x<1100)returnedAfterClearing=true;
-  if(!returnedAfterClearing||!r.player.grounded)return;
+  if(!r.player.grounded)return;
   for(const brick of scene.hidden.filter(b=>b.id.startsWith('final-head-'))){
    if(r.revealed.has(brick.id)&&on(r.player,brick)&&!landings.includes(brick.id))landings.push(brick.id);
   }
@@ -286,14 +290,34 @@ test('The finale requires clearing the swarm, backtracking and landing on both n
  solveFinale(run);
  assert.equal(run.phase,'won');
  assert.equal(run.deaths,0);
- const guards=run.troll.monsters.filter(m=>m.finalGuard);
- assert.ok(guards.length>=8&&guards.every(m=>m.knock===1));
- assert.ok(returnedAfterClearing);
+ assert.ok(run.troll.monsters.filter(m=>m.behaviour==='switch').every(m=>m.alive));
  assert.deepEqual(landings,['final-head-left','final-head-right']);
- assert.ok(run.troll.finalTaken.includes('final-question-5'));
+ assert.deepEqual(run.troll.finalTaken,[]);
  assert.ok(scene.hidden.every(b=>b.id!=='final-question-6'));
  assert.ok(scene.levers.every(lever=>run.troll.at[lever.id]!==undefined));
- assert.equal(run.troll.size,'big');
+ assert.ok(run.player.x>scene.finalClearance.x+scene.finalClearance.w);
+ assert.ok(run.troll.drag.bridge);
+ assert.equal(run.player.h,17);
+});
+
+test('The late growth mushroom clears the fast swarm but the exit beam physically blocks giant Jiajia',()=>{
+ const run=createRun(49),scene=scenes[49],limit=scene.finalClearance;
+ solveFinale(run,true,'midpoint');
+ navigate(run,1167,160,false,r=>r.troll.finalTaken.includes('final-question-5'));
+ for(const x of [1180,1240,1300,1375,1426,1474,1530])navigate(run,x,160);
+ const swarm=run.troll.monsters.filter(m=>m.behaviour==='switch');
+ assert.ok(swarm.length>=8&&swarm.every(m=>!m.alive&&m.knock===1));
+ navigate(run,limit.x-run.player.w/2,160,false,r=>r.troll.at.clearance!==undefined);
+ assert.equal(run.player.x+run.player.w,limit.x);
+ const forward=run.troll.reverse?-1:1;
+ hold(run,90,forward);
+ hold(run,90,forward,true);
+ assert.equal(run.phase,'playing');
+ assert.equal(run.player.x+run.player.w,limit.x);
+ assert.match(run.message,/太高/);
+ retryRun(run);
+ assert.equal(run.checkpoint?.id,'final-mid');
+ assert.equal(run.player.h,17);
 });
 
 test('Both finale flags spring immediately for all sizes and preserve only the true checkpoint',()=>{
@@ -395,7 +419,7 @@ test('Normal input branches can hit independently aimed finale hazards',()=>{
  const pending=new Map([
   ['approach-spikes',[10,179]],['landing-spikes',[438,502]],['transfer-shower',[718,820]],
   ['drop-door',[775,850]],['rising-umbrella',[805,930]],['side-door',[1070,1185]],
-  ['rise-door',[1495,1563]],['terminal-cloud',[1585,1640]],
+  ['rise-door',[1470,1520]],['terminal-cloud',[1585,1640]],
  ]);
  for(const sample of samples){
   if(![...pending.values()].some(([left,right])=>sample.player.x>=left&&sample.player.x<=right))continue;
@@ -432,7 +456,7 @@ test('Normal input branches can hit independently aimed finale hazards',()=>{
 
 test('Finale signs, checkpoint flags and question blocks have independent visible space',()=>{
  const scene=scenes[49],run=createRun(49),view=cameraFor(scene,run);
- const [sign,hiddenSign]=scene.finalSigns;
+ const sign=scene.finaleSign,[hiddenSign]=scene.finalSigns;
  assert.equal(sign.lines.join(''),'有的时候路不一定一直向前');
  assert.equal(hiddenSign.lines.join(''),'你以为你很聪明吗？');
  assert.ok(sign.x>=view.x&&sign.x+sign.w<=view.x+view.width&&sign.y>=view.y&&sign.y+sign.h<=view.y+view.height);
@@ -442,6 +466,57 @@ test('Finale signs, checkpoint flags and question blocks have independent visibl
  for(const flag of flags)for(const block of scene.hidden)assert.ok(!hit({...flag,x:flag.x-9,w:flag.w+18},block));
  assert.ok(!scene.hidden.some(b=>b.x>=1192&&b.x+b.w<=1230),'the gap contains no question block');
  assert.equal(leverBodies(run,scene).length,3);
+});
+
+test('The finale placard stays where it was dragged after death and R and cannot support a jump early',()=>{
+ const run=createRun(49),scene=scenes[49],sign=run.troll.drag;
+ event(run,'click',sign.x+sign.w/2,sign.y+sign.h/2);
+ simulate(run,{direction:0,jump:false,event:{type:'place',x:1200,y:120}});
+ assert.equal(run.troll.drag.x,sign.x);
+ event(run,'click',sign.x+sign.w/2,sign.y+sign.h/2);
+ event(run,'place',210,125);
+ const moved=structuredClone(run.troll.drag);
+ assert.ok(moved.x>sign.x);
+ assert.ok(!trollSolids(run,scene).some(b=>b.id===sign.id));
+ hold(run,250,1);
+ assert.equal(run.phase,'dead');
+ wait(run,75);
+ assert.deepEqual(run.troll.drag,moved);
+ retryRun(run);
+ assert.deepEqual(run.troll.drag,moved);
+});
+
+test('Returning to collect a forgotten placard leaves it at its last drop position',()=>{
+ const run=createRun(49),scene=scenes[49];
+ run.checkpoint={id:'final-mid',start:[1140,160],flags:[]};
+ run.player.x=1140;
+ run.troll.drag.x=410;
+ const moved=structuredClone(run.troll.drag);
+ event(run,'clear');
+ assert.equal(run.player.x,scene.start[0]);
+ assert.equal(run.checkpoint,null);
+ assert.deepEqual(run.troll.drag,moved);
+});
+
+test('The final pit requires the placard, and the installed bridge survives retries',()=>{
+ const run=createRun(49),scene=scenes[49],pit=scene.finalePit;
+ solveFinale(run,true,'pit',true);
+ const unbridged=structuredClone(run);
+ navigate(unbridged,pit.left,160,false,r=>r.player.grounded&&r.player.x>=pit.left-5);
+ const direction=unbridged.troll.reverse?-1:1;
+ hold(unbridged,165,direction,true);
+ assert.equal(unbridged.phase,'dead');
+ assert.ok(unbridged.player.x<pit.right);
+ const d=run.troll.drag,center=(pit.left+pit.right)/2;
+ assert.ok(!d.bridge);
+ event(run,'click',d.x+d.w/2,d.y+d.h/2);
+ event(run,'place',center,pit.top);
+ const installed=structuredClone(run.troll.drag);
+ assert.equal(installed.bridge,true);
+ assert.ok(trollSolids(run,scene).some(b=>b.id===d.id&&b.y===pit.top));
+ retryRun(run);
+ assert.deepEqual(run.troll.drag,installed);
+ assert.equal(run.checkpoint?.id,'final-mid');
 });
 
 test('Finale input inversions compose and temporary effects leave the lever latched',()=>{

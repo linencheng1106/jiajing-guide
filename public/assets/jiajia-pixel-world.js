@@ -1,7 +1,7 @@
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent} from './jiajia-pixel-fifty.js?v=finale-4';
-import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=finale-4';
-import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=finale-4';
-import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=finale-4';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-6';
+import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=finale-6';
+import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=finale-6';
+import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=finale-6';
 
 const area=(x,y,w,h)=>({x,y,w,h});
 const floor=(x,y,w,kind='stone')=>({...area(x,y,w,180-y),kind});
@@ -280,6 +280,13 @@ function applyDevices(run,scene,p){
 }
 export function simulate(run,input,dt=stepTime){
  if(input.retry){retryRun(run,input.clear);return}
+ if(input.event?.type==='clear'&&canReturnForFinaleSign(run,scenes[run.index])){
+  run.deaths++;
+  run.checkpoint=null;
+  startScene(run,true);
+  run.message='回到起点了。牌子留在上次放下的位置。';
+  return;
+ }
  if(input.event&&scenes[run.index].troll)trollEvent(run,scenes[run.index],input.event);
  if(run.phase==='dead'){
   run.deathTime-=dt;

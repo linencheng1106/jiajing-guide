@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-4';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-4';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-6';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-6';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -46,6 +46,7 @@ export const on=(p,b)=>p.x<b.x+b.w&&p.x+p.w>b.x&&Math.abs(p.y+p.h-b.y)<.1;
 export function resetTroll(r,s,preserve=false){
  const corpses=preserve&&s.troll===13?r.troll?.corpses||[]:[];
  const boardAttempts=preserve&&s.troll===44?(r.troll?.boardAttempts||0):0;
+ const finaleSign=s.troll===50&&(preserve?r.troll?.drag:null);
  r.troll={corpses,at:{},broken:[],monsters:[],shots:[],open:false,flag:false,door:{...s.exit},drag:null,selected:null,gravity:1,reverse:s.troll===7,oldJump:false,phase:0};
  const t=r.troll,n=s.troll;
  if(n===44)t.boardAttempts=boardAttempts;
@@ -55,6 +56,7 @@ export function resetTroll(r,s,preserve=false){
  if(n===16)t.monsters=[164,400,455,601].map((x,i)=>({...B(x,148,18,12),vx:i%2?-34:29,vy:0,alive:true,behaviour:i%3===0?'jump':'patrol',lastHop:-3}));
  if(n===50)t.monsters=[220,257,285,470,520,566,705,754,905,951].map((x,i)=>({...B(x,148,18,12),vx:i%3===0?45:i%3===1?-31:23,vy:0,alive:true,behaviour:i%4===0?'jump':i%4===1?'dash':'patrol',lastHop:-3}));
  if(n===50){
+  t.drag={...(finaleSign||s.finaleSign)};
   t.monsters[5].floorY=160;
   // The two gap enemies attack at board height instead of falling before arrival.
   Object.assign(t.monsters[7],{flight:true,home:787,flightHeight:78,flightRange:15,flightRise:8});
@@ -64,9 +66,9 @@ export function resetTroll(r,s,preserve=false){
    {...B(292,151,15,9),alive:true,vx:-35,vy:0,behaviour:'dash',patrolRight:300},
   );
   for(const [i,x] of [1266,1280,1295,1310,1324,1341,1358,1377].entries()){
-   const [w,h]=i===4?[34,32]:i%2?[16,11]:[18,12];
-   t.monsters.push({...B(x,160-h,w,h),vx:i%2?-22:24,vy:0,alive:true,finalGuard:true,
-    behaviour:i===4?'patrol':i%2?'switch':'jump',floorY:160,patrolRight:1400-w,power:-112,lastHop:-3});
+   const [w,h]=i===4?[34,39]:i%2?[16,11]:[18,12];
+   t.monsters.push({...B(x,160-h,w,h),vx:i%2?-48:56,vy:0,alive:true,armored:i===4,
+    behaviour:'switch',tempo:i,floorY:160,patrolRight:1400-w});
   }
  }
  if(n===11)t.monsters=[{...B(250,148,18,12),vx:18,vy:0,alive:true},{...B(522,148,18,12),vx:-16,vy:0,alive:true},{...B(1030,148,18,12),vx:24,vy:0,alive:true}];
@@ -136,7 +138,7 @@ export function trollSolids(r,s){
  const n=s.troll,t=r.troll,time=r.sceneTime,p=r.player,out=[];
  if(!t)return out;
  out.push(...comboSolids(r,s));
- if(t.drag&&!t.drag.meta)out.push({...t.drag,oneway:true});
+ if(t.drag&&!t.drag.meta&&(n!==50||t.drag.bridge))out.push({...t.drag,oneway:true});
  for(const [i,b] of t.corpses.entries())out.push({...b,id:'corpse-'+i,corpse:true,oneway:true});
  for(const m of t.monsters)if(!m.alive&&n===33)out.push({...m,id:'slime-corpse',y:m.y+m.h-4,h:4,oneway:true});
  if([11,17,19,21,37,38,44,48,49].includes(n)){
@@ -170,7 +172,6 @@ export function trollSolids(r,s){
   out.push({...B(960+30*Math.max(0,Math.min(1,shift/.21,(1.1-shift)/.35)),106,25,8),id:'final-shift',oneway:true,moving:true});
   out.push({...B(320,80,55,60),id:'early-big-wall'});
   if(t.leftFinale)out.push(s.leftGate);
-  if(!t.finalPassOpen)out.push(s.finalRoofGate);
  }
 
  if(n===23&&r.revealed.has('fragile-head')&&!t.broken.includes('head'))out.push(s.hidden[0]);
@@ -245,9 +246,39 @@ export function trollEvent(r,s,e){
   if(n===4&&hit(B(e.x,e.y,1,1),t.door)){t.open=true;t.openAt??=r.sceneTime;return}
   if(n===32&&hit(B(e.x,e.y,1,1),B(70,145,18,15))){t.flag=true;return}
   if(n===43&&hit(B(e.x,e.y,1,1),B(135,45,60,14))){if(t.drag?.pausePanel){t.selected='sign';return}t.drag={...B(120,55,100,30),id:'sign',text:'游戏暂停',pausePanel:true};t.selected='sign';return}
-  if(t.drag&&hit(B(e.x,e.y,1,1),t.drag)){t.selected='sign';return}
+  if(t.drag&&!t.drag.bridge&&hit(B(e.x,e.y,1,1),t.drag)&&(n!==50||signWithinView(t.drag,cameraFor(s,r)))){t.selected='sign';return}
+ }
+ if(n===50&&e.type==='place'&&t.selected){
+  t.selected=null;
+  const view=cameraFor(s,r),next=finaleSignPlacement(r,s,e.x,e.y);
+  if(!next||!signWithinView(t.drag,view)){
+   r.message='把牌子放在画面内，再向前走一段。';
+   return;
+  }
+  t.drag=next;
+  r.message=next.bridge?'牌子卡稳了。踩上去跳到门前。':'牌子留在这里了，倒下后也不会搬回去。';
+  return;
  }
  if(e.type==='place'&&t.drag&&t.selected){const b={...t.drag,x:Math.max(-25,Math.min(s.right-t.drag.w,e.x-t.drag.w/2)),y:Math.max(-25,Math.min(200,e.y))};if(!hit(r.player,b)&&![...s.platforms,...trollSolids(r,s).filter(a=>a.id!=='sign'),...s.hidden.filter(a=>r.revealed.has(a.id))].some(a=>hit(a,b))){Object.assign(t.drag,b,{meta:false});t.selected=null;r.message='牌子放好了。';}else r.message='这里放不下。再拖一次，或点击一块空位放置。';}
+}
+function signWithinView(sign,view){
+ return hit(sign,B(view.x,view.y,view.width,view.height));
+}
+export function finaleSignPlacement(r,s,centerX,y){
+ const sign=r.troll.drag,view=cameraFor(s,r);
+ if(!sign||sign.bridge||!Number.isFinite(centerX)||!Number.isFinite(y))return null;
+ const position={...sign,x:centerX-sign.w/2,y};
+ const {left,right,top}=s.finalePit;
+ if(position.x<Math.max(view.x,0)-.02||position.x+sign.w>Math.min(view.x+view.width,s.right)+.02
+    ||y<view.y-.02||y+sign.h>view.y+view.height+.02)return null;
+ if(r.player.x>=left-76&&Math.abs(centerX-(left+right)/2)<=13&&Math.abs(y-top)<=17){
+  return {...position,x:(left+right-sign.w)/2,y:top,bridge:true};
+ }
+ return position;
+}
+export function canReturnForFinaleSign(r,s){
+ return s.troll===50&&r.phase==='playing'&&r.checkpoint&&!r.troll.drag.bridge
+  &&r.troll.drag.x+r.troll.drag.w<cameraFor(s,r).x;
 }
 export function trollBefore(r,s,input,dt){
  const t=r.troll,n=s.troll,p=r.player,time=r.sceneTime;
@@ -331,6 +362,7 @@ export function trollTick(r,s,input,dt,old){
  const descending=p.vy>=0;
  let stomped=false;
  const tryStomp=monster=>{
+  if(monster.armored)return;
   if(!descending||!hit(p,monster)||old.y+old.h>monster.y+3)return;
   monster.alive=false;
   stomped=true;
@@ -343,13 +375,15 @@ export function trollTick(r,s,input,dt,old){
    else tryStomp(m);
    continue;
   }
-  if(m.behaviour==='switch'){
-   const mode=Math.floor((time+m.x*.001)/.82);
-   if(mode!==m.mode){
-    m.mode=mode;
-    m.vx=(mode%2?1:-1)*(mode%3?33:68);
-    if(m.grounded&&near(m.x,68))m.vy=-115;
-   }
+  if(m.behaviour==='switch'&&time>=(m.nextChange??m.tempo*.14)){
+   const beats=[.38,.87,.54,1.13,.67];
+   const speeds=[52,96,62,81,109];
+   const turn=m.turn??0;
+   const beat=(m.tempo+turn*2)%beats.length;
+   m.nextChange=time+beats[beat];
+   m.turn=turn+1;
+   m.vx=((turn+m.tempo)%3===1?-1:1)*speeds[beat];
+   if(!m.armored&&m.grounded&&near(m.x,78)&&beat!==1)m.vy=-120-(beat%3)*16;
   }
   if([16,45,50].includes(n)&&m.behaviour==='jump'&&m.grounded&&near(m.x,80)&&time-(m.lastHop??-2)>.95){m.vy=m.power||-235;m.lastHop=time;}
   if([45,50].includes(n)&&m.behaviour==='dash'&&near(m.x,75)&&!m.dashed){m.vx=Math.sign(p.x-m.x)*132;m.dashed=true;}
@@ -401,7 +435,7 @@ export function trollExit(r,s){
  if([4,20,28,46,50].includes(n)&&!t.open)return false;
  if([4,20].includes(n)&&r.sceneTime-(t.openAt??Infinity)<.4)return false;
  if(n===31&&!t.flag)return false;
- if(n===50&&(!t.finalPassOpen||!t.swapRide&&r.checkpoint?.id!=='final-mid'))return false;
+ if(n===50&&!t.swapRide&&r.checkpoint?.id!=='final-mid')return false;
  if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;
  if(n===29&&hit(t.drag,t.door))return false;
  if(n===32&&(t.at.doorFell!==undefined||r.player.x<t.door.x))return false;
@@ -487,9 +521,12 @@ function deepen(s){
  if(n===47){s.combo.push({kind:'slide',box:B(715,142,32),dx:-26,dy:0,trigger:680,delay:0},{kind:'roof',box:B(760,48,14,16),trigger:733,delay:.13});s.platforms.push(F(774,105));s.right=879;s.exit=B(844,134,18,26);s.hint='检查点之后，板子会假装等你。注意忽然换位的落点和门前的落刺。';}
  if(n===47){s.checkpoints=[];s.hint='旗子会躲开从左边追来的人。跳到它后面，回头碰旗杆。';}
  if(n===50){
-  s.right=1680;s.exit=B(1644,134,18,26);
+  s.right=1960;s.exit=B(1910,134,18,26);
+  s.finaleSign={...B(16,58,94,28),id:'sign',text:'有的时候路不一定一直向前',lines:['有的时候路','不一定一直向前']};
+  s.finalePit={left:1724,right:1852,top:146};
   const checkpointLedge=F(1127,65);
-  s.platforms=[F(-32,430),F(438,100),F(550,95),F(1060,37),checkpointLedge,F(1230,440),B(990,132,34,9),{...B(1059,132,13),oneway:true}];
+  s.platforms=[F(-32,430),F(438,100),F(550,95),F(1060,37),checkpointLedge,
+   F(1230,s.finalePit.left-1230),F(s.finalePit.right,s.right-s.finalePit.right),B(990,132,34,9),{...B(1059,132,13),oneway:true}];
   s.combo=[
    {kind:'slide',box:B(454,135,26),dx:28,dy:0,trigger:424,delay:0},
    {kind:'collapse',box:B(1097,160,30),trigger:1097,delay:.26},
@@ -498,13 +535,16 @@ function deepen(s){
    ...B(x,y,16,14),id:'final-question-'+i,effect:['big','small','flip','reverse','dark','big'][i],
   }));
   s.hidden.push(
-   {...B(1090,76,26,11),id:'final-head-left',kind:'brick'},
-   {...B(1174,76,29,11),id:'final-head-right',kind:'brick'},
+   {...B(1090,97,26,11),id:'final-head-left',kind:'brick'},
+   {...B(1174,94,35,12),id:'final-head-right',kind:'brick'},
   );
-  s.finalRoofGate={...B(1402,-90,11,166),id:'final-roof-gate',kind:'iron'};
+  s.finalClearance=B(1575,75,24,62);
   s.spikes=[
    {...B(160,151,12,9),id:'approach-spikes'},
    {...B(502,151,13,9),id:'landing-spikes'},
+   {...B(1270,151,14,9),id:'swarm-entry-spikes'},
+   {...B(1320,149,16,11),id:'swarm-middle-spikes'},
+   {...B(1370,151,18,9),id:'swarm-exit-spikes'},
    {...B(1438,151,12,9),id:'return-spikes'},
    {...B(1530,151,12,9),id:'exit-spikes'},
   ];
@@ -519,11 +559,11 @@ function deepen(s){
   ];
   s.doorTraps=[
    {...B(839,43,18,26),id:'drop-door',start:815,end:856,kind:'drop'},
-   {...B(1188,134,18,26),id:'side-door',start:1171,end:1199,kind:'side'},
-   {...B(1563,176,18,26),id:'rise-door',start:1538,end:1557,kind:'rise'},
+   {...B(1207,134,18,26),id:'side-door',start:1191,end:1215,kind:'side'},
+   {...B(1518,176,18,26),id:'rise-door',start:1488,end:1510,kind:'rise'},
   ];
   s.checkpoints=[{id:'final-mid',box:checkpointLedge,start:[1140,checkpointLedge.y]}];
-  s.route=[];s.bottom=255;s.hint='两块向右的板要中途换乘。到后段先吃大蘑菇，把矮顶下的史莱姆清完。回身向左，从下方顶出两块砖，再沿左边的小台、问号方块和顶头砖跳到屋顶。保持大体型也能到终点。';s.intro='所有见过的伎俩，都来参加最后一关。';
+  s.route=[];s.bottom=255;s.hint='用鼠标或手指把开场的「有的时候路不一定一直向前」一路拖到门前。倒下后牌子会留在原地。若把牌子落在前面，可以在暂停菜单里回起点取牌。两块向右的板要中途换乘。保持原来的大小，从小台和地面顶出两块砖，跳到二楼绕过史莱姆，再穿过出口前的矮梁。最后把牌子放到深坑里的托架上，踩着它跳过去。';s.intro='所有见过的伎俩，都来参加最后一关。';
  }
  const ambush={1:[197,106],3:[238,104],4:[282,108],6:[125,111],7:[112,106],15:[124,108],16:[116,106],20:[388,105],21:[625,94],24:[164,87],25:[232,104],26:[393,98],28:[104,107],29:[386,98],33:[109,91],34:[496,105],35:[448,78],38:[444,88],39:[110,108],42:[282,106],43:[244,126],46:[387,102],47:[555,105]};
  if(n===50){
@@ -532,14 +572,13 @@ function deepen(s){
   s.leftGate={...B(-35,-89,9,249),id:'final-left-gate',kind:'iron'};
   s.leftFakeDoor=B(-230,134,18,26);
   s.finalSigns=[
-   {...B(16,58,104,30),posts:[12],lines:['有的时候路','不一定一直向前']},
    {...B(-220,96,99,19),posts:[12,85],lines:['你以为你很聪明吗？'],left:true},
   ];
   s.platforms.push({...B(548,146,22),oneway:true},{...B(568,122,34),oneway:true});
   s.checkpoints.unshift({id:'final-boarding',box:B(572,102,22,20),start:[578,122]});
   s.platforms.push({...B(51,128,37),oneway:true},{...B(1496,125,28),oneway:true});
   s.falseFlags=[B(67,111,10,17),B(1505,108,10,17)];
-  s.platforms.push(B(1260,76,153,33),B(1402,109,11,51),B(1575,75,24,47));
+  s.platforms.push(B(1254,76,159,38),s.finalClearance);
  }
  if(ambush[n]){const [x,y]=ambush[n];s.hidden.push({...B(x,y,14,7),id:'ambush-head-'+n});}
  const headPositions={"ambush-head-1":[161,126],"ambush-head-3":[205,126],"ambush-head-4":[253,126],"ambush-head-6":[149,111],"ambush-head-7":[131,106],"combo-head-14":[174,106],"ambush-head-15":[145,108],"ambush-head-16":[87,126],"ambush-head-20":[352,126],"ambush-head-21":[476,103],"ambush-head-24":[130,106],"ambush-head-25":[199,126],"ambush-head-26":[351,126],"combo-head-27":[132,106],"ambush-head-28":[125,107],"ambush-head-29":[352,126],"chase-head":[330,126],"chase-head-2":[545,126],"ambush-head-34":[461,126],"ambush-head-35":[419,103],"ambush-head-38":[409,105],"ambush-head-39":[78,126],"king-head":[153,126],"ambush-head-42":[249,126],"ambush-head-43":[68,126],"ambush-head-46":[352,126],"ambush-head-47":[519,126],"vanish-head":[626,111],"ambush-head-33":[203,122]};
@@ -717,15 +756,9 @@ function tickFinale(r,s,dt){
  const cloudAge=time-(t.at.terminalCloud??Infinity);
  if(cloudAge>=.32&&cloudAge<1.33)t.cloud={...B(1641-(cloudAge-.32)*106,101+(cloudAge-.32)*94,23,13),id:'terminal-cloud'};
  else t.cloud=null;
- const cleared=t.finalTaken.includes('final-question-5')&&t.monsters.every(m=>!m.finalGuard||!m.alive&&!m.fell);
- if(cleared&&!t.finalSwarmCleared){
-  t.finalSwarmCleared=true;
-  r.message='史莱姆清完了！回到左边，踩着顶出的砖上屋顶。';
- }
- if(t.finalSwarmCleared&&r.revealed.has('final-head-left')&&r.revealed.has('final-head-right'))t.finalPassOpen=true;
- if(!cleared&&p.x>1235&&t.size!=='big'&&t.at.slimeWarning===undefined){
-  once(t,'slimeWarning',time);
-  r.message='要靠变大后的冲撞清完这群史莱姆，屋顶的闸门才会打开。';
+ if(t.size==='big'&&p.x+p.w>=s.finalClearance.x-.02&&p.x<s.finalClearance.x&&t.at.clearance===undefined){
+  once(t,'clearance',time);
+  r.message='珈珈太高了，过不去。按 R 回检查点，试试头顶那条路。';
  }
 }
 function tickHudAttacks(r,s){

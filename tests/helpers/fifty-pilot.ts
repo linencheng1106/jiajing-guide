@@ -2,13 +2,28 @@ import {on,stepBodies,trollSolids} from '../../public/assets/jiajia-pixel-fifty.
 import {cameraFor} from '../../public/assets/jiajia-pixel-detail.js';
 import {createRun,scenes,simulate} from '../../public/assets/jiajia-pixel-world.js';import {navigate,advance,solveOld} from './campaign-pilot.ts';
 export function event(r,type,x=0,y=0){if(['click','place'].includes(type)){const v=cameraFor(scenes[r.index],r);if(x<v.x||x>v.x+v.width||y<v.y||y>v.y+v.height)throw Error('Offscreen pointer target '+r.index+': '+x+','+y)}advance(r,{direction:0,jump:false,event:{type,x,y}})}
-export function solveFinale(r,withoutMushrooms=false,through='exit'){
+export function carryFinaleSign(r,nextX=r.player.x){
+ const s=scenes[49],d=r.troll.drag,v=cameraFor(s,r);
+ if(d.bridge||d.x+d.w/2<v.x||d.x+d.w/2>v.x+v.width||d.y+d.h/2<v.y||d.y+d.h/2>v.y+v.height)return;
+ const x=Math.min(v.x+v.width-d.w/2-3,r.player.x+100);
+ if(d.x+d.w/2>r.player.x-45&&d.x+d.w/2>nextX-135)return;
+ event(r,'click',d.x+d.w/2,d.y+d.h/2);
+ event(r,'place',x,Math.max(v.y+3,Math.min(58,v.y+v.height-d.h-3)));
+}
+export function solveFinale(r,withoutMushrooms=true,through='exit',carry=through==='exit'){
  const accept=withoutMushrooms?q=>q.troll.finalTaken.length===0:undefined;
- const go=(x,y=160,condition?)=>navigate(r,x,y,false,condition,accept);
+ const go=(x,y=160,condition?)=>{
+  if(carry)carryFinaleSign(r,x);
+  navigate(r,x,y,false,condition,accept);
+  if(carry)carryFinaleSign(r);
+ };
+ if(carry&&r.checkpoint?.id==='final-mid'&&r.troll.drag.x+r.troll.drag.w<cameraFor(scenes[49],r).x)event(r,'clear');
  if(!r.checkpoint){
   while(r.player.x<145&&r.phase==='playing')advance(r,{direction:1,jump:false});
   go(188,160,q=>q.troll.at['final-lever-1']!==undefined);
-  for(const x of [230,300,390,450])go(x);
+  go(230);
+  if(carry){go(305);go(338);}else go(300);
+  for(const x of [390,450])go(x);
   go(470,135);
   go(554,146);
   go(584,122,q=>q.checkpoint?.id==='final-boarding');
@@ -19,28 +34,35 @@ export function solveFinale(r,withoutMushrooms=false,through='exit'){
   const beforeTransfer=q=>!q.troll.swapRide&&(!accept||accept(q));
   navigate(r,614,127,false,q=>q.troll.at.rideStart!==undefined&&onFirstFerry(q),beforeTransfer);
   navigate(r,689,127,false,q=>q.troll.at['final-lever-2']!==undefined&&onFirstFerry(q),beforeTransfer);
+  if(carry)carryFinaleSign(r);
   if(through==='first-ferry')return;
   go(746,106,q=>q.troll.swapRide&&q.player.x>720&&q.player.x<755&&q.player.grounded);
+  if(carry)go(756,106);
   for(const [x,y] of [[780,106],[823,106],[900,106],[1040,106],[1090,160]])go(x,y);
   go(1146,160,q=>q.checkpoint?.id==='final-mid');
  }
  if(through==='midpoint')return;
- go(1167,160,q=>q.troll.size==='big');
- for(const x of [1180,1240,1300,1375])go(x);
- go(1382,160,q=>q.troll.finalSwarmCleared);
- for(const x of [1260,1240,1180])go(x);
- go(1178,160,q=>q.revealed.has('final-head-right'));
+ go(1188,160,q=>q.revealed.has('final-head-right'));
  go(1140);
- go(1091,160,q=>q.revealed.has('final-head-left'));
  go(1059,132,q=>q.player.grounded&&Math.abs(q.player.y+q.player.h-132)<.1);
- go(1078,103,q=>q.player.grounded&&on(q.player,scenes[49].hidden[4]));
- go(1108,76,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-left')));
+ go(1090,132,q=>q.revealed.has('final-head-left'));
+ go(1059,132,q=>q.player.grounded&&Math.abs(q.player.y+q.player.h-132)<.1);
+ go(1108,97,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-left')));
  go(1168,100,q=>q.player.grounded&&on(q.player,scenes[49].hidden[5]));
- go(1196,76,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-right')));
+ go(1196,94,q=>q.player.grounded&&on(q.player,scenes[49].hidden.find(b=>b.id==='final-head-right')));
  go(1275,76);
  go(1404,76);
  go(1474,160,q=>q.troll.at['final-lever-3']!==undefined);
  for(const x of [1515,1548,1598])go(x);
+ go(1658);
+ const pit=scenes[49].finalePit;
+ go(pit.left-18);
+ if(through==='pit')return;
+ const sign=r.troll.drag;
+ event(r,'click',sign.x+sign.w/2,sign.y+sign.h/2);
+ event(r,'place',(pit.left+pit.right)/2,pit.top);
+ go((pit.left+pit.right)/2,pit.top,q=>q.troll.drag.bridge&&q.player.grounded&&on(q.player,q.troll.drag));
+ go(pit.right+16);
  navigate(r,scenes[49].exit.x,160,true,undefined,accept);
 }
 export function solve(r){const n=r.index+1,s=scenes[r.index];
