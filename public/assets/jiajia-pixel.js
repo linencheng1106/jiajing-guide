@@ -1,11 +1,11 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=mobile-camera-1';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=mobile-camera-1';
-import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=mobile-camera-1';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=mobile-camera-1';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=mobile-gait-1';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=mobile-gait-1';
+import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=mobile-gait-1';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=mobile-gait-1';
 import {createChallenge} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=mobile-camera-1';
-import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=mobile-camera-1';
-import {drawWorld} from './jiajia-pixel-art.js?v=mobile-camera-1';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=mobile-gait-1';
+import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=mobile-gait-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=mobile-gait-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -56,6 +56,7 @@ const AudioContextClass=window.AudioContext??window.webkitAudioContext;
 let audio,audioTools,earlyAudioContext,audioLoadFailed=false;
 let audioForeground=!document.hidden;
 let run=null, mode='intro', previous=null, accumulator=0;
+const gait={phase:.2,moving:false};
 let officialRun=false,selectedPractice=false;
 let savedPrize=false, pendingJump=false,pendingInteract=false;
 const progressKey='jiajia.pixel.campaign-50-v4';
@@ -221,7 +222,12 @@ function setOverlay(next,focus=true){
 }
 function playStep(input){
  const before=audio&&audioTools.pixelAudioFrame(run,scenes[run.index]);
+ const player=run.player,previousX=player.x;
  simulate(run,input);
+ const distance=run.player.x-previousX;
+ gait.moving=run.player===player&&run.player.grounded&&Math.abs(distance)>.004
+  &&Math.abs(distance)<8&&Math.sign(distance)===run.direction;
+ if(gait.moving)gait.phase=(gait.phase+Math.abs(distance)/run.player.h)%1;
  if(!before)return;
  for(const cue of audioTools.pixelAudioCues(before,run,scenes[run.index]))audio.play(cue);
  if(before.index!==run.index)updateAudioTrack();
@@ -256,7 +262,7 @@ function paint(){
  const speech=run&&run.elapsed-(run.noviceAt??-Infinity)<4?novicePrompts[run.noviceStep]:run?.message||'';
  root.querySelector('[data-pixel-key="interact"]').setAttribute('aria-label',prompt?'互动：'+prompt:'互动');
  if(message.textContent!==speech)message.textContent=speech;
- drawWorld(ctx,scene,run,motion.matches,view);
+ drawWorld(ctx,scene,run,motion.matches,view,gait);
  paintObjects(scene);
 }
 function frame(now){
@@ -293,6 +299,7 @@ async function start(saved=null,official=false,practice=false){
  officialRun=official;
  selectedPractice=practice;
  run=createRun(saved?.index||0);
+ gait.phase=.2;gait.moving=false;
  if(saved){
   run.elapsed=saved.elapsed;
   run.deaths=saved.deaths;
@@ -324,6 +331,7 @@ function retry(){
  signGesture=null;dragging=false;
  clearInput();
  audio?.clearEffects();
+ gait.phase=.2;gait.moving=false;
  challenge.record(0,8);retryRun(run);accumulator=0;setOverlay('play');audio?.play('respawn');paint();
 }
 root.addEventListener('click',event=>{

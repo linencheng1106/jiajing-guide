@@ -3,6 +3,7 @@ import test from 'node:test';
 import {createRun, retryRun, scenes, simulate} from '../public/assets/jiajia-pixel-world.js';
 import {hit, leverBodies, on, trollEvent, trollExit, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor,landscapeCameraFor} from '../public/assets/jiajia-pixel-detail.js';
+import {runningFoot} from '../public/assets/jiajia-pixel-character.js';
 import {navigate, observeInputs} from './helpers/campaign-pilot.ts';
 import {event,solveFinale} from './helpers/fifty-pilot.ts';
 
@@ -205,6 +206,19 @@ test('The landscape view raises the ordinary floor while keeping high platforms 
  assert.ok(run.player.y-high.y>=14);
  const flipped=createRun(41),flippedScene=scenes[41];
  assert.deepEqual(landscapeCameraFor(flippedScene,flipped),cameraFor(flippedScene,flipped));
+});
+
+test('The running cycle keeps a shoe on the floor while the other swings forward',()=>{
+ let lifted=0;
+ for(let i=0;i<100;i++){
+  const phase=i/100,first=runningFoot(phase),second=runningFoot((phase+.5)%1);
+  assert.equal(Math.max(first.y,second.y),0);
+  if(Math.min(first.y,second.y)<-12)lifted++;
+ }
+ assert.ok(lifted>50);
+ assert.ok(runningFoot(.1).x>runningFoot(.4).x);
+ assert.ok(runningFoot(.7).x<runningFoot(.9).x);
+ assert.ok(Math.abs(runningFoot(.9999).x-runningFoot(0).x)<.01);
 });
 
 test('The added finale flag only activates on its upper platform and respawns there safely',()=>{
