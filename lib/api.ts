@@ -145,6 +145,10 @@ export async function createApi(env:SiteEnv,database:Database|null,options:ApiOp
     return json({ok:true});
    }
    const user=await session(cookie);
+   if(path==='/api/games/finale-discovery'){
+    await limit('finale-discovery:'+ip,40,3600000);
+    return json(await rankings.discoverFinale(b.browser,user?.id));
+   }
    if(!user)fail(401,'请先登录。');
    if(path==='/api/games/start'){await limit('game-start:'+user.id,30,3600000);return json(await rankings.begin(user.id,b.game))}
    if(path==='/api/games/settle'){await limit('game-settle:'+user.id,40,3600000);return json(await rankings.settle(user.id,b.id,b.log))}

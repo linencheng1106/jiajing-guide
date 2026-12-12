@@ -166,6 +166,30 @@ test('The finale left room locks behind the player and its fake exit kills on co
  assert.ok(!run.troll.leftFinale);
 });
 
+test('Jumping over the left decoy reveals the hidden road and reaches the real finale door from the right',()=>{
+ const run=createRun(49),scene=scenes[49],door=scene.exit;
+ for(let frames=0;frames<300&&run.player.x>-180;frames++)tick(run,-1);
+ assert.ok(!run.troll.leftPassage);
+ assert.equal(cameraFor(scene,run).x,-274);
+ navigate(run,-270,160,false,r=>r.troll.leftPassage&&r.player.grounded);
+ hold(run,60,-1);
+ assert.ok(cameraFor(scene,run).x<-274);
+ for(let frames=0;frames<300&&!run.finaleDiscovery&&run.phase==='playing';frames++)tick(run,-1);
+ assert.ok(run.finaleDiscovery);
+ assert.ok(run.player.x>door.x+door.w);
+ assert.equal(run.troll.swapRide,false);
+ assert.equal(run.noviceStep,0);
+ hold(run,150,0);
+ assert.equal(run.phase,'playing');
+ assert.equal(run.troll.door.y,door.y);
+ event(run,'click',door.x+6,door.y+11);
+ hold(run,55,0);
+ for(let frames=0;frames<90&&run.phase==='playing';frames++)tick(run,-1);
+ assert.equal(run.phase,'won');
+ assert.equal(run.deaths,0);
+ assert.doesNotMatch(scene.hint,/彩蛋|隐藏路线/);
+});
+
 test('The added finale flag only activates on its upper platform and respawns there safely',()=>{
  const run=createRun(49),scene=scenes[49];
  const point=scene.checkpoints.find(p=>p.id==='final-boarding');

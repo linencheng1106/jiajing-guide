@@ -175,3 +175,9 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
  }
  .pixel-console.is-immersive .pixel-hud { justify-content: end; }
 }
+.pixel-overlay #pixel-practice-level,
+.pixel-overlay #pixel-practice-level option {
+ color:#000;
+ background:#fff8df;
+ color-scheme:light;
+}

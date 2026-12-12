@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {openSqlite} from '../lib/db-sqlite.ts';
 import {createApi} from '../lib/api.ts';
 import {makeRun,step} from '../public/assets/jiajia-doodle-world.js';
+import {randomUUID} from 'node:crypto';
 
 test('Game API requires a real session and same origin; score comes from replay',async()=>{
  const db=openSqlite(mkdtempSync(join(tmpdir(),'jiajing-game-api-'))),origin='http://127.0.0.1:4388';
@@ -25,4 +26,19 @@ test('Game API requires a real session and same origin; score comes from replay'
  assert.deepEqual(Object.keys(board.rows[0]).sort(),['nickname','score','duration','deaths','revived','rank','mine'].sort());
  assert.equal((await request('games/settle',{id:ticket.id,log})).status,401);
  assert.equal((await request('games/rankings?game=other')).status,400);
+});
+
+test('Finale discoverers receive a global ordinal that stays fixed on retry',async()=>{
+ const db=openSqlite(mkdtempSync(join(tmpdir(),'jiajing-finale-discovery-'))),origin='http://127.0.0.1:4388';
+ const send=await createApi({},db,{local:true,origin,storage:'sqlite'});
+ const claim=(browser:string,source=origin)=>send(new Request(origin+'/api/games/finale-discovery',{
+  method:'POST',headers:{Origin:source,'Content-Type':'application/json'},body:JSON.stringify({browser}),
+ }),'discovery-fixture-ip');
+ const first=randomUUID(),second=randomUUID();
+ const results=await Promise.all([claim(first),claim(second),claim(first)]);
+ const [one,two,retry]=await Promise.all(results.map(r=>r.json()));
+ assert.deepEqual([one.ordinal,two.ordinal].sort(),[1,2]);
+ assert.equal(retry.ordinal,one.ordinal);
+ assert.equal((await claim('invalid')).status,400);
+ assert.equal((await claim(randomUUID(),'https://elsewhere.example')).status,403);
 });

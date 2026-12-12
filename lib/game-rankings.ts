@@ -6,7 +6,7 @@ import {makeRun,step,developerRevive} from '../public/assets/jiajia-doodle-world
 import {shoot} from '../public/assets/jiajia-doodle-combat.js';
 import {createRun,simulate,startScene,retryRun,noviceHelpAction} from '../public/assets/jiajia-pixel-world.js';
 
-export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-50-traps-v24'};
+export const gameRules={doodle:'doodle-tilt-v1',pixel:'pixel-50-traps-v25'};
 export function replayGame(game:string,seed:number,log:any[]){
  if(!Object.hasOwn(gameRules,game))fail(400,'未知游戏。');
  if(!Array.isArray(log)||!log.length||log.length>18000)fail(400,'操作记录长度无效。');
@@ -42,6 +42,8 @@ export async function createGameRankings(db:Database|null){
  if(db){
   await db.query(`CREATE TABLE IF NOT EXISTS jiajing.game_runs(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES jiajing.users(id),game TEXT NOT NULL,version TEXT NOT NULL,seed INTEGER NOT NULL,created BIGINT NOT NULL,settled BIGINT,score INTEGER,duration INTEGER,deaths INTEGER,revived INTEGER)`);
   await db.query(`CREATE TABLE IF NOT EXISTS jiajing.game_records(user_id INTEGER NOT NULL REFERENCES jiajing.users(id),game TEXT NOT NULL,version TEXT NOT NULL,first_id TEXT NOT NULL,best_id TEXT NOT NULL,PRIMARY KEY(user_id,game,version))`);
+  await db.query('CREATE TABLE IF NOT EXISTS jiajing.finale_discoveries(player TEXT PRIMARY KEY,ordinal INTEGER NOT NULL UNIQUE)');
+  await db.query("INSERT INTO jiajing.finale_discoveries(player,ordinal) VALUES('sequence',0) ON CONFLICT(player) DO NOTHING");
  }
  const check=(game:string)=>{if(!Object.hasOwn(gameRules,game))fail(400,'未知游戏。');return gameRules[game as keyof typeof gameRules]};
  async function board(game:string,kind:string,userId?:number,requestedVersion?:string){
@@ -86,5 +88,18 @@ export async function createGameRankings(db:Database|null){
   const {rows:[{n}]}=await db.query('SELECT COUNT(*) AS n FROM jiajing.game_records g JOIN jiajing.game_runs r ON r.id=g.best_id WHERE g.game=? AND g.version=? AND (r.score<? OR (r.score=? AND r.duration>?))',row.game,version,result.score,result.score,result.duration);
   return {ok:true,...result,first:first.mine,best:best.mine,fresh,exceeded:Number(n),version};
  }
- return {board,begin,settle};
+ async function discoverFinale(browser:unknown,userId?:number){
+  if(!db)fail(503,'发现者编号暂不可用。');
+  if(typeof browser!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(browser))fail(400,'发现者标识无效。');
+  const player=userId?'account:'+userId:'browser:'+browser;
+  return db.transaction(async sql=>{
+   // Serialize first discoveries across workers while keeping repeat claims idempotent.
+   await sql.query("UPDATE jiajing.finale_discoveries SET ordinal=0 WHERE player='sequence'");
+   const {rows:[existing]}=await sql.query('SELECT ordinal FROM jiajing.finale_discoveries WHERE player=?',player);
+   if(existing)return {ordinal:Number(existing.ordinal)};
+   const {rows:[next]}=await sql.query('INSERT INTO jiajing.finale_discoveries(player,ordinal) SELECT ?,MAX(ordinal)+1 FROM jiajing.finale_discoveries RETURNING ordinal',player);
+   return {ordinal:Number(next.ordinal)};
+  });
+ }
+ return {board,begin,settle,discoverFinale};
 }

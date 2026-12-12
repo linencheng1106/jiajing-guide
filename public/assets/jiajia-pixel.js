@@ -1,12 +1,12 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-10';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-10';
-import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-10';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-10';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-11';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-11';
+import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-11';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-11';
 import {createChallenge,mountRankings} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-10';
-import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=finale-10';
-import {drawWorld} from './jiajia-pixel-art.js?v=finale-10';
-import {clearTunes} from './jiajia-pixel-levels.js?v=finale-10';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-11';
+import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=finale-11';
+import {drawWorld} from './jiajia-pixel-art.js?v=finale-11';
+import {clearTunes} from './jiajia-pixel-levels.js?v=finale-11';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -59,6 +59,38 @@ const playingTones=new Set();
 function stopSounds(){for(const o of playingTones){try{o.stop()}catch{}}playingTones.clear()}
 let savedPrize=false, pendingJump=false,pendingInteract=false;
 const progressKey='jiajia.pixel.campaign-50-v4';
+const finaleDiscoveryKey='jiajia.pixel.finale-discovery';
+const finaleAchievement='开发者很高兴有人发现了这个彩蛋';
+let finaleDiscovery={},claimingFinale=false,finaleRetryAt=0;
+try{finaleDiscovery=JSON.parse(localStorage.getItem(finaleDiscoveryKey)||'{}')||{}}catch{}
+function saveFinaleDiscovery(){
+ try{localStorage.setItem(finaleDiscoveryKey,JSON.stringify(finaleDiscovery))}catch{}
+}
+function discoveryText(){
+ const ordinal=finaleDiscovery.ordinal;
+ return '获得成就「'+finaleAchievement+'」 · '+(Number.isSafeInteger(ordinal)&&ordinal>0?'你是第 '+ordinal+' 位发现者':claimingFinale?'正在查询发现顺序…':'发现者编号待同步');
+}
+async function claimFinaleDiscovery(){
+ if(claimingFinale||finaleDiscovery.ordinal||Date.now()<finaleRetryAt)return;
+ claimingFinale=true;
+ try{
+  finaleDiscovery.browser ||= crypto.randomUUID();
+  saveFinaleDiscovery();
+  const response=await fetch('/api/games/finale-discovery',{
+   method:'POST',headers:{'Content-Type':'application/json','X-Jiajing-Request':'1'},
+   body:JSON.stringify({browser:finaleDiscovery.browser}),signal:AbortSignal.timeout(10000),
+  });
+  const {ordinal}=await response.json();
+  if(!response.ok||!Number.isSafeInteger(ordinal)||ordinal<1)throw Error();
+  finaleDiscovery.ordinal=ordinal;
+  saveFinaleDiscovery();
+ }catch{finaleRetryAt=Date.now()+30000}
+ finally{
+  claimingFinale=false;
+  const result=overlay.querySelector('[data-finale-discovery]');
+  if(result)result.textContent=discoveryText();
+ }
+}
 function historicalProgress(){try{return ['jiajia.pixel.campaign-40-r2','jiajia.pixel.campaign-40','jiajia.pixel.campaign-15'].map(key=>{const p=JSON.parse(localStorage.getItem(key)||'null');return p&&Number.isInteger(p.index)&&p.index>=0&&p.index<40?'<p>'+ (key.endsWith('15')?'十五关':'四十关')+'旧版：第 '+(p.index+1)+' 关'+(p.finished?' · 已完成':'')+'（历史记录，不计入新版榜）</p>':''}).join('')}catch{return ''}}
 
 let savedRun=readProgress();
@@ -179,6 +211,7 @@ function setOverlay(next,focus=true){
   overlay.innerHTML=`<div class="pixel-dialog"><h2>珈珈回来了！</h2><p>卷轴修订完成。遇到过不去的路，也可以先回头看看。</p>
    <p>通关 ${scenes.length} / ${scenes.length} · 倒下 ${run.deaths} 次 · 用时 ${secondsLabel(run.elapsed)} · 发现 ${run.found.size} 个机关</p>
    <p>${savedPrize?'首通贴纸「像素珈珈」与「开发者也服了」已加入贴纸册。':'已通关。当前浏览器无法保存贴纸。'}</p>
+   ${run.finaleDiscovery?`<p role="status" data-finale-discovery>${discoveryText()}</p>`:''}
    <div class="pixel-actions">${button('official','再开正式挑战',true)}${button('start','再练习一局')}<a href="/assistant?scroll=games">回珈珈的卷轴</a><a href="/assistant?scroll=stickers">去贴纸册</a></div></div>`;
  }
  if(next!=='play'&&next!=='fake-pause'&&run)root.querySelectorAll('.pixel-object-ui .pixel-sign-caption,.pixel-hud-projectile').forEach(e=>e.remove());
@@ -250,6 +283,7 @@ function frame(now){
   }
   paint();
  }else accumulator=0;
+ if((run?.finaleDiscovery||finaleDiscovery.browser)&&!finaleDiscovery.ordinal&&!claimingFinale&&Date.now()>=finaleRetryAt)claimFinaleDiscovery();
  requestAnimationFrame(frame);
 }
 let starting=false;
@@ -400,6 +434,11 @@ function paintObjects(scene){
  if(run.troll?.achievement&&!achievementSent){achievementSent=document.dispatchEvent(new Event('jiajia:actually-jumped',{cancelable:true}));}
  status.classList.toggle('pixel-quiz-question',scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open);
  status.classList.toggle('pixel-decoy-progress',scene.troll===37&&!run.troll.secret);
+ if(scene.troll===50&&run.troll.secretExit){
+  const announcement=discoveryText();
+  if(status.textContent!==announcement)status.textContent=announcement;
+  return;
+ }
  status.textContent=scene.troll===32&&run.troll.at.doorFell!==undefined?'门掉下去了。珈珈还活着，按 R 自己重来。':scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
  for(const b of root.querySelectorAll('[data-pixel-key=left],[data-pixel-key=right],[data-pixel-key=jump]'))b.hidden=scene.troll===41;
 }

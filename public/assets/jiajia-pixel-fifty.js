@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-10';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-10';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-11';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-11';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -434,7 +434,7 @@ export function trollExit(r,s){
  if([4,20,28,46,50].includes(n)&&!t.open)return false;
  if((n===4||t.doorShow)&&r.sceneTime-(t.openAt??Infinity)<.4)return false;
  if(n===31&&!t.flag)return false;
- if(n===50&&r.noviceStep!==2&&!t.swapRide&&r.checkpoint?.id!=='final-mid')return false;
+ if(n===50&&!t.secretExit&&r.noviceStep!==2&&!t.swapRide&&r.checkpoint?.id!=='final-mid')return false;
  if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;
  if(n===29&&hit(t.drag,t.door))return false;
  if(n===32&&(t.at.doorFell!==undefined||r.player.x<t.door.x))return false;
@@ -569,10 +569,11 @@ function deepen(s){
  }
  const ambush={1:[197,106],3:[238,104],4:[282,108],6:[125,111],7:[112,106],15:[124,108],16:[116,106],20:[388,105],21:[625,94],24:[164,87],25:[232,104],26:[393,98],28:[104,107],29:[386,98],33:[109,91],34:[496,105],35:[448,78],38:[444,88],39:[110,108],42:[282,106],43:[244,126],46:[387,102],47:[555,105]};
  if(n===50){
-  s.offscreenLeft=-266;
-  s.platforms.unshift(F(-266,234));
+  s.offscreenLeft=-440;
+  s.platforms.unshift(F(s.offscreenLeft,408));
   s.leftGate={...B(-35,-89,9,249),id:'final-left-gate',kind:'iron'};
   s.leftFakeDoor=B(-230,134,18,26);
+  s.leftReveal=-250;
   s.finalSigns=[
    {...B(-220,96,99,19),posts:[12,85],lines:['你以为你很聪明吗？'],left:true},
   ];
@@ -707,6 +708,13 @@ function tickFinale(r,s,dt){
   r.lastThreat='left-fake-door';
   r.trollDeath='这扇门也不是真的。';
   return;
+ }
+ if(t.leftFinale&&p.x+p.w<=s.leftReveal)t.leftPassage=true;
+ if(t.leftPassage&&!t.secretExit&&p.grounded&&p.x<=s.offscreenLeft+2){
+  Object.assign(p,{x:s.exit.x+s.exit.w+7,facing:-1,coyote:0,buffer:0});
+  t.doorShow.stage=4;
+  t.secretExit=true;
+  r.finaleDiscovery=true;
  }
  const falseFlag=s.falseFlags.find(flag=>hit(p,flag));
  if(falseFlag){

@@ -64,6 +64,7 @@ const jiajiaStickers=[
  {id:'stopwatch',label:'分秒不差',symbol:'秒',rule:'在掐秒挑战中，停表成绩精确命中目标'},
  {id:'pixel50',label:'开发者也服了',symbol:'50',rule:'走完五十关操作陷阱冒险'},
  {id:'actually-jumped',label:'不是吧你真跳啊',symbol:'100%',rule:'完成第37关右侧全部小平台路线'},
+ {id:'finale-discovery',label:'开发者很高兴有人发现了这个彩蛋',symbol:'☆',rule:'发现像素异世界的隐藏彩蛋'},
  {id:'pixel40',label:'地图改写者',symbol:'40',rule:'走完四十关，替珈珈改写校园地图'},
  {id:'pixel',label:'像素珈珈',symbol:'珈',rule:'从像素异世界的真正出口回来'},
  {id:'doodle-cloud',label:'云端珈珈',symbol:'☁',rule:'云端涂鸦首次达到 400 米'},
@@ -85,6 +86,10 @@ function jiajiaPlayState():PlayState{
   bestBeat:Number.isFinite(old.bestBeat)&&old.bestBeat>0?old.bestBeat:null};
  if(state.drawn.includes('hidden-author')&&!state.earned.includes('ginkgo'))state.earned.push('ginkgo');
  if(state.solved.length&&!state.earned.includes('seal'))state.earned.push('seal');
+ try{
+  const discovery=JSON.parse(localStorage.getItem('jiajia.pixel.finale-discovery')||'null');
+  if(discovery?.browser&&!state.earned.includes('finale-discovery'))state.earned.push('finale-discovery');
+ }catch{}
  try{
   const checked=JSON.parse(localStorage.getItem('jiajing.checks')||'[]');
   const titles=siteChecklistTitles();
@@ -206,8 +211,9 @@ function jiajiaQuizView(progress:PlayState){
    <div class="jiajia-play-actions">${jiajiaPlayButton('hint','给个提示','',quizHint)}${jiajiaPlayButton('reveal','看答案')}</div>`}`;
 }
 function jiajiaStickersView(progress:PlayState){
- return `<p>已解锁 ${progress.earned.length} / ${jiajiaStickers.length}。卷轴上最多同时贴 4 枚。</p>
-  <ul class="jiajia-sticker-list">${jiajiaStickers.map(s=>{
+ const visible=jiajiaStickers.filter(s=>s.id!=='finale-discovery'||progress.earned.includes(s.id));
+ return `<p>已解锁 ${progress.earned.length} / ${visible.length}。卷轴上最多同时贴 4 枚。</p>
+  <ul class="jiajia-sticker-list">${visible.map(s=>{
    const earned=progress.earned.includes(s.id),selected=progress.decoration.includes(s.id);
    return `<li><span class="jiajia-sticker jiajia-sticker-${s.id}" aria-hidden="true">${s.symbol}</span>
     <div><strong>${s.label}</strong><small>${h(s.rule)}</small></div>
