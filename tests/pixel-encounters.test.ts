@@ -23,7 +23,7 @@ test('Level 17 cracks are tied to landing and actually remove their support',()=
  const r=createRun(16),s=scenes[16],b=stepBodies(s)[0];Object.assign(r.player,{x:b.x+4,y:b.y-17,vy:0,grounded:true});for(let k=0;k<48;k++)tick(r);assert.ok(r.troll.broken.includes(0));assert.ok(!trollSolids(r,s).some(b=>b.id==='p0'));
 });
 test('All nine interface groups launch in order, including the bottom controls',()=>{
- const r=createRun(34),s=scenes[34];Object.assign(r.player,{x:530,y:40,grounded:false});tick(r);assert.equal(r.troll.hudActors.length,9);assert.deepEqual(r.troll.hudActors.map(a=>a.label),['关卡与倒下次数','开发者的提示','卷轴','暂停','双游排行榜','◀','▶','跳跃','重生 R']);for(const a of r.troll.hudActors)assert.ok(a.source<5?a.origin.y<cameraFor(s,r).y:a.origin.y>cameraFor(s,r).y+216);assert.ok(trollHazards(r,s).some(b=>b.type==='ui'));
+ const r=createRun(34),s=scenes[34];Object.assign(r.player,{x:530,y:40,grounded:false});tick(r);assert.equal(r.troll.hudActors.length,9);assert.deepEqual(r.troll.hudActors.map(a=>a.label),['关卡与倒下次数','开发者的提示','菜单','暂停','我是菜鸟','◀','▶','跳跃','重生 R']);for(const a of r.troll.hudActors)assert.ok(a.source<5?a.origin.y<cameraFor(s,r).y:a.origin.y>cameraFor(s,r).y+216);assert.ok(trollHazards(r,s).some(b=>b.type==='ui'));
 });
 test('The fake checkpoint looks normal until contact, then sprouts real spikes',()=>{
  const rects=[];drawCheckpointFlag((...a)=>rects.push(a),156,160,false);assert.equal(rects[0][0],'#80bda9');const r=createRun(38),s=scenes[38];Object.assign(r.player,{x:155,y:143,grounded:true});tick(r);assert.ok(r.troll.at.fakeFlag!==undefined);for(let k=0;k<14&&r.phase==='playing';k++)tick(r);assert.ok(trollHazards(r,s).some(b=>b.x===154&&b.type==='spike'));assert.equal(r.phase,'dead');
