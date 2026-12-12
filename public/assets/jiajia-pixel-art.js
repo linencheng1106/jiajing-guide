@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=audio-1';
-import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=audio-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=audio-1';
-import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=audio-1';
-import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=audio-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=audio-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=mobile-camera-1';
+import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=mobile-camera-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=mobile-camera-1';
+import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=mobile-camera-1';
+import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=mobile-camera-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=mobile-camera-1';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -100,10 +100,10 @@ function drawDevice(ctx,rect,device){
 }
 const hair='#29263c',hairLight='#4f4969',face='#f3c29d',cream='#f2e4bf',green='#4c8069',gold='#efbd67',rose='#d48683';
 function jiajia(ctx,rect,p,pose,time){drawCharacter(rect,p,pose,time,ctx)}
-export function drawWorld(ctx,scene,run,reduced){
+export function drawWorld(ctx,scene,run,reduced,view=cameraFor(scene,run)){
  const rect=painter(ctx),time=run?.sceneTime||0;scene._time=reduced?0:time;
  const p=run?.player;
- const view=cameraFor(scene,run),{x,y}=view;
+ const {x,y}=view;
  ctx.save();
  if(isWorldFlipped(scene,run)){ctx.translate(ctx.canvas.width,ctx.canvas.height);ctx.rotate(Math.PI)}
  ctx.scale(ctx.canvas.width/view.width,ctx.canvas.height/view.height);

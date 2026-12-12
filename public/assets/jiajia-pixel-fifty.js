@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=audio-1';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=audio-1';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=mobile-camera-1';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=mobile-camera-1';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);

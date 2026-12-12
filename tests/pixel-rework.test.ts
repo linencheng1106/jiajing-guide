@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createRun, retryRun, scenes, simulate} from '../public/assets/jiajia-pixel-world.js';
 import {hit, leverBodies, on, trollEvent, trollExit, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
-import {cameraFor} from '../public/assets/jiajia-pixel-detail.js';
+import {cameraFor,landscapeCameraFor} from '../public/assets/jiajia-pixel-detail.js';
 import {navigate, observeInputs} from './helpers/campaign-pilot.ts';
 import {event,solveFinale} from './helpers/fifty-pilot.ts';
 
@@ -190,6 +190,21 @@ test('Jumping over the left decoy reveals the hidden road and reaches the real f
  assert.equal(run.phase,'won');
  assert.equal(run.deaths,0);
  assert.doesNotMatch(scene.hint,/彩蛋|隐藏路线/);
+});
+
+test('The landscape view raises the ordinary floor while keeping high platforms and flipped scenes readable',()=>{
+ const run=createRun(7),scene=scenes[7];
+ const desktop=cameraFor(scene,run),mobile=landscapeCameraFor(scene,run);
+ const feet=run.player.y+run.player.h;
+ assert.equal(desktop.x,mobile.x);
+ assert.ok((feet-desktop.y)/desktop.height>.9);
+ assert.ok((feet-mobile.y)/mobile.height<=.77);
+ assert.ok((feet-mobile.y)/mobile.height>.7);
+ run.player.y=-32;
+ const high=landscapeCameraFor(scene,run);
+ assert.ok(run.player.y-high.y>=14);
+ const flipped=createRun(41),flippedScene=scenes[41];
+ assert.deepEqual(landscapeCameraFor(flippedScene,flipped),cameraFor(flippedScene,flipped));
 });
 
 test('The added finale flag only activates on its upper platform and respawns there safely',()=>{

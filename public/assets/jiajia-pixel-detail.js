@@ -1,5 +1,5 @@
 const skyGradientCache=new Map();
-import {drawSprite} from './jiajia-pixel-character.js?v=audio-1';
+import {drawSprite} from './jiajia-pixel-character.js?v=mobile-camera-1';
 export const artSize={width:960,height:540};
 export function isWorldFlipped(scene,run){
  return Boolean((scene.flipped&&!run?.troll?.unflipped)||run?.troll?.screenFlip);
@@ -25,6 +25,14 @@ export function cameraFor(scene,run){
  if(scene.number===31)y=Math.min(0,p.y-65);
  if(scene.number===36)y=Math.max(-18,Math.min(22,p.y-138));
  return {x,y,width,height};
+}
+export function landscapeCameraFor(scene,run){
+ const view=cameraFor(scene,run);
+ if(!run||isWorldFlipped(scene,run))return view;
+ const ground=Math.max(160,scene.start[1]);
+ // Frame ordinary ground around three quarters down the view, with room above high platforms.
+ const lowestTop=Math.min(view.y+32,ground-view.height*.76,run.player.y-14);
+ return {...view,y:Math.max(view.y,lowestTop)};
 }
 export function detailTile(rect,b,crack=0){
  const {x,y,w,h}=b,brick=b.kind==='brick';
