@@ -177,6 +177,7 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
   --pad-button: 54px;
   --jump-button: 72px;
   --pad-gap: 6px;
+  --movement-gap: clamp(10px, 1.8vw, 14px);
   --caption-clearance: calc(max(var(--pad-left), var(--pad-right)) + var(--jump-button) + var(--pad-button) + 2 * var(--pad-gap));
  }
  .pixel-console.is-immersive :is(.pixel-hud,.pixel-controls,.pixel-speech) {
@@ -211,7 +212,7 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
  .pixel-console.is-immersive .pixel-controls {
   inset: auto var(--pad-right) var(--bottom-edge) var(--pad-left);
  }
- .pixel-console.is-immersive .pixel-pad > div { bottom: 0; left: 0; gap: var(--pad-gap); }
+ .pixel-console.is-immersive .pixel-pad > div { bottom: 0; left: 0; gap: var(--movement-gap); }
  .pixel-console.is-immersive .pixel-pad > button { bottom: 0; right: 0; }
  .pixel-console.is-immersive .pixel-pad button {
   min-width: var(--pad-button);
