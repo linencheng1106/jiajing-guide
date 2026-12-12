@@ -168,12 +168,14 @@ test('The finale left room locks behind the player and its fake exit kills on co
 
 test('Jumping over the left decoy reveals the hidden road and reaches the real finale door from the right',()=>{
  const run=createRun(49),scene=scenes[49],door=scene.exit;
- for(let frames=0;frames<300&&run.player.x>-180;frames++)tick(run,-1);
+ const fake=scene.leftFakeDoor,edge=scene.leftRoomEdge;
+ for(let frames=0;frames<400&&run.player.x>fake.x+50;frames++)tick(run,-1);
  assert.ok(!run.troll.leftPassage);
- assert.equal(cameraFor(scene,run).x,-274);
- navigate(run,-270,160,false,r=>r.troll.leftPassage&&r.player.grounded);
+ assert.equal(cameraFor(scene,run).x,edge);
+ assert.equal(fake.x-edge,1);
+ navigate(run,edge-20,160,false,r=>r.troll.leftPassage&&r.player.grounded);
  hold(run,60,-1);
- assert.ok(cameraFor(scene,run).x<-274);
+ assert.ok(cameraFor(scene,run).x<edge);
  for(let frames=0;frames<300&&!run.finaleDiscovery&&run.phase==='playing';frames++)tick(run,-1);
  assert.ok(run.finaleDiscovery);
  assert.ok(run.player.x>door.x+door.w);

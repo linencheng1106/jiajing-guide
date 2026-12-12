@@ -1,7 +1,7 @@
-import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-11';
-import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-11';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-11';
-import {drawSprite} from './jiajia-pixel-character.js?v=finale-11';
+import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=finale-12';
+import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=finale-12';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=finale-12';
+import {drawSprite} from './jiajia-pixel-character.js?v=finale-12';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};

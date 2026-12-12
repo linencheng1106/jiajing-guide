@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-11';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-11';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-12';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-12';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -572,8 +572,8 @@ function deepen(s){
   s.offscreenLeft=-440;
   s.platforms.unshift(F(s.offscreenLeft,408));
   s.leftGate={...B(-35,-89,9,249),id:'final-left-gate',kind:'iron'};
-  s.leftFakeDoor=B(-230,134,18,26);
-  s.leftReveal=-250;
+  s.leftRoomEdge=-274;
+  s.leftFakeDoor=B(s.leftRoomEdge+1,134,18,26);
   s.finalSigns=[
    {...B(-220,96,99,19),posts:[12,85],lines:['你以为你很聪明吗？'],left:true},
   ];
@@ -709,7 +709,7 @@ function tickFinale(r,s,dt){
   r.trollDeath='这扇门也不是真的。';
   return;
  }
- if(t.leftFinale&&p.x+p.w<=s.leftReveal)t.leftPassage=true;
+ if(t.leftFinale&&p.x+p.w<=s.leftRoomEdge)t.leftPassage=true;
  if(t.leftPassage&&!t.secretExit&&p.grounded&&p.x<=s.offscreenLeft+2){
   Object.assign(p,{x:s.exit.x+s.exit.w+7,facing:-1,coyote:0,buffer:0});
   t.doorShow.stage=4;

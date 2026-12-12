@@ -1,18 +1,19 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-11';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-11';
-import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-11';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-11';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-12';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-12';
+import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-12';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-12';
 import {createChallenge,mountRankings} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-11';
-import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=finale-11';
-import {drawWorld} from './jiajia-pixel-art.js?v=finale-11';
-import {clearTunes} from './jiajia-pixel-levels.js?v=finale-11';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-12';
+import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=finale-12';
+import {drawWorld} from './jiajia-pixel-art.js?v=finale-12';
+import {clearTunes} from './jiajia-pixel-levels.js?v=finale-12';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
  <div class="pixel-hud"><div><strong id="pixel-scene">${scenes[0].name}</strong><span id="pixel-deaths">倒下 0 次</span></div>
   <button type="button" data-pixel-action="hint" disabled>开发者的提示</button><button type="button" data-pixel-action="notes" disabled>卷轴</button>
   <button type="button" data-pixel-action="pause" disabled>暂停</button>
+  <button type="button" data-pixel-action="menu" disabled>菜单</button>
   <button type="button" data-pixel-action="novice" disabled>我是菜鸟</button>
   <button type="button" class="pixel-fullscreen-toggle" data-pixel-action="fullscreen" aria-pressed="false">横屏全屏</button>
  </div>
@@ -51,10 +52,12 @@ const overlay=root.querySelector('.pixel-overlay');
 const message=root.querySelector('.pixel-speech');
 const controls=[...root.querySelectorAll('[data-pixel-key]')];
 const pauseButton=root.querySelector('[data-pixel-action="pause"]');
+const menuButton=root.querySelector('[data-pixel-action="menu"]');
 const notesButton=root.querySelector('[data-pixel-action="notes"]');
 const noviceButton=root.querySelector('[data-pixel-action="novice"]');
 const motion=root.querySelector('[data-pixel-option="motion"]');
 let run=null, mode='intro', sound=false, audio=null, previous=null, accumulator=0;
+let officialRun=false,selectedPractice=false;
 const playingTones=new Set();
 function stopSounds(){for(const o of playingTones){try{o.stop()}catch{}}playingTones.clear()}
 let savedPrize=false, pendingJump=false,pendingInteract=false;
@@ -103,6 +106,7 @@ function readProgress(){
  }catch{return null}
 }
 function storeProgress(){
+ if(selectedPractice)return;
  try{
   localStorage.setItem(progressKey,JSON.stringify({
    index:run.index,elapsed:run.elapsed,deaths:run.deaths,found:[...run.found],finished:run.phase==='won',
@@ -186,6 +190,7 @@ function setOverlay(next,focus=true){
  mode=next;
  overlay.hidden=next==='play';stage.classList.toggle('fake-paused',next==='fake-pause');overlay.classList.toggle('fake-pause',next==='fake-pause');
  pauseButton.disabled=next==='intro'||next==='won';
+ menuButton.disabled=next==='intro';
  pauseButton.textContent=next==='play'||next==='intro'?'暂停':'继续';
  notesButton.disabled=next==='intro'||next==='won';
  paintNoviceButton();
@@ -195,11 +200,13 @@ function setOverlay(next,focus=true){
  root.querySelector('[data-pixel-action=hint]').disabled=next==='intro'||next==='won';
  if(next==='hint'){overlay.innerHTML=`<div class="pixel-dialog"><p><button type="button" data-pixel-action="lec" class="lec-name">LEC</button>小声说：${trollHint(scenes[run.index])}</p>${button('resume','知道啦，继续',true)}${scenes[run.index].troll===13?button('clear','清空本关重来'):''}</div>`;}
  else if(next==='intro'){
-  overlay.innerHTML=`<div class="pixel-dialog"><h2>卷轴里有个传送阵</h2><p>我写的是新生指南，谁在最后一页加了传送阵？</p>
+  overlay.innerHTML=`<div class="pixel-dialog"><h2>主菜单</h2>
   <div class="pixel-actions">${savedRun?button('continue','继续第 '+(savedRun.index+1)+' 关',true):''}${button('official','正式挑战 · 50 关入榜',true)}${button('start',savedRun?'从第 1 关练习':'练习模式')}</div><details><summary>选关练习（不入榜）</summary><label>关卡 <select id="pixel-practice-level">${scenes.map((s,i)=>`<option value="${i}">${i+1} · ${s.name}</option>`).join('')}</select></label>${button('practice','练这一关')}</details><details><summary>旧版进度（历史）</summary>${historicalProgress()||'<p>本机暂无旧版进度。</p>'}</details></div>`;
  }else if(next==='fake-pause'){overlay.innerHTML='';
- }else if(next==='pause'||next==='suspend'){
-  overlay.innerHTML=`<div class="pixel-dialog"><h2>游戏暂停</h2><div class="pixel-actions">${button('resume','继续',true)}${button('retry','重试本关')}${button('notes','看卷轴')}${run&&canReturnForFinaleSign(run,scenes[run.index])?button('fetch-sign','回起点找牌子') : ''}</div></div>`;
+ }else if(next==='pause'||next==='suspend'||next==='menu'){
+  overlay.innerHTML=`<div class="pixel-dialog"><h2>${next==='menu'?'游戏菜单':'游戏暂停'}</h2><div class="pixel-actions">${button('resume','继续游戏',true)}${button('retry','重试本关')}${button('notes','看卷轴')}${run&&canReturnForFinaleSign(run,scenes[run.index])?button('fetch-sign','回起点找牌子') : ''}${button('leave','退出到主菜单')}</div></div>`;
+ }else if(next==='confirm-exit'){
+  overlay.innerHTML=`<div class="pixel-dialog"><h2>退出正式挑战？</h2><p>退出后，本次正式挑战将结束，成绩不会入榜。</p><div class="pixel-actions">${button('menu','取消',true)}${button('leave','确认退出')}</div></div>`;
  }else if(next==='notes'){
   const rows=Array.from(run.found,([id,entry])=>{
    entry.views=(entry.views||0)+1;
@@ -212,7 +219,7 @@ function setOverlay(next,focus=true){
    <p>通关 ${scenes.length} / ${scenes.length} · 倒下 ${run.deaths} 次 · 用时 ${secondsLabel(run.elapsed)} · 发现 ${run.found.size} 个机关</p>
    <p>${savedPrize?'首通贴纸「像素珈珈」与「开发者也服了」已加入贴纸册。':'已通关。当前浏览器无法保存贴纸。'}</p>
    ${run.finaleDiscovery?`<p role="status" data-finale-discovery>${discoveryText()}</p>`:''}
-   <div class="pixel-actions">${button('official','再开正式挑战',true)}${button('start','再练习一局')}<a href="/assistant?scroll=games">回珈珈的卷轴</a><a href="/assistant?scroll=stickers">去贴纸册</a></div></div>`;
+   <div class="pixel-actions">${button('leave','返回主菜单',true)}${button('official','再开正式挑战')}${button('start','再练习一局')}<a href="/assistant?scroll=games">回珈珈的卷轴</a><a href="/assistant?scroll=stickers">去贴纸册</a></div></div>`;
  }
  if(next!=='play'&&next!=='fake-pause'&&run)root.querySelectorAll('.pixel-object-ui .pixel-sign-caption,.pixel-hud-projectile').forEach(e=>e.remove());
  if(focus)(next==='play'||next==='fake-pause'?stage:overlay.querySelector('button'))?.focus({preventScroll:true});
@@ -287,9 +294,11 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 let starting=false;
-async function start(saved=null,official=false){
+async function start(saved=null,official=false,practice=false){
  stopSounds();
  if(starting)return;starting=true;const ticket=await challenge.begin(official);starting=false;if(official&&!ticket)return;
+ officialRun=official;
+ selectedPractice=practice;
  run=createRun(saved?.index||0);
  if(saved){
   run.elapsed=saved.elapsed;
@@ -302,6 +311,22 @@ async function start(saved=null,official=false){
  }else storeProgress();
  accumulator=0;setOverlay('play');paint();
 }
+function returnToMenu(){
+ if(officialRun&&run.phase!=='won'&&mode!=='confirm-exit'){
+  setOverlay('confirm-exit');
+  return;
+ }
+ if(run.phase!=='won')storeProgress();
+ savedRun=readProgress();
+ stopSounds();
+ challenge.begin(false);
+ signGesture=null;
+ dragging=false;
+ run=null;
+ accumulator=0;
+ setOverlay('intro');
+ paint();
+}
 function retry(){
  signGesture=null;dragging=false;
  clearInput();
@@ -312,9 +337,11 @@ root.addEventListener('click',event=>{
  const action=event.target.closest('[data-pixel-action]')?.dataset.pixelAction;
  if(action==='fullscreen')toggleFullscreen();
  else if(action==='official')start(null,true);
- else if(action==='practice')start({index:Number(root.querySelector('#pixel-practice-level').value),elapsed:0,deaths:0});
+ else if(action==='practice')start({index:Number(root.querySelector('#pixel-practice-level').value),elapsed:0,deaths:0},false,true);
  else if(action==='start')start();
  else if(action==='continue'&&savedRun)start(savedRun);
+ else if(action==='menu'&&run){if(mode==='won')returnToMenu();else setOverlay('menu');}
+ else if(action==='leave'&&run)returnToMenu();
  else if(action==='retry'&&run)retry();
  else if(action==='hint'&&run)setOverlay('hint');
  else if(action==='novice'&&run&&isRunning()&&run.phase==='playing'&&run.noviceStep<2){
@@ -364,7 +391,7 @@ document.addEventListener('keydown',event=>{
  if(!run||mode==='won'||!root.contains(document.activeElement)||event.altKey||event.ctrlKey||event.metaKey)return;
  if(event.code==='Escape'){
   event.preventDefault();
-  if(!event.repeat)setOverlay(mode==='fake-pause'?'play':isRunning()?'pause':'play');
+  if(!event.repeat)setOverlay(mode==='confirm-exit'?'menu':mode==='fake-pause'?'play':isRunning()?'pause':'play');
   return;
  }
  if(!isRunning())return;

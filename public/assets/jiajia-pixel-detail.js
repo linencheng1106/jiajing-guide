@@ -1,5 +1,5 @@
 const skyGradientCache=new Map();
-import {drawSprite} from './jiajia-pixel-character.js?v=finale-11';
+import {drawSprite} from './jiajia-pixel-character.js?v=finale-12';
 export const artSize={width:960,height:540};
 export function isWorldFlipped(scene,run){
  return Boolean((scene.flipped&&!run?.troll?.unflipped)||run?.troll?.screenFlip);
@@ -13,8 +13,9 @@ export function cameraFor(scene,run){
   x=p.x>=-90?Math.max(leftEntrance,x):Math.max((scene.offscreenLeft??-710)-8,leftEntrance+p.x+90);
  }
  if(scene.number===50&&run?.troll?.leftFinale&&!run.troll.secretExit){
-  const reveal=run.troll.leftPassage?Math.max(0,scene.leftReveal-p.x-(p.w||12)):0;
-  x=Math.max(-274-reveal,x);
+  const edge=scene.leftRoomEdge;
+  const reveal=run.troll.leftPassage?Math.max(0,edge-p.x-(p.w||12)):0;
+  x=Math.max(edge-reveal,x);
  }else if(scene.number===50)x=Math.max(-40,x);
  let y=Math.min(-36,p.y-Math.max(15,(p.h||17)*.65));if(p.y+(p.h||17)>180)y=p.y+(p.h||17)-200;
  // Keep the entire original final room and its lower landing area in view.
