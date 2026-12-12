@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-9';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-9';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-10';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-10';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -434,7 +434,7 @@ export function trollExit(r,s){
  if([4,20,28,46,50].includes(n)&&!t.open)return false;
  if((n===4||t.doorShow)&&r.sceneTime-(t.openAt??Infinity)<.4)return false;
  if(n===31&&!t.flag)return false;
- if(n===50&&!t.swapRide&&r.checkpoint?.id!=='final-mid')return false;
+ if(n===50&&r.noviceStep!==2&&!t.swapRide&&r.checkpoint?.id!=='final-mid')return false;
  if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;
  if(n===29&&hit(t.drag,t.door))return false;
  if(n===32&&(t.at.doorFell!==undefined||r.player.x<t.door.x))return false;

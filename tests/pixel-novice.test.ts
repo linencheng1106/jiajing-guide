@@ -47,6 +47,32 @@ test('Moving doors do not knock an invulnerable player back',()=>{
  assert.equal(run.phase,'playing');
 });
 
+test('The opened finale door accepts novice help without a recorded ferry transfer',()=>{
+ const run=createRun(49),door=scenes[49].exit;
+ ask(run);
+ ask(run);
+ Object.assign(run.troll.doorShow,{stage:4,age:2});
+ Object.assign(run.player,{x:door.x-18,y:143,grounded:true});
+ tick(run);
+ const click={type:'click',x:door.x+6,y:door.y+11};
+ simulate(run,{direction:0,jump:false,event:click});
+ assert.equal(run.troll.open,true);
+ assert.equal(run.troll.swapRide,false);
+ assert.equal(run.checkpoint,null);
+ Object.assign(run.player,{x:door.x,y:143,grounded:true});
+ const unassisted=structuredClone(run);
+ unassisted.noviceStep=0;
+ tick(run);
+ assert.equal(run.phase,'playing','opening animation must still finish');
+ for(let i=0;i<55;i++){
+  tick(run);
+  tick(unassisted);
+ }
+ assert.equal(run.phase,'won');
+ assert.equal(run.deaths,0);
+ assert.equal(unassisted.phase,'playing');
+});
+
 test('An old falling trap still completes its movement through the shield',()=>{
  const run=createRun(1),trap=run.traps[0];
  ask(run);

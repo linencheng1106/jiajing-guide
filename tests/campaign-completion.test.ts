@@ -26,4 +26,7 @@ test('All 50 rooms complete with recorded legal inputs and server replay',()=>{
  const assisted=replayGame('pixel',0,[help,help,...log,...finaleLog]);
  assert.equal(assisted.deaths,result.deaths);
  assert.equal(assisted.duration,result.duration);
+ const assistedFinale=replayGame('pixel',0,[...log,help,help,...finaleLog]);
+ assert.equal(assistedFinale.deaths,result.deaths);
+ assert.equal(assistedFinale.duration,result.duration);
 });

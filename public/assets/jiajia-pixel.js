@@ -1,12 +1,12 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-9';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-9';
-import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-9';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-9';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-10';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-10';
+import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-10';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-10';
 import {createChallenge,mountRankings} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-9';
-import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=finale-9';
-import {drawWorld} from './jiajia-pixel-art.js?v=finale-9';
-import {clearTunes} from './jiajia-pixel-levels.js?v=finale-9';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-10';
+import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=finale-10';
+import {drawWorld} from './jiajia-pixel-art.js?v=finale-10';
+import {clearTunes} from './jiajia-pixel-levels.js?v=finale-10';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
