@@ -171,6 +171,13 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
   --bottom-edge: env(safe-area-inset-bottom, 0px);
   --left-edge: max(4px, env(safe-area-inset-left, 0px));
   --right-edge: max(4px, env(safe-area-inset-right, 0px));
+  --pad-inset: clamp(12px, 3vw, 26px);
+  --pad-left: calc(max(var(--left-edge), (100% - var(--game-width)) / 2) + var(--pad-inset));
+  --pad-right: calc(max(var(--right-edge), (100% - var(--game-width)) / 2) + var(--pad-inset));
+  --pad-button: 54px;
+  --jump-button: 72px;
+  --pad-gap: 6px;
+  --caption-clearance: calc(max(var(--pad-left), var(--pad-right)) + var(--jump-button) + var(--pad-button) + 2 * var(--pad-gap));
  }
  .pixel-console.is-immersive :is(.pixel-hud,.pixel-controls,.pixel-speech) {
   position: absolute;
@@ -202,25 +209,26 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
   font-size: clamp(.66rem, 1.55vw, .76rem);
  }
  .pixel-console.is-immersive .pixel-controls {
-  inset: auto var(--right-edge) var(--bottom-edge) var(--left-edge);
+  inset: auto var(--pad-right) var(--bottom-edge) var(--pad-left);
  }
- .pixel-console.is-immersive .pixel-pad > div { bottom: 0; left: 0; gap: 4px; }
+ .pixel-console.is-immersive .pixel-pad > div { bottom: 0; left: 0; gap: var(--pad-gap); }
  .pixel-console.is-immersive .pixel-pad > button { bottom: 0; right: 0; }
  .pixel-console.is-immersive .pixel-pad button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--pad-button);
+  min-height: clamp(50px, 14vh, 60px);
   padding: 2px 6px;
   border-width: 1px;
-  font-size: .8rem;
+  font-size: .9rem;
  }
- .pixel-console.is-immersive .pixel-pad button[data-pixel-key="jump"] { min-width: 56px; }
- .pixel-console.is-immersive .pixel-pad > button[data-pixel-key="interact"] { right: 60px; }
+ .pixel-console.is-immersive .pixel-pad button[data-pixel-key="jump"] { min-width: var(--jump-button); }
+ .pixel-console.is-immersive .pixel-pad > button[data-pixel-key="interact"] { right: calc(var(--jump-button) + var(--pad-gap)); }
  .pixel-console.is-immersive .pixel-speech {
   inset: auto auto var(--bottom-edge) 50%;
   transform: translateX(-50%);
   margin: 0;
   width: max-content;
-  max-width: min(64%, calc(100% - 220px - var(--left-edge) - var(--right-edge)));
+  max-width: min(64%, max(0px, calc(100% - 2 * var(--caption-clearance))));
+  box-sizing: border-box;
   padding: 2px 5px;
   font-size: clamp(.68rem, 1.7vw, .8rem);
   line-height: 1.35;

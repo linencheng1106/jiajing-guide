@@ -315,7 +315,7 @@ function openPixelGame(){
  show(pixelGamePage());
  document.title='关于珈珈转生到像素异世界的这档事 · 珈境指南';
  const stylesheet=document.createElement('link');
- stylesheet.rel='stylesheet';stylesheet.href='/assets/jiajia-pixel.css?v=landscape-4';
+ stylesheet.rel='stylesheet';stylesheet.href='/assets/jiajia-pixel.css?v=landscape-5';
  document.head.append(stylesheet);
  const script=document.createElement('script');
  script.type='module';script.src='/assets/jiajia-pixel.js?board=finale-13';
@@ -373,7 +373,7 @@ function warmDestination(event:Event){
  const game=url.pathname==='/games/jiajia-pixel'?'pixel':url.pathname==='/games/jiajia-doodle'?'doodle':null;
  if(!game||warmedDestinations.has(game))return;warmedDestinations.add(game);
  const module=document.createElement('link');module.rel='modulepreload';module.href='/assets/jiajia-'+game+'.js?board='+(game==='pixel'?'finale-13':'rework-1');document.head.append(module);
- const css=document.createElement('link');css.rel='prefetch';css.href='/assets/jiajia-'+game+'.css'+(game==='pixel'?'?v=landscape-4':'');document.head.append(css);
+ const css=document.createElement('link');css.rel='prefetch';css.href='/assets/jiajia-'+game+'.css'+(game==='pixel'?'?v=landscape-5':'');document.head.append(css);
  if(game==='pixel'){const sprite=document.createElement('link');sprite.rel='prefetch';sprite.as='image';sprite.href='/assets/jiajia-pixel-character-v2.webp';document.head.append(sprite)}
 }
 document.addEventListener('pointerover',warmDestination,{passive:true});
