@@ -20,6 +20,7 @@
 .pixel-dialog { padding: clamp(6px,2vw,13px); border: 2px solid #f0ce89; max-width: 95%; max-height: 100%; overflow: auto; background: #1b3932; color: #fff2d4; }
 .pixel-dialog h2 { color: inherit; font-size: clamp(1rem,3vw,1.45rem); line-height: 1.18; margin: 0 0 5px; }
 .pixel-dialog p,.pixel-dialog li { margin: 3px 0 7px; font-size: clamp(.77rem,2vw,.92rem); line-height: 1.36; }
+.pixel-music-credits { color: inherit; text-decoration: underline; }
 .pixel-dialog ul { padding-left: 1.1em; margin: 0 0 7px; }
 .pixel-dialog li span { display: block; color: #f4d2a1; }
 .pixel-actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -32,7 +33,6 @@
 .pixel-pad button.is-held { background: #8fc4a1; color: #192f24; }
 .pixel-pad button[data-pixel-key="jump"] { min-width: 78px; }
 .pixel-settings { gap: 18px; }
-.pixel-settings label { display: flex; align-items: center; min-height: 44px; gap: 3px; font-size: .84rem; }
 .pixel-help { margin: 4px 0 0; color: #e2d6bc; font-size: .8rem; }
 @media(max-width:520px) {
  .pixel-page { padding-inline: max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right)); }

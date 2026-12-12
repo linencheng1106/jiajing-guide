@@ -15,7 +15,8 @@ const origin=env.APP_ORIGIN||('http://'+(host==='::1'?'[::1]':host)+':'+port);
 if(env.NODE_ENV==='production'&&!env.APP_ORIGIN?.startsWith('https://'))throw Error('Production requires APP_ORIGIN with HTTPS');
 const handle=await createApi(env,openSqlite(env.DATA_DIR),{local,origin,localPort:port,storage:'sqlite'});
 const shell=renderShell(siteName(env)),script=browserScript(),seedCatalog=seedCatalogJson(siteName(env),env.SITE_SUBTITLE||'武汉大学港澳台学生事务指南');
-const types:Record<string,string>={'.json':'application/json;charset=utf-8','.css':'text/css;charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ico':'image/x-icon','.js':'text/javascript;charset=utf-8','.gz':'application/gzip','.txt':'text/plain;charset=utf-8'};
+const types:Record<string,string>={'.json':'application/json;charset=utf-8','.css':'text/css;charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ico':'image/x-icon','.js':'text/javascript;charset=utf-8','.mp3':'audio/mpeg','.gz':'application/gzip','.txt':'text/plain;charset=utf-8'};
+const soundtrackPath=/^\/assets\/jiajia-pixel-soundtrack\/(?:playlist\.json|credits\.txt|(?:menu|explore|quiet|finale|ending)-[1-9][0-9]?\.mp3)$/;
 
 async function send(res:http.ServerResponse,response:Response){
  for(const [key,value] of response.headers)res.setHeader(key,value);
@@ -44,7 +45,7 @@ const app=http.createServer(async(req,res)=>{
   if(Object.hasOwn(aliases,legacy)){res.writeHead(302,{Location:'/guides/'+aliases[legacy]});return res.end()}
   if(path==='/assets/seed-catalog.json'){res.setHeader('Cache-Control','public, max-age=300');res.setHeader('Content-Type','application/json;charset=utf-8');return res.end(seedCatalog)}
   if(path==='/app.js'){res.setHeader('Content-Type','text/javascript;charset=utf-8');return res.end(script)}
-  if(path==='/entry.js'||path==='/assets/jiajia-challenge-board.js'||path==='/assets/jiajia-rankings.js'||path==='/assets/jiajia-rankings.css'||path==='/release.json'||path==='/style.css'||path==='/manuals.css'||path==='/mascot.css'||path==='/assistant.css'||path==='/companion.css'||/^\/assets\/jiajia-pixel(?:-world|-art|-levels|-puzzles|-fifty|-fifty-art|-combinations|-props|-remaster|-detail|-character)?\.(js|css)$/.test(path)||/^\/assets\/jiajia-doodle(?:-world|-art|-store|-combat|-input)?\.(js|css)$/.test(path)||/^\/assets\/(?:manuals\/)?[a-z0-9_-]+\.(webp|png|jpg|ico)$/i.test(path)||/^\/assets\/ocr\/[a-z0-9_.-]+\.(js|gz|txt)$/i.test(path)){
+  if(path==='/entry.js'||path==='/assets/jiajia-challenge-board.js'||path==='/assets/jiajia-rankings.js'||path==='/assets/jiajia-rankings.css'||soundtrackPath.test(path)||/^\/assets\/jiajia-pixel-music\/(?:credits\.txt|(?:menu|explore|quiet|finale|ending)\.mp3)$/.test(path)||path==='/release.json'||path==='/style.css'||path==='/manuals.css'||path==='/mascot.css'||path==='/assistant.css'||path==='/companion.css'||/^\/assets\/jiajia-pixel(?:-world|-art|-levels|-puzzles|-fifty|-fifty-art|-combinations|-props|-remaster|-detail|-character|-audio|-score)?\.(js|css)$/.test(path)||/^\/assets\/jiajia-doodle(?:-world|-art|-store|-combat|-input)?\.(js|css)$/.test(path)||/^\/assets\/(?:manuals\/)?[a-z0-9_-]+\.(webp|png|jpg|ico)$/i.test(path)||/^\/assets\/ocr\/[a-z0-9_.-]+\.(js|gz|txt)$/i.test(path)){
    let asset;
    try{asset=readFileSync(new URL('public'+path,root))}catch{return await send(res,json({error:'图片暂不可用。'},404))}
    if(/\.(webp|png|jpg|ico)$/i.test(path))res.setHeader('Cache-Control','public, max-age=86400');

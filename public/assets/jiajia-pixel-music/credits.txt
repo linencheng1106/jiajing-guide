@@ -1,0 +1,20 @@
+珈珈的像素冒险 · 配乐署名 / Music credits
+
+menu.mp3 — SuperTuxKart Menu Theme
+Claude Werner (bollen), from SuperTuxKart
+Recording: https://github.com/marcelovtn/stk-web-assets/blob/main/v2/music/menutheme.ogg
+Asset credits: https://github.com/marcelovtn/stk-web-assets/blob/main/v2/music/LICENSES.txt
+Composer: https://wernermusic.co.uk/listen
+
+explore.mp3 — Highland Mist
+quiet.mp3 — Elysian Fields
+finale.mp3 — Rise of Macedon
+ending.mp3 — Sunrise
+Omri Lahav / Wildfire Games, from 0 A.D.
+Soundtrack and license: https://play0ad.com/media/music/
+Game recordings: https://github.com/0ad/0ad/tree/master/binaries/data/mods/public/audio/music
+
+All five recordings are provided under Creative Commons Attribution-ShareAlike
+3.0 Unported (CC BY-SA 3.0): https://creativecommons.org/licenses/by-sa/3.0/
+Changes: encoded the game recordings from Ogg Vorbis to MP3 for web playback.
+The recordings are distributed here under the same license.

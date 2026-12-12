@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-13';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-13';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=audio-1';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=audio-1';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -398,7 +398,7 @@ export function trollTick(r,s,input,dt,old){
   if(m.y>s.bottom){m.alive=false;m.fell=true;continue}
   tryStomp(m);
  }
- if(stomped){p.vy=-160;r.event='bump';}
+ if(stomped){p.vy=-160;r.event='stomp';}
  if(n===30&&p.grounded&&p.y+p.h<=125.1&&p.x>887)t.shelter=true;
  if(t.king){
   const lateChase=n===40&&t.king.x>330;

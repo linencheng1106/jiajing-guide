@@ -1,0 +1,88 @@
+{
+  "menu": [
+    {
+      "id": "menu-1",
+      "title": "Toby Fox - Start Menu"
+    },
+    {
+      "id": "menu-2",
+      "title": "Toby Fox - Once Upon a Time"
+    },
+    {
+      "id": "menu-3",
+      "title": "Toby Fox - Home"
+    }
+  ],
+  "explore": [
+    {
+      "id": "explore-1",
+      "title": "Toby Fox - Ruins"
+    },
+    {
+      "id": "explore-2",
+      "title": "Toby Fox - Uwa!! So Temperate♫"
+    },
+    {
+      "id": "explore-3",
+      "title": "闪电社 - Late summer"
+    },
+    {
+      "id": "explore-4",
+      "title": "吴佳隆,包子Music社,宣子 - 247(纯音乐)"
+    },
+    {
+      "id": "explore-5",
+      "title": "MT1990 - 点星（Point The Star）"
+    },
+    {
+      "id": "explore-6",
+      "title": "夏小舟 - 小周 - 风之颂"
+    }
+  ],
+  "quiet": [
+    {
+      "id": "quiet-1",
+      "title": "Toby Fox - Fallen Down"
+    },
+    {
+      "id": "quiet-2",
+      "title": "Toby Fox - Snowy"
+    },
+    {
+      "id": "quiet-3",
+      "title": "Toby Fox - Uwa!! So Holiday♫"
+    },
+    {
+      "id": "quiet-4",
+      "title": "Toby Fox - His Theme"
+    }
+  ],
+  "finale": [
+    {
+      "id": "finale-1",
+      "title": "Toby Fox - Undertale"
+    },
+    {
+      "id": "finale-2",
+      "title": "Toby Fox - Hopes And Dreams"
+    },
+    {
+      "id": "finale-3",
+      "title": "Toby Fox - MEGALOVANIA"
+    }
+  ],
+  "ending": [
+    {
+      "id": "ending-1",
+      "title": "Andrew Prahlow - Travelers' encore"
+    },
+    {
+      "id": "ending-2",
+      "title": "Andrew Prahlow - Outer Wilds"
+    },
+    {
+      "id": "ending-3",
+      "title": "Andrew Prahlow - 14.3 Billion Years"
+    }
+  ]
+}

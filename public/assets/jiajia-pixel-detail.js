@@ -1,5 +1,5 @@
 const skyGradientCache=new Map();
-import {drawSprite} from './jiajia-pixel-character.js?v=finale-13';
+import {drawSprite} from './jiajia-pixel-character.js?v=audio-1';
 export const artSize={width:960,height:540};
 export function isWorldFlipped(scene,run){
  return Boolean((scene.flipped&&!run?.troll?.unflipped)||run?.troll?.screenFlip);

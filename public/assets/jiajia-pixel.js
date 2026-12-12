@@ -1,12 +1,11 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=finale-13';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=finale-13';
-import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=finale-13';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=finale-13';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=audio-1';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=audio-1';
+import {artSize,cameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=audio-1';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=audio-1';
 import {createChallenge} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=finale-13';
-import {createRun,legacyIndex,notes,scenes,simulate,startScene,retryRun,stepTime,worldFrame,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=finale-13';
-import {drawWorld} from './jiajia-pixel-art.js?v=finale-13';
-import {clearTunes} from './jiajia-pixel-levels.js?v=finale-13';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=audio-1';
+import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=audio-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=audio-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -28,10 +27,7 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
    <button type="button" data-pixel-key="right" aria-label="向右" disabled>▶</button></div>
   <button type="button" data-pixel-key="interact" disabled>互动 E</button><button type="button" data-pixel-key="jump" disabled>跳跃</button>
  </div>
- <button type="button" data-pixel-action="retry">重生 R</button><div class="pixel-settings">
-  <label><input type="checkbox" data-pixel-option="sound"> 音效</label>
-  <label><input type="checkbox" data-pixel-option="motion"> 减少动画</label>
- </div></div>
+ <button type="button" data-pixel-action="retry">重生 R</button><div class="pixel-settings"></div></div>
  <span class="pixel-character-status" role="status">珈珈正在换上冒险装…</span><p class="pixel-help" id="pixel-controls-help">方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。</p>
 </section>`;
 
@@ -54,11 +50,12 @@ const controls=[...root.querySelectorAll('[data-pixel-key]')];
 const pauseButton=root.querySelector('[data-pixel-action="pause"]');
 const menuButton=root.querySelector('[data-pixel-action="menu"]');
 const noviceButton=root.querySelector('[data-pixel-action="novice"]');
-const motion=root.querySelector('[data-pixel-option="motion"]');
-let run=null, mode='intro', sound=false, audio=null, previous=null, accumulator=0;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const AudioContextClass=window.AudioContext??window.webkitAudioContext;
+let audio,audioTools,earlyAudioContext,audioLoadFailed=false;
+let audioForeground=!document.hidden;
+let run=null, mode='intro', previous=null, accumulator=0;
 let officialRun=false,selectedPractice=false;
-const playingTones=new Set();
-function stopSounds(){for(const o of playingTones){try{o.stop()}catch{}}playingTones.clear()}
 let savedPrize=false, pendingJump=false,pendingInteract=false;
 const progressKey='jiajia.pixel.campaign-50-v4';
 const finaleDiscoveryKey='jiajia.pixel.finale-discovery';
@@ -120,7 +117,6 @@ const keys=new Map([
  ['ArrowLeft','left'],['KeyA','left'],['ArrowRight','right'],['KeyD','right'],
  ['KeyE','interact'],['ArrowUp','jump'],['KeyW','jump'],['Space','jump'],
 ]);
-motion.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function clearInput(){
  held.clear();eventQueue.length=0;
@@ -183,10 +179,15 @@ const secondsLabel=value=>{
 };
 const button=(action,label,primary=false)=>`<button type="button" ${primary?'class="pixel-primary" ':''}data-pixel-action="${action}">${label}</button>`;
 function isRunning(){return mode==='play'||mode==='fake-pause'}
+function updateAudioTrack(){
+ audio?.setTrack(audioTools.pixelTrack(mode,run?.index));
+}
 function setOverlay(next,focus=true){
  if(next==='pause'&&run&&scenes[run.index].troll===43)next='fake-pause';
  const spawnPause=next==='fake-pause'&&!run.troll.drag;
  mode=next;
+ updateAudioTrack();
+ if(next==='play')audio?.unlock();
  overlay.hidden=next==='play';stage.classList.toggle('fake-paused',next==='fake-pause');overlay.classList.toggle('fake-pause',next==='fake-pause');
  pauseButton.disabled=next==='intro'||next==='won';
  menuButton.disabled=next==='intro';
@@ -199,7 +200,7 @@ function setOverlay(next,focus=true){
  if(next==='hint'){overlay.innerHTML=`<div class="pixel-dialog"><p><button type="button" data-pixel-action="lec" class="lec-name">LEC</button>小声说：${trollHint(scenes[run.index])}</p>${button('resume','知道啦，继续',true)}${scenes[run.index].troll===13?button('clear','清空本关重来'):''}</div>`;}
  else if(next==='intro'){
   overlay.innerHTML=`<div class="pixel-dialog"><h2>主菜单</h2>
-  <div class="pixel-actions">${savedRun?button('continue','继续第 '+(savedRun.index+1)+' 关',true):''}${button('official','正式挑战 · 50 关入榜',true)}${button('start',savedRun?'从第 1 关练习':'练习模式')}</div><details><summary>选关练习（不入榜）</summary><label>关卡 <select id="pixel-practice-level">${scenes.map((s,i)=>`<option value="${i}">${i+1} · ${s.name}</option>`).join('')}</select></label>${button('practice','练这一关')}</details><details><summary>旧版进度（历史）</summary>${historicalProgress()||'<p>本机暂无旧版进度。</p>'}</details></div>`;
+  <div class="pixel-actions">${savedRun?button('continue','继续第 '+(savedRun.index+1)+' 关',true):''}${button('official','正式挑战 · 50 关入榜',true)}${button('start',savedRun?'从第 1 关练习':'练习模式')}</div><details><summary>选关练习（不入榜）</summary><label>关卡 <select id="pixel-practice-level">${scenes.map((s,i)=>`<option value="${i}">${i+1} · ${s.name}</option>`).join('')}</select></label>${button('practice','练这一关')}</details><details><summary>旧版进度（历史）</summary>${historicalProgress()||'<p>本机暂无旧版进度。</p>'}</details><p><a class="pixel-music-credits" href="/assets/jiajia-pixel-soundtrack/credits.txt" target="_blank" rel="noopener">配乐署名</a></p></div>`;
  }else if(next==='fake-pause'){overlay.innerHTML='';
  }else if(next==='pause'||next==='suspend'||next==='menu'){
   overlay.innerHTML=`<div class="pixel-dialog"><h2>${next==='menu'?'游戏菜单':'游戏暂停'}</h2><div class="pixel-actions">${button('resume','继续游戏',true)}${button('retry','重试本关')}${run&&canReturnForFinaleSign(run,scenes[run.index])?button('fetch-sign','回起点找牌子') : ''}${button('leave','退出到主菜单')}</div></div>`;
@@ -215,21 +216,12 @@ function setOverlay(next,focus=true){
  if(next!=='play'&&next!=='fake-pause'&&run)root.querySelectorAll('.pixel-object-ui .pixel-sign-caption,.pixel-hud-projectile').forEach(e=>e.remove());
  if(focus)(next==='play'||next==='fake-pause'?stage:overlay.querySelector('button'))?.focus({preventScroll:true});
 }
-function soundFor(event,clearedStage){
- if(!sound||!audio||audio.state!=='running')return;
- const victory=event==='stage'||event==='win';
- const chapter=Math.floor(clearedStage/10);
- const [pitches,beat]=victory?[(clearedStage+1)%10===0?[392,494,587,784,988+chapter*110,1175+chapter*110]:clearTunes[clearedStage%15][0].map(hz=>hz+chapter*22),.09]:[{jump:[380],bump:[155],hurt:[175,117]}[event],.08];
- if(!pitches)return;
- for(const [i,hz] of pitches.entries()){
-  const oscillator=audio.createOscillator(),gain=audio.createGain(),time=audio.currentTime+i*beat;
-  const length=victory&&i===pitches.length-1?.24:.13;
-  oscillator.type='triangle';oscillator.frequency.value=hz;
-  gain.gain.setValueAtTime(.001,time);gain.gain.exponentialRampToValueAtTime(.12,time+.012);
-  gain.gain.exponentialRampToValueAtTime(.001,time+length);
-  oscillator.connect(gain);gain.connect(audio.destination);
-  playingTones.add(oscillator);oscillator.onended=()=>{playingTones.delete(oscillator);oscillator.disconnect();gain.disconnect()};oscillator.start(time);oscillator.stop(time+length+.01);
- }
+function playStep(input){
+ const before=audio&&audioTools.pixelAudioFrame(run,scenes[run.index]);
+ simulate(run,input);
+ if(!before)return;
+ for(const cue of audioTools.pixelAudioCues(before,run,scenes[run.index]))audio.play(cue);
+ if(before.index!==run.index)updateAudioTrack();
 }
 const sceneLabel=root.querySelector('#pixel-scene');
 const compactSceneLabel=root.querySelector('.pixel-scene-compact');
@@ -256,7 +248,7 @@ function paint(){
  const speech=run&&run.elapsed-(run.noviceAt??-Infinity)<4?novicePrompts[run.noviceStep]:run?.message||'';
  root.querySelector('[data-pixel-key="interact"]').setAttribute('aria-label',prompt?'互动：'+prompt:'互动');
  if(message.textContent!==speech)message.textContent=speech;
- drawWorld(ctx,scene,run,motion.checked);
+ drawWorld(ctx,scene,run,motion.matches);
  paintObjects(scene);
 }
 function frame(now){
@@ -268,12 +260,11 @@ function frame(now){
    accumulator-=stepTime;
    const active=[...held.values()];
    const direction=Number(active.includes('right'))-Number(active.includes('left'));
-   const ev=eventQueue.shift();if(ev){challenge.record(0,eventBits[ev.type],{x:ev.x||0,y:ev.y||0});simulate(run,{direction:0,jump:false,event:ev});}
+   const ev=eventQueue.shift();if(ev){challenge.record(0,eventBits[ev.type],{x:ev.x||0,y:ev.y||0});playStep({direction:0,jump:false,event:ev});}
    challenge.record(direction,(pendingJump?1:0)|(pendingInteract?2:0));
-   simulate(run,{direction,jump:pendingJump,interact:pendingInteract});
+   playStep({direction,jump:pendingJump,interact:pendingInteract});
    pendingJump=false;pendingInteract=false;
    if(run.event){
-    soundFor(run.event,run.event==='stage'?run.index-1:run.index);
     if(run.event==='stage'||run.event==='win'){storeProgress();if(run.event==='stage'&&mode==='fake-pause')setOverlay('play');}
     run.event='';
    }
@@ -289,8 +280,8 @@ function frame(now){
 }
 let starting=false;
 async function start(saved=null,official=false,practice=false){
- stopSounds();
  if(starting)return;starting=true;const ticket=await challenge.begin(official);starting=false;if(official&&!ticket)return;
+ audio?.clearEffects();
  officialRun=official;
  selectedPractice=practice;
  run=createRun(saved?.index||0);
@@ -312,7 +303,7 @@ function returnToMenu(){
  }
  if(run.phase!=='won')storeProgress();
  savedRun=readProgress();
- stopSounds();
+ audio?.clearEffects();
  challenge.begin(false);
  signGesture=null;
  dragging=false;
@@ -324,8 +315,8 @@ function returnToMenu(){
 function retry(){
  signGesture=null;dragging=false;
  clearInput();
- stopSounds();
- challenge.record(0,8);retryRun(run);accumulator=0;setOverlay('play');paint();
+ audio?.clearEffects();
+ challenge.record(0,8);retryRun(run);accumulator=0;setOverlay('play');audio?.play('respawn');paint();
 }
 root.addEventListener('click',event=>{
  const action=event.target.closest('[data-pixel-action]')?.dataset.pixelAction;
@@ -349,16 +340,7 @@ root.addEventListener('click',event=>{
  else if(action==='pause'&&run){if(mode==='fake-pause'){setOverlay('play');}else if(isRunning()&&scenes[run.index].troll===43){setOverlay('fake-pause');}else setOverlay(isRunning()?'pause':'play');}
  else if(action==='resume'&&run)setOverlay('play');
 });
-root.addEventListener('change',async event=>{
- const option=event.target.dataset.pixelOption;
- if(option==='motion'){paint();return}
- if(option!=='sound')return;
- sound=event.target.checked;
- if(sound){
-  try{audio??=new AudioContext();await audio.resume()}
-  catch{sound=false;event.target.checked=false}
- }
-});
+motion.addEventListener?.('change',paint);
 for(const control of controls){
  control.addEventListener('pointerdown',event=>{
   if(!isRunning()||event.button!==0)return;
@@ -403,13 +385,47 @@ const pauseWhenAway=()=>{
  if(isRunning())setOverlay('suspend',false);
 };
 root.addEventListener('jiajia:game-pause',pauseWhenAway);
-window.addEventListener('blur',pauseWhenAway);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseWhenAway()});
+function setAudioForeground(active){
+ audioForeground=active;
+ audio?.setForeground(active);
+}
+window.addEventListener('blur',()=>{pauseWhenAway();setAudioForeground(false)});
+window.addEventListener('focus',()=>setAudioForeground(!document.hidden));
+window.addEventListener('pagehide',()=>setAudioForeground(false));
+window.addEventListener('pageshow',()=>setAudioForeground(!document.hidden));
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)pauseWhenAway();
+ setAudioForeground(!document.hidden&&document.hasFocus());
+});
 root.addEventListener('focusout',event=>{
  if(event.relatedTarget&&!root.contains(event.relatedTarget))pauseWhenAway();
 });
 
+function unlockOnGameGesture(event){
+ if(event.target instanceof Element&&event.target.closest('[data-pixel-action="fullscreen"]'))return;
+ if(event.type==='keydown'&&(event.code==='Escape'||event.repeat||event.altKey||event.ctrlKey||event.metaKey))return;
+ if(!document.hidden)setAudioForeground(true);
+ if(audio){audio.unlock();return}
+ if(audioLoadFailed||earlyAudioContext||!AudioContextClass||document.hidden)return;
+ try{
+  earlyAudioContext=new AudioContextClass();
+  earlyAudioContext.resume().catch(()=>{});
+ }catch{}
+}
+root.addEventListener('click',unlockOnGameGesture,true);
+root.addEventListener('pointerup',unlockOnGameGesture,true);
+document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
+import('./jiajia-pixel-audio.js?v=soundtrack-1').then(module=>{
+ audioTools=module;
+ audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
+ audio.setForeground(audioForeground);
+ updateAudioTrack();
+ audio.unlock();
+}).catch(()=>{
+ audioLoadFailed=true;
+ earlyAudioContext?.close().catch(()=>{});
+});
 requestAnimationFrame(()=>{paint();requestAnimationFrame(frame)});
 
 characterReady.then(()=>{root.querySelector('.pixel-character-status').textContent=characterLoaded()?'':'角色图片暂未载入，请刷新重试。'});
