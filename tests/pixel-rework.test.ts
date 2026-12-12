@@ -213,7 +213,9 @@ test('The running cycle keeps a shoe on the floor while the other swings forward
  for(let i=0;i<100;i++){
   const phase=i/100,first=runningFoot(phase),second=runningFoot((phase+.5)%1);
   assert.equal(Math.max(first.y,second.y),0);
-  if(Math.min(first.y,second.y)<-12)lifted++;
+  if(Math.min(first.y,second.y)<-6)lifted++;
+  assert.ok(Math.min(first.y,second.y)>=-15);
+  assert.ok(Math.max(Math.abs(first.x),Math.abs(second.x))<=27);
  }
  assert.ok(lifted>50);
  assert.ok(runningFoot(.1).x>runningFoot(.4).x);

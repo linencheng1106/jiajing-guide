@@ -3,47 +3,40 @@ const frames=[{"x":95,"y":11,"w":260,"h":418},{"x":539,"y":11,"w":260,"h":419},{
 const sprite=typeof Image==='undefined'?null:new Image();if(sprite)sprite.src='/assets/jiajia-pixel-character-v2.webp';
 export const characterReady=sprite?sprite.decode().catch(()=>{}):Promise.resolve();
 const stance=.58;
+const shortStride=27;
 export function runningFoot(phase){
- if(phase<stance)return {x:55-110*phase/stance,y:0};
+ if(phase<stance)return {x:shortStride*(1-2*phase/stance),y:0};
  const swing=(phase-stance)/(1-stance);
- return {x:-55+110*swing*swing*(3-2*swing),y:-30*Math.sin(Math.PI*swing)};
+ return {x:shortStride*(2*swing*swing*(3-2*swing)-1),y:-15*Math.sin(Math.PI*swing)};
 }
 
-function drawLeg(ctx,hip,foot,far){
- const x=Math.round(foot.x+18),y=Math.round(foot.y);
- const leg=(color,width,points)=>{
-  ctx.beginPath();
-  ctx.moveTo(...points[0]);
-  for(const point of points.slice(1))ctx.lineTo(...point);
-  ctx.strokeStyle=color;
-  ctx.lineWidth=width;
-  ctx.stroke();
- };
- ctx.lineCap='round';
- ctx.lineJoin='round';
- const knee=[Math.round((hip+x)/2)+5,y/2-39],ankle=[x,y-18];
- const thigh=[[hip,-63],knee,ankle];
- leg('#332a2c',25,thigh);
- leg(far?'#c99582':'#f0bea2',19,thigh);
- leg(far?'#9eab91':'#dbe0bd',17,[[x-1,y-28],ankle]);
- ctx.fillStyle='#2b2525';
- ctx.fillRect(x-13,y-18,31,18);
- ctx.fillRect(x+17,y-12,8,12);
- ctx.fillStyle=far?'#465448':'#5f7159';
- ctx.fillRect(x-10,y-15,27,10);
- ctx.fillRect(x+15,y-9,7,4);
- ctx.fillStyle=far?'#b79b74':'#e6c993';
- ctx.fillRect(x-10,y-5,31,3);
- ctx.fillRect(x+3,y-12,5,4);
+// Each crop follows the edge of its boot in the standing sprite. The skirt covers the cuffs.
+const boots=[
+ {x:195,w:49,edge:[[208,389],[222,386],[241,388],[243,425],[239,429],[195,429],[195,404]]},
+ {x:242,w:50,edge:[[247,388],[265,386],[282,388],[282,404],[291,415],[291,429],[242,429],[242,410]]},
+];
+function drawBoot(ctx,boot,foot){
+ const center=frames[0].x+frames[0].w/2,sole=frames[0].y+frames[0].h;
+ ctx.save();
+ ctx.translate(Math.round(foot.x),Math.round(foot.y));
+ ctx.beginPath();
+ for(const [i,[x,y]] of boot.edge.entries()){
+  if(i===0)ctx.moveTo(x-center,y-sole);
+  else ctx.lineTo(x-center,y-sole);
+ }
+ ctx.closePath();
+ ctx.clip();
+ ctx.drawImage(sprite,boot.x,386,boot.w,43,boot.x-center,386-sole,boot.w,43);
+ ctx.restore();
 }
 
 function drawRunning(ctx,scale,phase){
  const first=runningFoot(phase),second=runningFoot((phase+.5)%1);
- const frame=frames[0],bob=Math.round(-4*Math.sin(2*Math.PI*phase)**2);
+ const frame=frames[0],bob=Math.round(-3*Math.sin(2*Math.PI*phase)**2);
  ctx.scale(scale,scale);
- drawLeg(ctx,-10,first,true);
- drawLeg(ctx,27,second,false);
- ctx.translate(4,bob);
+ drawBoot(ctx,boots[0],first);
+ drawBoot(ctx,boots[1],second);
+ ctx.translate(2,bob);
  ctx.beginPath();
  ctx.moveTo(-130,-418);ctx.lineTo(130,-418);ctx.lineTo(130,-47);
  ctx.lineTo(78,-46);ctx.lineTo(45,-43);ctx.lineTo(-26,-43);ctx.lineTo(-77,-52);ctx.lineTo(-130,-61);

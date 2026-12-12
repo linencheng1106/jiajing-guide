@@ -1,11 +1,11 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=mobile-gait-1';
-import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=mobile-gait-1';
-import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=mobile-gait-1';
-import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=mobile-gait-1';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=soft-footsteps-1';
+import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
+import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=soft-footsteps-1';
+import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
-import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=mobile-gait-1';
-import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=mobile-gait-1';
-import {drawWorld} from './jiajia-pixel-art.js?v=mobile-gait-1';
+import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
+import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=soft-footsteps-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=soft-footsteps-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -227,7 +227,7 @@ function playStep(input){
  const distance=run.player.x-previousX;
  gait.moving=run.player===player&&run.player.grounded&&Math.abs(distance)>.004
   &&Math.abs(distance)<8&&Math.sign(distance)===run.direction;
- if(gait.moving)gait.phase=(gait.phase+Math.abs(distance)/run.player.h)%1;
+ if(gait.moving)gait.phase=(gait.phase+Math.abs(distance)/(run.player.h*1.12))%1;
  if(!before)return;
  for(const cue of audioTools.pixelAudioCues(before,run,scenes[run.index]))audio.play(cue);
  if(before.index!==run.index)updateAudioTrack();
