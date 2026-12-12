@@ -1,5 +1,5 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-12';
-import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-12';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=finale-13';
+import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=finale-13';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -773,6 +773,6 @@ function tickFinale(r,s,dt){
 }
 function tickHudAttacks(r,s){
  const t=r.troll,time=r.sceneTime,p=r.player;
- for(const [i,label] of ['关卡与倒下次数','开发者的提示','卷轴','暂停','双游排行榜','◀','▶','跳跃','重生 R'].entries())if(p.x>80+i*55&&t.at['hud'+i]===undefined){const v=cameraFor(s,r),x=v.x+v.width*(i===0?.05:i<5?.55+i*.08:.1+(i-5)*.15),y=v.y+(i<5?-14:v.height+3);once(t,'hud'+i,time);t.hudActors.push({id:'hud-'+i,label,source:i,x,y,w:i===0?85:i===2?22:48,h:15,origin:{x,y},target:{x:p.x+60,y:p.y+3}});}
+ for(const [i,label] of ['关卡与倒下次数','开发者的提示','菜单','暂停','我是菜鸟','◀','▶','跳跃','重生 R'].entries())if(p.x>80+i*55&&t.at['hud'+i]===undefined){const v=cameraFor(s,r),x=v.x+v.width*(i===0?.05:i<5?.55+i*.08:.1+(i-5)*.15),y=v.y+(i<5?-14:v.height+3);once(t,'hud'+i,time);t.hudActors.push({id:'hud-'+i,label,source:i,x,y,w:i===0?85:i===2?22:48,h:15,origin:{x,y},target:{x:p.x+60,y:p.y+3}});}
  for(const a of t.hudActors){a.age=time-t.at['hud'+a.source];const q=Math.min(1,a.age/.85);a.x=a.origin.x+(a.target.x-a.origin.x)*q+(a.age>.85?(a.age-.85)*30:0);a.y=a.origin.y+(a.target.y-a.origin.y)*q*q+Math.max(0,a.age-.85)*160;}
 }

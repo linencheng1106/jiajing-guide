@@ -8,7 +8,8 @@
 .pixel-hud { display: flex; align-items: center; gap: 5px; margin-bottom: 8px; }
 .pixel-hud div { margin-right: auto; display: grid; gap: 1px; }
 .pixel-hud strong { line-height: 1.15; }
-.pixel-hud span { font-size: .78rem; color: #e3d8b8; }
+.pixel-hud > div span { font-size: .78rem; color: #e3d8b8; }
+.pixel-hint-compact,.pixel-scene-compact { display: none; }
 .pixel-console button,.pixel-actions a { display: inline-grid; place-items:center; min-height: 44px; padding: 4px 10px; border: 2px solid #8ba286; border-radius: 0; background: #304f43; color: #fff1cc; text-align: center; font: inherit; font-weight: 700; text-decoration: none; }
 .pixel-console button:disabled { opacity: .48; }
 .pixel-console :is(button,a):focus-visible,.pixel-stage:focus-visible { outline: 2px solid #ffd87b; outline-offset: 2px; }
@@ -164,6 +165,70 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
 .pixel-console.is-immersive .pixel-speech:empty { display: none; }
 .pixel-console.is-immersive .pixel-overlay { padding-top: 52px; }
 .pixel-console.is-immersive .pixel-object-ui .troll-status:not(.pixel-decoy-progress,.pixel-quiz-question) { top: 52px; }
+@media (orientation: landscape) {
+ .pixel-console.is-immersive {
+  --top-edge: env(safe-area-inset-top, 0px);
+  --bottom-edge: env(safe-area-inset-bottom, 0px);
+  --left-edge: max(4px, env(safe-area-inset-left, 0px));
+  --right-edge: max(4px, env(safe-area-inset-right, 0px));
+ }
+ .pixel-console.is-immersive :is(.pixel-hud,.pixel-controls,.pixel-speech) {
+  position: absolute;
+  grid-area: auto;
+ }
+ .pixel-console.is-immersive .pixel-hud {
+  inset: var(--top-edge) var(--right-edge) auto var(--left-edge);
+  margin: 0;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+ }
+ .pixel-console.is-immersive .pixel-hud > div {
+  display: grid;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 2px 5px;
+  box-sizing: border-box;
+  gap: 0;
+  line-height: 1.35;
+  white-space: nowrap;
+ }
+ .pixel-console.is-immersive .pixel-hud :is(#pixel-scene,.pixel-hint-full) { display: none; }
+ .pixel-console.is-immersive .pixel-hud :is(.pixel-scene-compact,.pixel-hint-compact) { display: block; }
+ .pixel-console.is-immersive .pixel-hud button,
+ .pixel-console.is-immersive .pixel-dialog :is(button,a) {
+  min-height: 34px;
+  padding: 2px clamp(3px, .8vw, 8px);
+  border-width: 1px;
+  font-size: clamp(.66rem, 1.55vw, .76rem);
+ }
+ .pixel-console.is-immersive .pixel-controls {
+  inset: auto var(--right-edge) var(--bottom-edge) var(--left-edge);
+ }
+ .pixel-console.is-immersive .pixel-pad > div { bottom: 0; left: 0; gap: 4px; }
+ .pixel-console.is-immersive .pixel-pad > button { bottom: 0; right: 0; }
+ .pixel-console.is-immersive .pixel-pad button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 6px;
+  border-width: 1px;
+  font-size: .8rem;
+ }
+ .pixel-console.is-immersive .pixel-pad button[data-pixel-key="jump"] { min-width: 56px; }
+ .pixel-console.is-immersive .pixel-pad > button[data-pixel-key="interact"] { right: 60px; }
+ .pixel-console.is-immersive .pixel-speech {
+  inset: auto auto var(--bottom-edge) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: min(64%, calc(100% - 220px - var(--left-edge) - var(--right-edge)));
+  padding: 2px 5px;
+  font-size: clamp(.68rem, 1.7vw, .8rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+ }
+ .pixel-console.is-immersive .pixel-overlay { padding-top: 36px; }
+ .pixel-console.is-immersive .pixel-object-ui .troll-status:not(.pixel-decoy-progress,.pixel-quiz-question) { top: 36px; }
+}
 @media (orientation: portrait) {
  .pixel-console.is-immersive .pixel-rotate-tip {
   position: absolute;
