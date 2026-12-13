@@ -1,13 +1,58 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-crossfire-1';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-blade-1';
+import {combatBlade,tutorialTarget} from './jiajia-pixel-combat.js?v=hell-blade-1';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
+function drawArmour(rect,m){
+ if(m.kind==='helmet'){
+  rect(m.hp===1?'#b07876':'#59677d',m.x-1,m.y-3,m.w+2,7);
+  rect('#c6d4e4',m.x+4,m.y-4,m.w-8,3);
+  if(m.hp<3)rect('#302e45',m.x+8,m.y-3,2,4);
+  if(m.hp===1)rect('#302e45',m.x+11,m.y-1,2,4);
+ }else if(m.kind==='bubble-cloud'){
+  rect('#e7e4fa',m.x-2,m.y+2,m.w+4,5);
+  rect('#f9f2fb',m.x+2,m.y-3,m.w-4,7);
+  rect('#6d567f',m.x+6,m.y+3,2,2);rect('#6d567f',m.x+11,m.y+3,2,2);
+ }else if(m.kind==='hat'){
+  rect('#a65979',m.x+5,m.y-4,m.w-10,4);rect('#f8c0a6',m.x+3,m.y-1,m.w-6,2);
+ }else if(m.kind==='shell')rect('#776b9b',m.x+(m.vx>0?m.w-4:0),m.y+2,4,m.h-3);
+ else if(m.kind==='roller')rect('#e7ad68',m.x+2,m.y+1,m.w-4,3);
+}
+function drawHellCombat(rect,scene,run){
+ const blade=combatBlade(run),t=run.troll,b=t.combat.boss;
+ if(blade){
+  rect(blade.ready?'#f7f6cc':'#a8dce4',blade.x+2,blade.y+2,blade.w-4,blade.h-4);
+  if(blade.ready)rect('#fff8ea',blade.x+4,blade.y+4,blade.w-8,blade.h-8);
+ }
+ const practice=tutorialTarget(run);
+ if(practice){rect('#83c6ac',practice.x,practice.y,practice.w,practice.h);drawArmour(rect,practice);rect('#273d52',practice.x+4,practice.y+6,3,3);}
+ if(!b?.hp)return;
+ if(b.mode==='windup'){
+  const x=b.move==='sweep'||b.move==='chain'?b.x-39:b.x-14;
+  rect('#ecc580',x,157,b.move==='sweep'||b.move==='chain'?115:60,3);
+ }
+ rect('#61466f',b.x,b.y+5,b.w,b.h-5);
+ rect(b.stun?'#f8d99a':'#ba7dba',b.x+2,b.y+7,b.w-4,b.h-10);
+ rect('#3c425d',b.x-2,b.y+5,b.w+4,6);
+ rect('#795d8a',b.x+6,b.y-4,b.w-13,9);
+ rect('#262634',b.x+8,b.y+15,4,4);rect('#262634',b.x+24,b.y+15,4,4);
+ rect('#f5d89a',b.x+b.w-7,b.y+19,11,9);
+ rect('#795930',b.x+b.w-4,b.y+21,5,4);
+}
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
  const cloud=b=>drawSkyCloud(rect,b,s);
 
  if(s.hell){
+  for(const track of [...s.ferryWalls,...s.pogoWalls]){
+   const steps=Math.max(1,Math.ceil(Math.hypot(track.dx,track.dy)/4));
+   for(let i=0;i<=steps;i++){
+    const x=track.x+track.w/2+track.dx*i/steps,y=track.y+track.h/2+track.dy*i/steps;
+    rect(i===0||i===steps?'#dca663':'#a6a5b4',x,y,2,2);
+   }
+  }
+  drawHellCombat(rect,s,r);
   for(const f of t.fakeFlags)drawCheckpointFlag(rect,f.x,f.y,false);
   for(const b of s.questions)questionBlock(rect,b,false,r.sceneTime);
   if(t.size!=='big')rect('#d57285',s.cap.x,s.cap.y,s.cap.w,8);
@@ -91,8 +136,14 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  if(t.head&&r.revealed.has(t.head.id))tile(rect,t.head);
  for(const b of trollHazards(r,s)){
   if(b.type==='ui')continue;
-  if(b.type==='slime'||b.type==='king'){rect('#619f89',b.x,b.y+4,b.w,b.h-4);rect('#a4ddae',b.x+1,b.y+2,b.w-2,b.h-4);rect('#a4ddae',b.x+4,b.y,b.w-8,b.h-2);rect('#c9efc4',b.x+5,b.y+1,Math.max(3,b.w*.3),1);rect('#264c51',b.x+b.w*.25,b.y+b.h*.4,2,3);rect('#264c51',b.x+b.w*.65,b.y+b.h*.4,2,3);rect('#e99b9f',b.x+2,b.y+b.h*.65,3,1);rect('#42675b',b.x+b.w*.5-1,b.y+b.h*.72,3,1);rect('#effbce',b.x+b.w*.25,b.y+b.h*.4,1,1)}
-  else if(b.type==='bolt'){
+  if(b.type==='slime'||b.type==='king'){rect('#619f89',b.x,b.y+4,b.w,b.h-4);rect('#a4ddae',b.x+1,b.y+2,b.w-2,b.h-4);rect('#a4ddae',b.x+4,b.y,b.w-8,b.h-2);rect('#c9efc4',b.x+5,b.y+1,Math.max(3,b.w*.3),1);rect('#264c51',b.x+b.w*.25,b.y+b.h*.4,2,3);rect('#264c51',b.x+b.w*.65,b.y+b.h*.4,2,3);rect('#e99b9f',b.x+2,b.y+b.h*.65,3,1);rect('#42675b',b.x+b.w*.5-1,b.y+b.h*.72,3,1);rect('#effbce',b.x+b.w*.25,b.y+b.h*.4,1,1);if(s.hell&&b.ref)drawArmour(rect,b.ref);}
+  else if(b.type==='bolt'||b.type==='parry-bolt'||b.type==='reflected'){
+   if(b.type!=='bolt'){
+    rect(b.type==='parry-bolt'?'#9d6c35':'#368780',b.x,b.y,b.w,b.h);
+    rect(b.warning?'#f4c995':b.type==='parry-bolt'?'#fff2a1':'#9bf0dc',b.x+2,b.y+2,b.w-4,b.h-4);
+    if(b.warning)rect('#a27249',b.x+b.w/2-1,b.y+b.h/2-1,2,2);
+    continue;
+   }
    rect(b.warning?'#efae56':'#87265f',b.x,b.y,b.w,b.h);
    if(!b.warning)rect('#ffb3de',b.x+2,b.y+2,b.w-4,b.h-4);
   }
@@ -135,7 +186,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   if(actor&&!actor.danger){portal(rect,actor);text('☺',actor,'#fff3b3');}
   if(t.doorShow.stage===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);
  }else if(s.hell){
-  if(t.at.doorReady!==undefined)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.36):0);
+  if(t.combat.finished)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.36):0);
  }else if(!(s.troll===29&&t.drag.x<t.door.x+t.door.w&&t.drag.x+t.drag.w>t.door.x&&t.drag.y<t.door.y+t.door.h&&t.drag.y+t.drag.h>t.door.y)){if(s.troll===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);else portal(rect,t.door);}
 }
 export function drawDarkness(ctx,s,r,view){

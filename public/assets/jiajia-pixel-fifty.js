@@ -1,6 +1,7 @@
 import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=soft-footsteps-1';
-import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-crossfire-1';
+import {tickCombat} from './jiajia-pixel-combat.js?v=hell-blade-1';
+import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-blade-1';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -411,11 +412,15 @@ export function trollTick(r,s,input,dt,old){
  const descending=p.vy>=0;
  let stomped=false;
  const tryStomp=monster=>{
-  if(!descending||!hit(p,monster)||old.y+old.h>monster.y+3)return;
+  if(s.hell||!descending||!hit(p,monster)||old.y+old.h>monster.y+3)return;
   monster.alive=false;
   stomped=true;
  };
  for(const m of t.monsters)if(m.alive){
+  if(s.hell){
+   if(m.pogo||r.hellTraining)continue;
+   m.old={x:m.x,y:m.y,w:m.w,h:m.h};
+  }
   if(m.flight){
    m.x=m.home+Math.sin(time*2.6)*(m.flightRange??36);
    m.y=(m.flightHeight??80)+Math.sin(time*3.1)*(m.flightRise??22);
@@ -474,8 +479,10 @@ export function trollTick(r,s,input,dt,old){
   }
  }
 
- if(r.noviceStep===2)return;
+ if(s.hell)tickCombat(r,input,dt,old);
+ if(r.noviceStep===2||s.hell&&r.trollDeath)return;
  for(const h of trollHazards(r,s))if(!h.warning&&hit(p,h)){
+  if(s.hell&&(h.owner||h.type==='slime'))continue;
   if(t.size==='big'&&(n!==50||h.type==='slime'||h.type==='spike'))continue;
   if(n===50||s.hell)r.lastThreat=h.id||h.type;
   r.trollDeath=h.type==='bolt'?'被弹幕击中了。':h.type==='poop'?'被云掉下来的大便砸中了。':h.type==='flag'?'存档失败，倒下成功。':h.type==='ui'?`被「${h.label}」撞到了。`:n===30&&h.type==='king'?'被史莱姆大王追上了。':n===50?({spike:'撞上了尖刺。',door:'被假门撞倒了。',slime:'撞到了史莱姆。',umbrella:'被升上来的雨伞顶到了。',cloud:'被俯冲的云撞倒了。'}[h.type]||'这回看清是谁干的了。'):'这回看清是谁干的了。';

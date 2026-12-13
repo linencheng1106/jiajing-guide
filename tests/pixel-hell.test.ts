@@ -1,11 +1,14 @@
 import {createHellRun,sceneFor,simulate,retryRun} from '../public/assets/jiajia-pixel-world.js';
 import {hellHazards,hellLevers,hellSolids} from '../public/assets/jiajia-pixel-hell.js';
+import {practiceLessons,tutorialTarget} from '../public/assets/jiajia-pixel-combat.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {navigate,advance,observeInputs,recordInputs} from './helpers/campaign-pilot.ts';
+import {navigate,advance,observeInputs,recordInputs,crossPogo,fightBoss} from './helpers/campaign-pilot.ts';
 test('Hell clears with normal inputs and every real flag survives reload and death',()=>{
  const r=createHellRun(),s=sceneFor(r),log=recordInputs(r),marks=new Map();
+ const phases=new Set();
  observeInputs(r,q=>{
+  if(q.troll.combat.boss)phases.add(q.troll.combat.boss.phase);
   const point=q.checkpoint;
   if(point&&!marks.has(point.id))marks.set(point.id,structuredClone(q));
  });
@@ -34,7 +37,14 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
  go(2525,112);
  go(2606,160);
  go(2630,160);
- for(const [x,y] of [[2720,160],[2749,160],[2799,145],[2850,129],[2905,128],[2950,160],[2978,160],[3073,160],[3157,160],[3200,160]])go(x,y);
+ go(2720);
+ const ferryStart=r.elapsed;
+ go(2749);
+ for(const [id,x,y] of [['a',2805,146],['b',2848,136],['c',2924,141]] as const){
+  go(x,y,q=>q.player.grounded&&!!hellSolids(q).find(b=>b.id==='hell-ferry-'+id&&Math.abs(q.player.y+q.player.h-b.y)<.1&&q.player.x+q.player.w>b.x&&q.player.x<b.x+b.w));
+ }
+ const ferrySeconds=r.elapsed-ferryStart;
+ for(const [x,y] of [[2978,160],[3073,160],[3157,160],[3200,160]])go(x,y);
  go(3234,158,q=>q.troll.at.roofRide!==undefined&&q.player.grounded&&q.player.x>=3210);
  for(let i=0;i<214;i++)advance(r,{direction:0,jump:false});
  go(3280,44,q=>q.player.grounded&&q.player.x>3270&&Math.abs(q.player.y+17-44)<.1);
@@ -49,18 +59,32 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
  assert.ok(r.troll.drag.bridge);
  for(const [x,y] of [[3747,141],[3827,141],[3885,160],[3954,160],[4003,160],[4035,143],[4078,124],[4124,142],[4169,124],[4215,142],[4259,130],[4290,160],[4334,160],[4412,160],[4462,160],[4524,160],[4563,160],[4600,142],[4638,123],[4684,140],[4748,160],[4792,160],[4858,160],[4891,143],[4933,126],[4973,142],[5041,160],[5096,160],[5138,148],[5179,134],[5224,123],[5255,140],[5284,160],[5345,160],[5375,160],[5440,144],[5486,132],[5522,146],[5567,160],[5640,160],[5674,160],[5693,143],[5741,127],[5795,140],[5845,160],[5911,160],[5971,160],[6003,140],[6055,123],[6119,160],[6203,160],[6251,160],[6302,160],[6355,160]])go(x,y);
  go(6415,160,q=>q.troll.at.doorReady!==undefined&&q.player.x>6400&&q.player.grounded);
+ go(6460,160,q=>q.checkpoint?.id==='hell-pogo-entry'&&q.player.grounded);
+ const pogoStart=r.elapsed;
+ crossPogo(r);
+ const pogoSeconds=r.elapsed-pogoStart;
+ go(7306);
+ const bossStart=r.elapsed;
+ fightBoss(r);
+ const bossSeconds=r.elapsed-bossStart;
+ go(7720);
  click('click',s.exit.x+8,s.exit.y+11);
  navigate(r,s.exit.x+6,160,true);
  assert.equal(r.phase,'won');
  assert.equal(r.deaths,0);
- assert.equal(marks.size,7);
+ assert.equal(marks.size,10);
+ assert.ok(r.troll.combat.bounces>=12);
+ assert.ok(r.troll.combat.finished);
+ assert.deepEqual([...phases],[1,2,3]);
+ assert.ok(r.troll.combat.parries>0);
+ console.log({challenge:r.elapsed,ferrySeconds,pogoSeconds,bossSeconds,bounces:r.troll.combat.bounces,parries:r.troll.combat.parries});
  assert.equal(s.levers.length,13);
  assert.ok(Object.keys(r.troll.used).length>=8);
  for(const id of [1,4,5,10,11,13])assert.ok(r.troll.used['hell-lever-'+id],'main lever '+id+' was skipped');
  assert.ok(r.elapsed>=87);
  const replay=createHellRun();
  for(const [count,direction,action,x,y] of log){
-  for(let i=0;i<count;i++)simulate(replay,{direction,jump:action===1,event:action===16||action===32?{type:action===16?'click':'place',x,y}:undefined});
+  for(let i=0;i<count;i++)simulate(replay,{direction,jump:!!(action&1),attack:action&8192?'down':action&4096?'up':action&2048?'forward':undefined,event:action===16||action===32?{type:action===16?'click':'place',x,y}:undefined});
  }
  assert.equal(replay.phase,'won');
  assert.equal(replay.deaths,0);
@@ -162,4 +186,79 @@ test('A reversal fires a warned low sweep that actually kills a player who keeps
  assert.ok(warned);
  assert.equal(run.phase,'dead');
  assert.equal(run.lastThreat,'hell-fire-after-first-lever-0');
+});
+
+
+test('The Hell tutorial can be completed with ordinary inputs before the timer starts',()=>{
+ const r=createHellRun(null,true);
+ for(let frame=0;frame<1400&&!r.hellLearned;frame++){
+  const lesson=practiceLessons[r.hellLesson],c=r.troll.combat,p=r.player,center=p.x+6,monster=tutorialTarget(r);
+  let x=lesson.x-14,attack,jump=false;
+  const ready=r.sceneTime>=c.next;
+  if(lesson.aim==='forward'&&Math.abs(center-x)<3)attack='forward';
+  if(lesson.aim==='up'){
+   x=lesson.x+8;
+   if(Math.abs(center-x)<3)attack='up';
+  }
+  if(lesson.aim==='down'||lesson.aim==='combo'){
+   if(p.grounded)jump=Math.abs(center-x)<3;
+   else{
+    x=monster.x+8;
+    if(p.vy>0&&monster.y-p.y-p.h<27&&Math.abs(center-x)<11)attack='down';
+   }
+  }
+  if(lesson.aim==='parry'){
+   x=lesson.x-11;
+   const bolt=c.bolts.find(b=>b.owner==='enemy'&&b.warning<=0&&b.x-center>=2&&b.x-center<33);
+   if(bolt?.parry&&ready){attack='forward';x=center+2;}
+   else if(bolt&&!bolt.parry&&p.grounded)jump=true;
+  }
+  simulate(r,{direction:Math.abs(center-x)>1?Math.sign(x-center):0,jump,attack:ready?attack:undefined});
+ }
+ assert.equal(r.hellLearned,true);
+ assert.equal(r.hellTraining,false);
+ assert.equal(r.elapsed,0);
+ assert.equal(r.deaths,0);
+ assert.equal(r.troll.combat.bounces,4);
+ assert.equal(r.troll.combat.parries,1);
+});
+
+test('Bare stomps die but all three helmet strikes bounce exactly once, including the killing blow',()=>{
+ const setup=()=>{
+  const r=createHellRun({point:'hell-pogo-entry'});
+  const helmet={id:'armour',x:6480,y:140,w:17,h:13,hp:3,maxHp:3,kind:'helmet',alive:true,flight:true,home:6480,flightHeight:140,flightRange:0,flightRise:0};
+  r.troll.monsters=[helmet];
+  return {r,helmet};
+ };
+ const stomp=setup();
+ Object.assign(stomp.r.player,{x:6482,y:117,vy:200,grounded:false});
+ for(let f=0;f<15&&stomp.r.phase==='playing';f++)simulate(stomp.r,{direction:0});
+ assert.equal(stomp.r.phase,'dead');
+ assert.equal(stomp.r.troll.combat.bounces,0);
+ const {r,helmet}=setup();
+ for(let strike=1;strike<=3;strike++){
+  Object.assign(r.player,{x:6482,y:100,vy:110,grounded:false});
+  for(let frame=0;frame<23;frame++)simulate(r,{direction:0,attack:frame===0?'down':undefined});
+  assert.equal(helmet.hp,3-strike);
+  assert.equal(r.troll.combat.bounces,strike);
+  assert.equal(r.phase,'playing');
+  for(let f=0;f<14;f++)simulate(r,{direction:0});
+ }
+ assert.equal(helmet.alive,false);
+});
+
+
+test('The boss can also be defeated by dodging and attacking its recovery without parrying',()=>{
+ const r=createHellRun({point:'hell-boss-entry'});
+ fightBoss(r,false);
+ assert.equal(r.troll.combat.parries,0);
+ assert.equal(r.deaths,0);
+ assert.equal(r.troll.combat.boss.phase,3);
+ assert.equal(r.troll.combat.bolts.length,0);
+ assert.equal(r.troll.open,false);
+ const s=sceneFor(r);
+ navigate(r,s.exit.x,160);
+ advance(r,{direction:0,event:{type:'click',x:s.exit.x+8,y:s.exit.y+11}});
+ navigate(r,s.exit.x+6,160,true);
+ assert.equal(r.phase,'won');
 });

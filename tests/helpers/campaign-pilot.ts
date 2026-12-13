@@ -4,7 +4,7 @@ const recordings=new WeakMap(),observers=new WeakMap();
 export function observeInputs(run,fn){observers.set(run,fn)}
 export function recordInputs(run){const log=[];recordings.set(run,log);return log}
 export function advance(run,input){
- const log=recordings.get(run);if(log){const action=input.retry?8:input.event?({click:16,place:32,lec:64,answer:128,clear:256,...uiActions}[input.event.type]):(input.jump?1:0)|(input.interact?2:0),prev=log.at(-1);if(action<8&&prev&&prev[0]<1200&&prev[1]===input.direction&&prev[2]===action)prev[0]++;else log.push(input.event?[1,0,action,input.event.x||0,input.event.y||0]:[1,input.direction,action])}
+ const log=recordings.get(run);if(log){const action=input.retry?8:input.event?({click:16,place:32,lec:64,answer:128,clear:256,...uiActions}[input.event.type]):(input.jump?1:0)|(input.interact?2:0)|(input.attack?({'forward':2048,'up':4096,'down':8192}[input.attack]||0):0),prev=log.at(-1);if(action<8&&prev&&prev[0]<1200&&prev[1]===input.direction&&prev[2]===action)prev[0]++;else log.push(input.event?[1,0,action,input.event.x||0,input.event.y||0]:[1,input.direction,action])}
  simulate(run,input);observers.get(run)?.(run);
 }
 // Navigation searches only legal key presses. Never modifies player or puzzle state.
@@ -17,18 +17,18 @@ export function navigate(run:any,x:number,y=160,finish=false,condition?:(r:any)=
  const seen=new Map();
  for(let depth=0;depth<100;depth++){
   const choices:any[]=[];
-  for(const node of beam)for(const direction of [-1,0,1])for(const jump of [false,true]){
+  for(const node of beam)for(const direction of [-1,0,1])for(const jump of [false,true])for(const attack of (node.r.hell&&node.r.sceneTime>=node.r.troll.combat.next-.09&&node.r.troll.monsters.some(m=>m.alive&&!m.pogo&&Math.abs(m.x-node.r.player.x)<70&&Math.abs(m.y-node.r.player.y)<44)?[undefined,'forward']: [undefined])){
 
    const r=structuredClone(node.r);const actions=[];
    for(let i=0;i<12;i++){
-    const input={direction,jump:jump&&i===0};simulate(r,input);actions.push(input);
+    const input={direction,jump:jump&&i===0,attack:i===0?attack:undefined};simulate(r,input);actions.push(input);
     if(r.deaths>startDeaths||r.index!==index||r.phase==='won'||goal(r)||(accept&&!accept(r)))break;
    }
    if(r.deaths>startDeaths||(accept&&!accept(r)))continue;
    const path=[...node.path,...actions];
    if(goal(r)){for(const action of path)advance(run,action);return}
    if(r.index!==index||r.phase!=='playing')continue;
-   const p=r.player,key=[Math.round(p.x/4),Math.round(p.y/4),Math.round(p.vy/30),p.grounded,Math.round(r.sceneTime*(condition?10:2)),[...r.revealed].join(':'),[...r.flags].join(':'),r.action?.mode,r.action?.on,Math.round((r.action?.charge||0)*5)].join(',');
+   const p=r.player,key=[Math.round(p.x/4),Math.round(p.y/4),Math.round(p.vy/30),p.grounded,Math.round(r.sceneTime*(condition?10:2)),[...r.revealed].join(':'),[...r.flags].join(':'),r.action?.mode,r.action?.on,Math.round((r.action?.charge||0)*5),r.hell?Math.round(Math.max(0,r.troll.combat.next-r.sceneTime)*10):'',r.hell?r.troll.monsters.filter(m=>m.alive&&!m.pogo&&Math.abs(m.x-p.x)<80).length:''].join(',');
    if(seen.has(key))continue;seen.set(key,true);
    const score=Math.abs(p.x+p.w/2-x)+Math.abs(p.y+p.h-y)*.65+depth*.4;
    choices.push({r,path,score});
@@ -83,4 +83,75 @@ export function solveOld(r){
  if(old===3){navigate(r,120,145);navigate(r,170,126);navigate(r,198,126);for(let i=0;i<20&&!r.revealed.has('sakura-brick');i++)advance(r,{direction:0,jump:i===0});navigate(r,158,126);navigate(r,200,90)}
  if(old===9){for(let i=0;i<160&&!r.flags.has('entered');i++)advance(r,{direction:-1,jump:false});navigate(r,130,262);navigate(r,215,254);navigate(r,286,270);navigate(r,325,270);for(let i=0;i<800&&r.player.y+r.player.h>170;i++)wait(r,1/120)}
  navigate(r,scene.exit.x+6,scene.exit.y+scene.exit.h,true);
+}
+
+const stepToward=(r,x,extra={})=>{
+ const error=x-r.player.x-r.player.w/2;
+ const direction=(Math.abs(error)>.5?Math.sign(error):0)*(r.troll.reverse?-1:1);
+ return {direction,...extra};
+};
+
+export function crossPogo(run){
+ navigate(run,6475,160);
+ advance(run,stepToward(run,6515,{jump:true}));
+ let routes=[{run:structuredClone(run),path:[]}];
+ for(let index=0;index<14;index++){
+  const nextRoutes=[],seen=new Set(),failures=new Set();
+  for(const node of routes){
+   const from=node.run,initial=from.troll.combat.bounces;
+   for(const delay of [0,17,29,42])for(const offset of [-8,3,12])for(const height of [24,30,17]){
+    const state=structuredClone(from),path=[];
+    for(let frame=0;frame<140&&state.phase==='playing';frame++){
+     const target=state.troll.monsters.find(m=>m.id==='hell-helmet-'+index),p=state.player;
+     const gap=target.y-p.y-p.h;
+     const inRange=Math.abs(target.x+target.w/2-p.x-p.w/2)<16;
+     const attack=p.vy>0&&gap<height&&inRange?'down':undefined;
+     const x=frame<delay?from.player.x+from.player.w/2-18:target.x+target.w/2+offset;
+     const next=stepToward(state,x,{attack});
+     path.push(next);simulate(state,next);
+     if(state.troll.combat.bounces>initial&&state.phase==='playing'){
+      const key=[Math.round(p.x/4),Math.round(p.y/3),Math.round(state.sceneTime*15)].join();
+      if(!seen.has(key)){
+       seen.add(key);
+       nextRoutes.push({run:state,path:[...node.path,...path]});
+      }
+      break;
+     }
+    }
+    failures.add(state.lastThreat??state.message);
+   }
+  }
+  if(!nextRoutes.length)throw Error('Pogo '+index+' '+[...failures]);
+  routes=nextRoutes.sort((a,b)=>a.run.sceneTime-b.run.sceneTime).slice(0,7);
+ }
+ for(const command of routes[0].path)advance(run,command);
+ navigate(run,7193,160);
+}
+
+const qOffset=(q,x)=>x<q.x+q.w/2?q.x>7358?-19:24:24;
+
+export function fightBoss(run,useParry=true){
+ const startingDeaths=run.deaths;
+ navigate(run,7360,160);
+ for(let tick=0;tick<13000&&run.deaths===startingDeaths&&!run.troll.combat.finished;tick++){
+  const p=run.player,c=run.troll.combat,b=c.boss;
+  if(!b){advance(run,stepToward(run,7368));continue;}
+  const ready=run.sceneTime>=c.next-.04;
+  const center=p.x+p.w/2;
+  const bolts=c.bolts.filter(q=>q.owner==='enemy'&&q.warning<=.08);
+  const approaching=useParry&&bolts.find(q=>q.parry&&q.x>=p.x+4&&q.x-center<34&&Math.abs(p.y-q.y)<20);
+  const threat=bolts.some(q=>(!q.parry||!useParry)&&q.y>=p.y+(useParry?4:-3)&&q.x>p.x-24&&q.x<p.x+45&&Math.sign(q.vx)===Math.sign(center-q.x)&&Math.abs(q.vx)>50);
+  const sweep=b.move==='sweep'&&((b.mode==='windup'&&b.age>.38&&Math.abs(b.x-center)<78)||(b.mode==='attack'&&Math.abs(b.x-center)<62&&b.facing===Math.sign(center-b.x)));
+  const aim=b.x-center>0?1:-1;
+  const close=b.mode==='recover'&&Math.abs(b.x+18-center)<45;
+  const falling=bolts.filter(q=>q.vy>100&&q.y<160&&Math.abs(q.x+q.w/2-center)<15);
+  const dodge=falling.length?falling[0].x+qOffset(falling[0],center):null;
+  const position=approaching?center+2:dodge??(close?b.x+(aim>0?-13:49):7374);
+  const command=stepToward(run,position,{
+   jump:p.grounded&&!approaching&&(threat||sweep),
+   attack:ready&&(approaching||close&&b.move!=='sweep'&&(useParry||!bolts.some(q=>q.parry&&Math.abs(q.x-center)<44)))?'forward':undefined,
+  });
+  advance(run,command);
+ }
+ if(!run.troll.combat.finished)throw Error('Boss: '+JSON.stringify({p:run.player,b:run.troll.combat.boss,threat:run.lastThreat,parries:run.troll.combat.parries}));
 }

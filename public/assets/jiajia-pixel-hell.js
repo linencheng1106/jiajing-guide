@@ -1,3 +1,4 @@
+import {bossWalls,combatHazards,combatLayout,patrolArmour,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-blade-1';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -8,7 +9,7 @@ const motion=(age,rise,hold,fall)=>Math.max(0,Math.min(1,age/rise,(rise+hold+fal
 export const hellScene={
  id:'hell-1',name:'开发者的最后一次加班',number:51,troll:51,hell:true,theme:'sky',start:[10,160],
  platforms:[],hidden:[],traps:[],signs:[],checkpoints:[],spikes:[],levers:[],boards:[],fakeFlags:[],markers:[],
- right:6480,bottom:226,exit:B(6440,134,18,26),
+ offscreenLeft:-565,right:7758,bottom:226,exit:B(7725,134,18,26),
  intro:'地狱挑战 · 死亡后告示牌仍会留在原位。',
 };
 const s=hellScene;
@@ -22,7 +23,7 @@ const fake=(kind,x,y)=>s.fakeFlags.push({kind,x,y,id:'hell-fake-'+kind});
 const section=(x,name,hint)=>s.markers.push({x,name,hint});
 
 section(0,'低顶入场','低顶会截断跳跃。先站稳，看到拨杆的方向提示再跳。');
-P(F(-32,182),F(263,177));
+P(F(-565,558),F(-7,157),F(263,177));
 step(167,146,25);step(209,133,30);P(B(264,99,66,9));
 spike(87,150,11);spike(281,152,10,8);spike(341,150,13);spike(393,150,11);
 lever(1,315,126,34);
@@ -71,16 +72,18 @@ s.hidden.push({...B(2260,89,22,8),id:'hell-head-a',launchFrom:'hell-question-a'}
  {...B(2342,71,23,8),id:'hell-head-b',launchFrom:'hell-question-b'});
 s.questions=[{...B(2255,132,23),id:'hell-question-a'},{...B(2337,108,24),id:'hell-question-b'}];
 s.cap=B(2234,148,12,12);s.uncap=B(2209,148,12,12);
-s.swarm=[[2400,51],[2455,-69],[2485,54]].map(([x,vx])=>({...B(x,146,19,14),vx,vy:0,grounded:true,alive:true,left:2375,right:2519}));
+s.swarm=[[2400,51],[2455,-69],[2485,54]].map(([x,vx])=>({...B(x,146,19,14),id:'hell-swarm-'+x,vx,vy:0,grounded:true,alive:true,left:2375,right:2519}));
 spike(2412,149,15,11);spike(2514,149,14,11);flag('hell-rest-4',2620);
 
 section(2640,'云雨换乘','撑过第一波再换板。拨杆改变珈珈方向，平台本身继续原来的路线。');
 P(F(2640,114),F(2960,120));
-step(2798,145,24);step(2890,128,30);
+flag('hell-ferry-entry',2660);
 board('hell-ferry-a','ferry',2758,146,36,{distance:41,rate:27});
-board('hell-ferry-b','ferry',2832,129,39,{distance:62,rate:33});
+board('hell-ferry-b','ferry',2824,129,49,{distance:50,rate:29,rise:13});
+board('hell-ferry-c','ferry',2900,141,50,{distance:38,rate:25});
+s.ferryWalls=[{...B(2826,62,11,33),id:'hell-wall-rail-a',dx:27,dy:25,rate:1.28},{...B(2909,55,11,40),id:'hell-wall-rail-b',dx:9,dy:37,rate:1.46}];
 s.levers.push({...B(19,0,8,27),id:'hell-lever-8',board:'hell-ferry-a',activateAt:2776});
-lever(9,2898,99,29);
+s.levers.push({...B(14,0,8,29),id:'hell-lever-9',board:'hell-ferry-c',activateAt:2916});
 spike(2993,150,12);spike(3045,151,11,9);
 s.rain=[{id:'hell-cloud-1',x:2801,y:42,trigger:2778},{id:'hell-cloud-2',x:2913,y:41,trigger:2877}];
 
@@ -111,7 +114,7 @@ lever(10,4030,91,52);Object.assign(s.levers.at(-1),{board:'hell-final-crack',off
 board('hell-final-target','drop',4254,130,22,{solid:false});
 spike(4300,151,12,9);
 // The exit fake-out follows the relay, so clearing the original triple lever is only the first leg.
-P(F(4447,120),F(4739,132),F(5019,109),F(5265,121),F(5547,132),F(5834,146),F(6102,378));
+P(F(4447,120),F(4739,132),F(5019,109),F(5265,121),F(5547,132),F(5834,146),F(6102,380));
 spike(4360,150,14);spike(4493,150,13);spike(4540,150,11);
 board('hell-relay-sink','sink',4588,142,28);
 board('hell-relay-crack','crumble',4636,123,30);
@@ -142,6 +145,14 @@ board('hell-relay-last-narrow','retract',5991,140,32);
 step(6041,123,34);
 spike(6163,150,12);spike(6217,151,12,9);spike(6274,150,13);spike(6322,151,13,9);
 s.doorAmbush={from:6335,home:6430,end:6360};
+flag('hell-pogo-entry',6452);
+section(6482,'无地板下劈长廊','裸踩会倒下。用下劈命中头盔史莱姆，空中修正，再接下一只。');
+P(F(7166,592));
+flag('hell-boss-entry',7306);
+section(7330,'卷轴监工','金色描边的纸弹可以弹反。看清冲刺和恢复，再攻击监工。');
+s.pogo=Array.from({length:14},(_,i)=>({...B(6507+i*47,148,20,13),id:'hell-helmet-'+i,home:6507+i*47,height:147-(i%3===1?7:0),range:i<4?4:i<10?7:10,rise:i<4?3:6,tempo:1.3+(i%3)*.16,offset:i*1.3,hp:3,maxHp:3,kind:'helmet',pogo:true,alive:true}));
+spike(6780,51,10,11,true);spike(6968,51,12,13,true);spike(7107,55,11,12,true);
+s.pogoWalls=[{...B(6810,52,10,27),id:'hell-pogo-wall-a',dx:12,dy:19,rate:1.4},{...B(7015,51,10,27),id:'hell-pogo-wall-b',dx:10,dy:20,rate:1.5}];
 
 // Each emitter is authored against an approach, reversal or landing. All phases use scene time.
 const volley=(id,trigger,origin,period,lanes,leverId)=>({id:'hell-fire-'+id,trigger,origin,period,lanes,leverId});
@@ -170,8 +181,8 @@ s.crossfire=[
  volley('last-door',6150,6250,2.75,[[.42,49,152,-154,0],[1.01,-42,109,142,0]]),
 ];
 
-const groundGuard=(x,feet,left,right,vx,behaviour='patrol')=>({...B(x,feet-13,17,13),left,right,vx,behaviour,grounded:true,power:-176});
-const airGuard=(home,y,range,rise)=>({...B(home,y,16,12),home,flight:true,flightHeight:y,flightRange:range,flightRise:rise});
+const groundGuard=(x,feet,left,right,vx,behaviour='patrol')=>({...B(x,feet-13,17,13),left,right,vx,behaviour,kind:behaviour==='dash'?'roller':behaviour==='jump'?'hat':'shell',hp:behaviour==='patrol'?2:1,grounded:true,power:-176});
+const airGuard=(home,y,range,rise,kind)=>({...B(home,y,16,12),home,kind,flight:true,flightHeight:y,flightRange:range,flightRise:rise});
 s.guards=[
  groundGuard(335,160,324,336,42),airGuard(692,58,15,9),
  groundGuard(1125,160,1120,1141,42,'jump'),airGuard(1200,68,17,8),
@@ -181,7 +192,7 @@ s.guards=[
  airGuard(3370,2,22,7),groundGuard(3627,160,3599,3642,41,'dash'),
  airGuard(4150,66,17,9),groundGuard(4368,160,4360,4401,40,'jump'),
  airGuard(4950,80,19,13),groundGuard(5360,160,5325,5355,52,'dash'),
- airGuard(5580,85,18,8),groundGuard(5893,160,5888,5916,48,'jump'),
+ airGuard(5580,70,18,7,'bubble-cloud'),groundGuard(5893,160,5888,5916,48,'jump'),
  groundGuard(6243,160,6235,6270,51,'dash'),
 ].map((guard,i)=>({...guard,id:'hell-guard-'+i,alive:true,vy:0}));
 
@@ -200,12 +211,22 @@ export function resetHell(r,prior){
  t.used={...saved?.used};
  t.hellSection=hellSection(r.player.x);
  t.fakeFlags=s.fakeFlags.map(f=>({...f,origin:f.x}));
+ if(r.player.x<7166)t.monsters.push(...s.pogo.map(m=>({...m})));
+ resetCombat(r);
+ if(r.hellTraining)startHellTraining(r);
 }
 export function hellSave(r){
  return {reverse:r.troll.reverse,roofDone:r.troll.roofDone,used:{...r.troll.used},sign:{...r.troll.drag},heads:[...r.revealed].filter(id=>id.startsWith('hell-head-'))};
 }
 export function hellSolids(r){
  const t=r.troll,time=r.sceneTime,out=[];
+ if(r.hellTraining)return trainingSolids(r);
+ for(const wall of [...s.ferryWalls,...s.pogoWalls]){
+  const motionTime=wall.id.startsWith('hell-pogo-')?time-(t.combat.pogoAt??time):time;
+  const phase=(1+Math.sin(motionTime*wall.rate))/2;
+  out.push({...wall,x:wall.x+phase*wall.dx,y:wall.y+phase*wall.dy,moving:true,kind:'iron',crush:true,sharpTop:wall.id.startsWith('hell-pogo-')});
+ }
+ out.push(...bossWalls(r).map(wall=>({...wall,crush:true})));
  for(const b of s.boards){
   if(b.solid===false)continue;
   const age=time-(t.at[b.id]??Infinity);
@@ -213,7 +234,7 @@ export function hellSolids(r){
   let {x,y,w}=b;
   if(b.kind==='ferry'){
    const transit=b.distance/b.rate;
-   y+=Math.sin(time*1.4)*3;
+   y+=Math.sin(time*1.4)*(b.rise??3);
    x+=b.distance*motion(time%(2*transit+1.2),transit,.6,transit);
   }
   if(b.kind==='roof'&&t.roofOn){
@@ -229,6 +250,7 @@ export function hellSolids(r){
   if(b.kind==='retract')w-=Math.round(19*motion(landed-.19,.34,.9,.48));
   out.push({...b,x,y,w,crack:b.kind==='crumble'&&landed>=0&&landed<.69,moving:true});
  }
+ if(t.combat.boss?.hp){out.push({...B(combatLayout.boss.left,95,7,65),id:'hell-boss-left',kind:'iron'}, {...B(combatLayout.boss.right,94,10,66),id:'hell-boss-right',kind:'iron'});}
  if(!t.roofDone)out.push(s.roofBarrier);
  if(t.size==='big')out.push({...B(2552,135,36,25),id:'hell-big-block'});
  if(r.player.x<2588&&!(r.revealed.has('hell-head-a')&&r.revealed.has('hell-head-b')))out.push({...B(2563,51,9,109),id:'hell-head-gate',kind:'iron'});
@@ -261,7 +283,7 @@ export function hellEvent(r,e,view){
   if(r.player.x>=s.gravityZone[0]&&r.player.x<s.gravityZone[1]){
    t.gravity*=-1;r.player.vy=0;return;
   }
-  if(t.at.doorReady!==undefined&&overlap(point,s.exit)&&Math.abs(r.player.x-s.exit.x)<74){
+  if(t.combat.finished&&overlap(point,s.exit)&&Math.abs(r.player.x-s.exit.x)<74){
    t.open=true;t.openAt??=r.sceneTime;return;
   }
   if(overlap(point,s.roofLever)&&Math.abs(r.player.x-s.roofLever.x)<38)t.roofOn=true;
@@ -310,7 +332,8 @@ function crossfireHazards(r,out){
  }
 }
 export function hellHazards(r){
- const t=r.troll,time=r.sceneTime,out=[];
+ const t=r.troll,time=r.sceneTime,out=combatHazards(r);
+ if(r.hellTraining)return out;
  crossfireHazards(r,out);
  for(const b of s.boards){
   const age=time-(t.at[b.id]??Infinity),land=time-(t.at[b.id+'-land']??Infinity);
@@ -343,6 +366,9 @@ export function hellHazards(r){
 }
 export function tickHell(r,dt,old,levers){
  const t=r.troll,p=r.player,time=r.sceneTime,section=hellSection(p.x);
+ if(r.hellTraining)return;
+ patrolArmour(r);
+ if(p.x>=6460&&t.size==='big'){p.y+=p.h-17;p.h=17;p.w=12;t.size='normal';}
  if(section!==t.hellSection){t.hellSection=section;r.message=s.markers[section].hint;}
  for(const l of levers){
   if(l.ready===false||!overlap(p,l)||t.used[l.id])continue;
@@ -408,4 +434,4 @@ export function tickHell(r,dt,old,levers){
   if(time-t.at.doorAmbush>1.55)t.at.doorReady??=time;
  }
 }
-export function hellExit(r){return r.troll.open&&r.sceneTime-r.troll.openAt>.36&&overlap(r.player,s.exit);}
+export function hellExit(r){return r.troll.combat.finished&&r.troll.open&&r.sceneTime-r.troll.openAt>.36&&overlap(r.player,s.exit);}

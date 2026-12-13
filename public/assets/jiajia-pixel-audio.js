@@ -5,6 +5,11 @@ const effects={
  jump:[[360,690,.104,.155,'triangle'],[720,910,.072,.034,'sine']],
  death:[[295,92,.205,.175,'triangle'],[142,68,.21,.052,'sine']],
  respawn:[[490,540,.09,.10],[660,695,.16,.13]],
+ slash:[[315,220,.07,.065,'triangle']],
+ 'boss-phase':[[147,211,.18,.10,'triangle'],[294,383,.21,.053,'sine']],
+ strike:[[225,98,.095,.12,'triangle']],
+ pogo:[[300,630,.12,.14,'triangle']],
+ parry:[[720,1240,.11,.10,'sine'],[920,1560,.14,.05,'triangle']],
  stomp:[[175,66,.115,.16,'triangle']],
  bump:[[232,136,.082,.13,'triangle'],[410,365,.06,.037]],
  break:[[164,79,.085,.123,'square'],[134,60,.115,.085,'triangle']],
@@ -54,7 +59,7 @@ export function pixelAudioCues(before,run,scene){
  if(before.index!==run.index)return ['stage'];
  if(before.phase==='dead'&&run.phase==='playing'||run.sceneTime<before.time)return ['respawn'];
  const after=pixelAudioFrame(run,scene),cues=[];
- if(['jump','bump','stomp'].includes(run.event))cues.push(run.event);
+ if(['jump','bump','stomp','slash','strike','pogo','parry','boss-phase'].includes(run.event))cues.push(run.event);
  if(after.broken>before.broken)cues.push('break');
  if(after.checkpoint&&after.checkpoint!==before.checkpoint)cues.push('checkpoint');
  if(after.levers>before.levers||after.flag&&!before.flag)cues.push('lever');

@@ -129,7 +129,7 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
  pointer-events: none;
 }
 .pixel-console.is-immersive .pixel-pad { display: contents; }
-.pixel-console.is-immersive .pixel-pad > div {
+.pixel-console.is-immersive .pixel-pad > div:first-child {
  position: absolute;
  bottom: var(--control-gap);
  left: var(--control-gap);
@@ -212,7 +212,7 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
  .pixel-console.is-immersive .pixel-controls {
   inset: auto var(--pad-right) var(--bottom-edge) var(--pad-left);
  }
- .pixel-console.is-immersive .pixel-pad > div { bottom: 0; left: 0; gap: var(--movement-gap); }
+ .pixel-console.is-immersive .pixel-pad > div:first-child { bottom: 0; left: 0; gap: var(--movement-gap); }
  .pixel-console.is-immersive .pixel-pad > button { bottom: 0; right: 0; }
  .pixel-console.is-immersive .pixel-pad button {
   min-width: var(--pad-button);
@@ -254,4 +254,19 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
  color:#000;
  background:#fff8df;
  color-scheme:light;
+}
+.pixel-combat-pad { display: flex; gap: 6px; align-items: center; }
+.pixel-combat-pad[hidden] { display: none; }
+.pixel-pad .pixel-combat-pad button { min-width: 44px; min-height: 44px; padding: 4px 7px; }
+.pixel-console.is-immersive .pixel-combat-pad {
+ position: absolute;
+ right: var(--control-gap);
+ bottom: calc(var(--control-gap) + 54px);
+}
+@media (max-width: 580px) {
+ .pixel-pad { flex-wrap: wrap; }
+}
+@media (orientation: landscape) {
+ .pixel-console.is-immersive .pixel-combat-pad { right: 0; bottom: calc(clamp(50px, 14vh, 60px) + 6px); }
+ .pixel-console.is-immersive .pixel-combat-pad button { font-size: .76rem; }
 }
