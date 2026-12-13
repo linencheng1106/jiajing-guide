@@ -1,4 +1,5 @@
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=board-followup-1';
+import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-gauntlet-1';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-gauntlet-1';
 import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=soft-footsteps-1';
@@ -83,6 +84,15 @@ const order=[1,2,'imprint',3,'book',4,6,'wind',5,15,7,8,'shadow',10,'bucket',12,
 legacyScenes.forEach((s,i)=>s.id='old-'+(i+1));
 export const previousScenes=order.map(id=>typeof id==='number'?legacyScenes[id-1]:puzzleScenes.find(s=>s.puzzle===id)).map(s=>remasterScenes.find(r=>r.id===s.id)||s).map((s,i)=>({...s,number:i+1}));
 export const scenes=fiftyScenes(legacyScenes);
+export const sceneFor=run=>run?.hell?hellScene:scenes[run?.index??0];
+export function createHellRun(saved){
+ const run={index:50,hell:true,elapsed:saved?.elapsed??0,deaths:saved?.deaths??0,found:new Map(),phase:'playing',noviceStep:saved?.assisted?2:0,hellAssisted:Boolean(saved?.assisted)};
+ const entry=hellScene.checkpoints.find(p=>p.id===saved?.point);
+ if(entry)run.checkpoint={id:entry.id,start:entry.start,flags:[],hell:saved.state};
+ startScene(run,true);
+ if(saved?.state?.sign)run.troll.drag={...hellScene.sign,...saved.state.sign};
+ return run;
+}
 export const legacyIndex=old=>scenes.findIndex(s=>s.id==='old-'+old);
 export const notes={
  ...Object.fromEntries(puzzleScenes.map(s=>[s.id,[s.intro,puzzleSolutions[s.puzzle]]])),
@@ -121,7 +131,7 @@ export function createRun(index=0){
  return run;
 }
 export function startScene(run,keepCheckpoint=false){
- const scene=scenes[run.index];
+ const scene=sceneFor(run);
  if(!keepCheckpoint){run.checkpoint=null;run.noviceStep=0;}
  run.noviceAt=undefined;
  const [x,y]=run.checkpoint?.start||scene.start;
@@ -140,7 +150,7 @@ export function startScene(run,keepCheckpoint=false){
  run.deathTime=0;
  run.lastThreat='';
  run.phase='playing';
- run.message=scene.troll===50&&run.checkpoint?(run.troll.reverse?'已从检查点出发。左右仍然对调。':'已从检查点出发。左右方向正常。'):scene.intro;
+ run.message=run.hell&&run.checkpoint?'已从地狱挑战的检查点出发。':scene.troll===50&&run.checkpoint?(run.troll.reverse?'已从检查点出发。左右仍然对调。':'已从检查点出发。左右方向正常。'):scene.intro;
  run.event='';
 }
 function find(run,id,failure=false){
@@ -246,8 +256,8 @@ function solidsFor(run,scene){
   ...(scene.devices||[]).map(d=>deviceView(d,run)).filter(d=>d.type==='lift'&&d.visible||d.type==='gate'&&!d.open).map(d=>d.box)];
 }
 function checkpoint(run,start,id){
- if(run.checkpoint?.id===id)return;
- run.checkpoint={id,start,flags:[...run.flags]};
+ if(run.checkpoint?.id===id||run.hell&&run.checkpoint?.start[0]>start[0])return;
+ run.checkpoint={id,start,flags:[...run.flags],...(run.hell?{hell:hellSave(run)}:{})};
  run.message='到达检查点。倒下后可以从这里回来。';
 }
 function applyDevices(run,scene,p){
@@ -291,17 +301,18 @@ export function simulate(run,input,dt=stepTime){
    run.noviceStep++;
    run.noviceAt=run.elapsed;
    if(run.noviceStep===2&&run.troll)run.troll.slamAt=undefined;
+   if(run.hell&&run.noviceStep===2)run.hellAssisted=true;
   }
   return;
  }
- if(input.event?.type==='clear'&&canReturnForFinaleSign(run,scenes[run.index])){
+ if(input.event?.type==='clear'&&canReturnForFinaleSign(run,sceneFor(run))){
   run.deaths++;
   run.checkpoint=null;
   startScene(run,true);
   run.message='回到起点了。牌子留在上次放下的位置。';
   return;
  }
- if(input.event&&scenes[run.index].troll)trollEvent(run,scenes[run.index],input.event);
+ if(input.event&&sceneFor(run).troll)trollEvent(run,sceneFor(run),input.event);
  if(run.phase==='dead'){
   run.deathTime-=dt;
   if(run.deathTime<=0)startScene(run,true);
@@ -310,7 +321,7 @@ export function simulate(run,input,dt=stepTime){
  if(run.phase!=='playing')return;
  run.elapsed+=dt;
  run.event='';
- const scene=scenes[run.index],p=run.player;
+ const scene=sceneFor(run),p=run.player;
  if(scene.troll){simulateTroll(run,scene,input,dt);return}
  const lifts=(scene.devices||[]).filter(d=>d.type==='lift'&&active(d,run));
  const lift=lifts.find(d=>p.grounded&&feetOn(p,deviceView(d,run).box));
@@ -398,7 +409,7 @@ export function simulate(run,input,dt=stepTime){
 }
 
 export function retryRun(r,clear=false){
- const s=scenes[r.index];if(r.phase==='won')return;
+ const s=sceneFor(r);if(r.phase==='won')return;
  if(s.troll===37&&r.troll?.achievement)r.checkpoint=null;
  if(s.troll===13&&r.phase==='playing'&&!clear){r.troll.corpses.push({x:r.player.x,y:r.player.y+Math.max(0,r.player.h-9),w:27,h:9});r.troll.corpses=r.troll.corpses.slice(-18)}
  if(clear&&r.troll)r.troll.corpses=[];if(r.phase==='playing')r.deaths++;startScene(r,true);
@@ -413,6 +424,7 @@ function simulateTroll(r,s,input,dt){
  for(const b of solids)if(!b.oneway&&p.x<b.x+b.w&&p.x+p.w>b.x&&p.y<b.y+b.h&&p.y+p.h>b.y)p.x=dx>0?b.x-p.w:dx<0?b.x+b.w:p.x;
  if(c.jump)p.buffer=.1;else p.buffer=Math.max(0,p.buffer-dt);p.coyote=p.grounded?.09:Math.max(0,p.coyote-dt);
  if(p.buffer>0&&p.coyote>0){
+  if(s.hell)hellLaunch(r,old);
   if(s.troll===50){
    r.troll.headLaunch=old.grounded?s.hidden.find(b=>b.effect&&feetOn(old,b))?.id:undefined;
   }
@@ -429,9 +441,9 @@ function simulateTroll(r,s,input,dt){
    continue;
   }
   if(point.id==='final-boarding'&&(r.checkpoint?.id==='final-mid'||Math.abs(p.y+p.h-point.start[1])>.1))continue;
-  if(p.grounded&&p.x>point.box.x&&p.x<point.box.x+point.box.w)checkpoint(r,point.start,point.id);
+  if(p.grounded&&p.x>point.box.x&&p.x<point.box.x+point.box.w&&(!s.hell||Math.abs(p.y+p.h-point.start[1])<.1))checkpoint(r,point.start,point.id);
  }
  const fallen=p.y>s.bottom||p.y<-85;
  if(fallen||r.trollDeath){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id,fallen);r.message=message;return}
- if(trollExit(r,s)){if(r.index===scenes.length-1){r.phase='won';r.event='win'}else{r.index++;startScene(r);r.event='stage'}}
+ if(trollExit(r,s)){if(r.hell||r.index===scenes.length-1){r.phase='won';r.event='win'}else{r.index++;startScene(r);r.event='stage'}}
 }

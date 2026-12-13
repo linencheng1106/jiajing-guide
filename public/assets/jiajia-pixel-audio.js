@@ -40,7 +40,7 @@ export function pixelAudioFrame(run,scene){
  const troll=run.troll;
  return {
   phase:run.phase,index:run.index,time:run.sceneTime,checkpoint:run.checkpoint?.id,
-  size:troll?.size,mushrooms:troll?.finalTaken?.length||0,ate:troll?.mushroomTaken,
+  size:troll?.size,mushrooms:troll?.hellMushrooms??troll?.finalTaken?.length??0,ate:troll?.mushroomTaken,
   opened:troll?.openAt,discovery:run.finaleDiscovery,doorDanger:!!troll?.doorShow?.actor?.danger,
   levers:(scene.levers||[]).filter(lever=>troll?.at[lever.id]!==undefined).length,
   flag:(scene.troll===31||scene.troll===32)&&troll?.flag,

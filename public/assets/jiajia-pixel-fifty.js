@@ -1,5 +1,6 @@
 import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=soft-footsteps-1';
+import {resetHell,hellSolids,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-gauntlet-1';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -47,9 +48,11 @@ export const on=(p,b)=>p.x<b.x+b.w&&p.x+p.w>b.x&&Math.abs(p.y+p.h-b.y)<.1;
 export function resetTroll(r,s,preserve=false){
  const corpses=preserve&&s.troll===13?r.troll?.corpses||[]:[];
  const boardRound=preserve&&s.troll===44?((r.troll?.boardRound??0)+1)%boardPatterns.length:0;
+ const previousHell=s.hell&&preserve?r.troll:null;
  const finaleSign=s.troll===50&&(preserve?r.troll?.drag:null);
  r.troll={corpses,at:{},broken:[],monsters:[],shots:[],open:false,flag:false,door:{...s.exit},drag:null,selected:null,gravity:1,reverse:s.troll===7,oldJump:false,phase:0};
  const t=r.troll,n=s.troll;
+ if(s.hell){resetHell(r,previousHell);return;}
  if(n===44){
   t.boardRound=boardRound;
   const patterns=boardPatterns.map((_,k)=>boardPatterns[(k+boardRound)%boardPatterns.length]);
@@ -148,7 +151,8 @@ export function trollSolids(r,s){
  const n=s.troll,t=r.troll,time=r.sceneTime,p=r.player,out=[];
  if(!t)return out;
  out.push(...comboSolids(r,s));
- if(t.drag&&!t.drag.meta&&(n!==50||t.drag.bridge))out.push({...t.drag,oneway:true});
+ if(s.hell)out.push(...hellSolids(r));
+ if(t.drag&&!t.drag.meta&&((n!==50&&!s.hell)||t.drag.bridge))out.push({...t.drag,oneway:true});
  for(const [i,b] of t.corpses.entries())out.push({...b,id:'corpse-'+i,corpse:true,oneway:true});
  for(const m of t.monsters)if(!m.alive&&n===33)out.push({...m,id:'slime-corpse',y:m.y+m.h-4,h:4,oneway:true});
  if([11,17,19,21,37,38,44,48,49].includes(n)){
@@ -209,6 +213,7 @@ export function trollSolids(r,s){
 export function trollHazards(r,s){
  const n=s.troll,t=r.troll,time=r.sceneTime,out=[];
  if(!t)return out;
+ if(s.hell)out.push(...hellHazards(r));
  out.push(...comboHazards(r,s),...(s.spikes||[]).map(b=>({...b,type:'spike'})));
  const spike=(x,y,w,h=10)=>out.push({...B(x,y,w,h),type:'spike'});
  if(n===7){spike(15,150,14);if(t.at.restored!==undefined&&time-t.at.restored>.05)spike(449,150,12);}
@@ -270,6 +275,7 @@ export function trollHazards(r,s){
  return out;
 }
 export function trollEvent(r,s,e){
+ if(s.hell){hellEvent(r,e,cameraFor(s,r));return;}
  const t=r.troll,n=s.troll;if(!t||r.phase!=='playing')return;
  if(n===35&&Object.hasOwn(uiActions,e.type)){const i=Number(e.type.split('-').at(-1)),a=t.hudActors.find(a=>a.source===i);if(a&&Number.isFinite(e.x)&&Number.isFinite(e.y)){if(e.type.startsWith('ui-origin'))a.origin={x:e.x,y:e.y};else if(e.x>0&&e.x<=384&&e.y>0&&e.y<=100){a.w=e.x;a.h=e.y;a.measured=true;}}return}
  if(e.type==='lec'&&n===28){t.open=true;return}
@@ -317,6 +323,7 @@ export function canReturnForFinaleSign(r,s){
   &&r.troll.drag.x+r.troll.drag.w<cameraFor(s,r).x;
 }
 export function trollBefore(r,s,input,dt){
+ if(s.hell)return hellControl(r,input);
  const t=r.troll,n=s.troll,p=r.player,time=r.sceneTime;
  if(n===7&&t.reverse&&p.x>=(s.restoreAt||470)){t.reverse=false;once(t,'restored',time);r.message='好消息：左右恢复正常了。就在现在。';}
  if(n===14||n===50)for(const lever of leverBodies(r,s))if(lever.ready!==false&&hit(p,lever)&&t.at[lever.id]===undefined){
@@ -335,6 +342,7 @@ function horizontalReversed(r,s){
 export function trollTick(r,s,input,dt,old){
  const t=r.troll,n=s.troll,p=r.player,time=r.sceneTime;
  const near=(x,d=30)=>Math.abs(p.x-x)<d;
+ if(s.hell)tickHell(r,dt,old,leverBodies(r,s));
  comboTick(r,s,old);
  if(n===3)for(const b of bushBodies(s))if(near(b.x,30))once(t,'b'+b.x,time);
  if(n===6&&p.x>92)once(t,'pop',time);
@@ -440,7 +448,7 @@ export function trollTick(r,s,input,dt,old){
  }
  if(stomped){p.vy=-160;r.event='stomp';}
  if(n===30&&p.grounded&&p.y+p.h<=125.1&&p.x>887)t.shelter=true;
- if(t.king){
+ if(t.king&&!s.hell){
   let chaseSpeed=t.king.vx;
   if(n===30&&t.king.x>188)chaseSpeed=102;
   if(n===40&&t.king.x>330){
@@ -468,7 +476,7 @@ export function trollTick(r,s,input,dt,old){
  if(r.noviceStep===2)return;
  for(const h of trollHazards(r,s))if(!h.warning&&hit(p,h)){
   if(t.size==='big'&&(n!==50||h.type==='slime'||h.type==='spike'))continue;
-  if(n===50)r.lastThreat=h.id||h.type;
+  if(n===50||s.hell)r.lastThreat=h.id||h.type;
   r.trollDeath=h.type==='poop'?'被云掉下来的大便砸中了。':h.type==='flag'?'存档失败，倒下成功。':h.type==='ui'?`被「${h.label}」撞到了。`:n===30&&h.type==='king'?'被史莱姆大王追上了。':n===50?({spike:'撞上了尖刺。',door:'被假门撞倒了。',slime:'撞到了史莱姆。',umbrella:'被升上来的雨伞顶到了。',cloud:'被俯冲的云撞倒了。'}[h.type]||'这回看清是谁干的了。'):'这回看清是谁干的了。';
   break;
  }
@@ -497,6 +505,7 @@ function tickRoofExit(r,s,dt,old){
  }
 }
 export function trollExit(r,s){
+ if(s.hell)return hellExit(r);
  const n=s.troll,t=r.troll;
  if([4,20,28,46,50].includes(n)&&!t.open)return false;
  if((n===4||t.doorShow)&&r.sceneTime-(t.openAt??Infinity)<.4)return false;

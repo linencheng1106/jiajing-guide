@@ -1,5 +1,5 @@
 import {uiActions} from '../../public/assets/jiajia-pixel-fifty.js';
-import {scenes,simulate,legacyIndex} from '../../public/assets/jiajia-pixel-world.js';
+import {scenes,sceneFor,simulate,legacyIndex} from '../../public/assets/jiajia-pixel-world.js';
 const recordings=new WeakMap(),observers=new WeakMap();
 export function observeInputs(run,fn){observers.set(run,fn)}
 export function recordInputs(run){const log=[];recordings.set(run,log);return log}
@@ -35,7 +35,7 @@ export function navigate(run:any,x:number,y=160,finish=false,condition?:(r:any)=
   }
   beam=choices.sort((a,b)=>a.score-b.score).slice(0,24);if(!beam.length)break;
  }
- throw Error('No normal-input path to '+x+','+y+' in '+scenes[index].name+' at '+JSON.stringify(run.player));
+ throw Error('No normal-input path to '+x+','+y+' in '+sceneFor(run).name+' at '+JSON.stringify(run.player));
 }
 function wait(r:any,seconds:number){for(let i=0;i<seconds*120;i++)advance(r,{direction:0,jump:false})}
 function interact(r:any,index:number){const s=scenes[r.index].stations[index];navigate(r,s.x,s.y);advance(r,{direction:0,jump:false,interact:true})}

@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=board-followup-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-gauntlet-1';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=board-followup-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-gauntlet-1';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=board-followup-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-gauntlet-1';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -112,7 +112,9 @@ export function drawWorld(ctx,scene,run,reduced,view=cameraFor(scene,run),gait){
  backdrop(rect,scene.theme,view,scene);
  const traps=run?.traps||scene.traps;
  const falseFloors=traps.filter(trap=>trap.type==='vanish'&&trap.remaining==null).map(trap=>trap.box);
- for(const box of contiguousTerrain([...scene.platforms,...falseFloors]))tiles(rect,box);
+ const terrain=[...scene.platforms,...falseFloors];
+ const visible=scene.hell?terrain.filter(b=>b.x+b.w>=view.x&&b.x<=view.x+view.width):terrain;
+ for(const box of contiguousTerrain(visible))tiles(rect,box);
  for(const box of scene.platforms)if(box.belt){
   const phase=reduced?0:((Math.floor(time*box.belt)%9)+9)%9;
   for(let i=phase+4;i<box.w-4;i+=9)rect('#c9db9c',box.x+i,box.y+5,3,2);

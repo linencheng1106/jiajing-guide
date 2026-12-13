@@ -1,12 +1,25 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=board-followup-1';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-gauntlet-1';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
  const cloud=b=>drawSkyCloud(rect,b,s);
 
+ if(s.hell){
+  for(const f of t.fakeFlags)drawCheckpointFlag(rect,f.x,f.y,false);
+  for(const b of s.questions)questionBlock(rect,b,false,r.sceneTime);
+  if(t.size!=='big')rect('#d57285',s.cap.x,s.cap.y,s.cap.w,8);
+  rect('#af98e2',s.uncap.x,s.uncap.y,s.uncap.w,8);
+  for(const b of s.rain)cloud({x:b.x-16,y:b.y-14,w:32,h:13});
+  if(t.roofDoor.y<250)portal(rect,t.roofDoor);
+  const lever=s.roofLever;
+  rect(t.roofOn?'#8bc7a9':'#e8bc74',lever.x+4,lever.y,4,12);
+  rect('#705d48',lever.x,lever.y+17,11,6);
+  if(t.roofOn)for(let x=s.roofSpikes.x;x<s.roofSpikes.x+s.roofSpikes.w;x+=5)rect('#829994',x,s.roofSpikes.y+2,3,9);
+  if(t.at.doorAmbush!==undefined&&r.sceneTime-t.at.doorAmbush<.42)rect('#e3a76e',s.doorAmbush.end,157,s.doorAmbush.home-s.doorAmbush.end,2);
+ }
  if(s.troll===34&&t.at.fall===undefined){rect('#806448',t.falling.x,t.falling.y,t.falling.w,t.falling.h);rect('#fff2cc',t.falling.x+1,t.falling.y+1,t.falling.w-2,t.falling.h-2);text('陷阱',t.falling);}
  if(s.troll===34){
   const age=r.sceneTime-(t.at.press??Infinity);
@@ -95,7 +108,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  for(const m of t.monsters)if(!m.alive&&!m.fell){rect('#89ad92',m.x,m.y+m.h-4,m.w,4);rect('#fff0b3',m.x+3,m.y+m.h-3,2,1)}
  if(s.troll===3)for(const b of bushBodies(s,r)){rect('#547c65',b.x,b.y-5,b.w,5);rect('#7ca47c',b.x+2,b.y-8,b.w-4,7)}
  for(const lever of leverBodies(r,s)){
-  const {x,y,w,h,id}=lever,on=t.at[id]!==undefined;
+  const {x,y,w,h,id}=lever,on=t.at[id]!==undefined||!!t.used?.[id];
   rect('#705d48',x,y+h-4,w,4);
   for(let i=0;i<6;i++)rect('#d8c190',x+4+(on?1:-1)*Math.floor(i/2),y+12-i*2,2,2);
   rect(on?'#8bc7a9':lever.ready===false?'#ab9278':'#e8bc74',x+(on?6:0),y,4,4);
@@ -111,6 +124,8 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   const actor=t.doorShow.actor;
   if(actor&&!actor.danger){portal(rect,actor);text('☺',actor,'#fff3b3');}
   if(t.doorShow.stage===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);
+ }else if(s.hell){
+  if(t.at.doorReady!==undefined)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.36):0);
  }else if(!(s.troll===29&&t.drag.x<t.door.x+t.door.w&&t.drag.x+t.drag.w>t.door.x&&t.drag.y<t.door.y+t.door.h&&t.drag.y+t.drag.h>t.door.y)){if(s.troll===4)animatedDoor(rect,t.door,t.open?Math.min(1,(r.sceneTime-t.openAt)/.4):t.slamAt!==undefined?Math.min(1,(r.sceneTime-t.slamAt)/.15):0);else portal(rect,t.door);}
 }
 export function drawDarkness(ctx,s,r,view){
