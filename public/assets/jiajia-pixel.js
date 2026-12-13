@@ -1,11 +1,11 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=soft-footsteps-1';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=chase-gauntlets-1';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=soft-footsteps-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=soft-footsteps-1';
-import {drawWorld} from './jiajia-pixel-art.js?v=soft-footsteps-1';
+import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=chase-gauntlets-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=chase-gauntlets-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -432,7 +432,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=soundtrack-1').then(module=>{
+import('./jiajia-pixel-audio.js?v=chase-gauntlets-1').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);

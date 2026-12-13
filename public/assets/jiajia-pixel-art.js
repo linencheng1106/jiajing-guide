@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=soft-footsteps-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=chase-gauntlets-1';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=soft-footsteps-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=soft-footsteps-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=chase-gauntlets-1';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=soft-footsteps-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=chase-gauntlets-1';
 
 const palettes={
  training:['#294741','#34534a'],

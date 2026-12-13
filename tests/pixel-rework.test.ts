@@ -92,33 +92,35 @@ test('Each of the level 36 pits catches a falling player and reveals its own cei
  }
 });
 
-test('The first level 44 board only counts a new approach and remembers its order on retry',()=>{
+test('Each of the first three level 44 boards cycles independently and remembers its place on retry',()=>{
  const run=createRun(43),scene=scenes[43];
- function approach(){
-  for(let i=0;i<130&&run.player.x+run.player.w<88;i++)tick(run,1);
-  return trollSolids(run,scene).find(b=>b.id==='p0');
- }
- assert.ok(approach().x>92);
- assert.equal(run.troll.boardAttempts,1);
- wait(run,8);
- assert.equal(run.troll.boardAttempts,1);
- retryRun(run);
- approach();
- assert.equal(run.troll.boardAttempts,2);
- retryRun(run);
- approach();
- wait(run,14);
- assert.equal(run.troll.boardAttempts,3);
- assert.ok(trollSolids(run,scene).find(b=>b.id==='p0').y>143);
- for(const phase of [1,2,3,1]){
-  retryRun(run);
-  approach();
-  assert.equal(run.troll.boardAttempts,phase);
-  if(phase===1)assert.ok(trollSolids(run,scene).find(b=>b.id==='p0').x>92);
-  if(phase===2){
-   Object.assign(run.player,{x:97,y:126,vy:0,grounded:true});
-   tick(run);
-   assert.ok(run.troll.boardSpike);
+ const getBoard=k=>trollSolids(run,scene).find(b=>b.id==='p'+k);
+ for(const [k,[x,y]] of scene.steps.slice(0,3).entries()){
+  for(let attempt=0;attempt<3;attempt++){
+   const boards=run.troll.unstableBoards;
+   const previous=boards.map(board=>board.attempt);
+   const phase=previous[k]%3+1;
+   Object.assign(run.player,{x:x-12,y:y-17,vy:0,grounded:true});
+   tick(run,1);
+   assert.equal(boards[k].attempt,phase);
+   assert.deepEqual(boards.map(board=>board.attempt),previous.map((value,index)=>index===k?phase:value));
+   assert.equal(boards[k].spike,undefined);
+   if(phase===2){
+    Object.assign(run.player,{x:x+2,y:y-17,vy:0,grounded:true});
+    tick(run);
+    assert.ok(boards[k].spike);
+    assert.equal(run.phase,'playing');
+    wait(run,44);
+    assert.equal(run.phase,'dead');
+   }else{
+    wait(run,14);
+    if(phase===1)assert.ok(getBoard(k).x>x);
+    if(phase===3)assert.ok(getBoard(k).y>y);
+   }
+   assert.equal(boards[k].attempt,phase);
+   retryRun(run);
+   assert.equal(run.troll.unstableBoards[k].attempt,phase);
+   assert.equal(run.troll.unstableBoards[k].charge,undefined);
   }
  }
 });

@@ -33,7 +33,7 @@ function brokenBoards(run,scene){
  const staticCount=run.traps.filter(b=>(b.type==='collapse'||b.type==='vanish')&&b.remaining!==null&&b.remaining<=0).length;
  const comboCount=(scene.combo||[]).filter((b,i)=>b.kind==='collapse'&&run.sceneTime-(run.troll?.at['c'+i]??Infinity)>=b.delay).length;
  const broken=run.troll?.broken;
- return staticCount+comboCount+Number(!!broken?.includes('head'))+Number(scene.troll===44&&!!broken?.includes(2));
+ return staticCount+comboCount+Number(!!broken?.includes('head'));
 }
 
 export function pixelAudioFrame(run,scene){

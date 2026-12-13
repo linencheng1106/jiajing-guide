@@ -1,6 +1,6 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=soft-footsteps-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=soft-footsteps-1';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=chase-gauntlets-1';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;
@@ -85,6 +85,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   else if(b.type==='door'){portal(rect,b);if(b.smile)text('☺',b,'#fff3b3');}
   else if(b.type==='umbrella'){for(let x=b.x;x<b.x+b.w;x+=5)rect('#f6d29f',x,b.y+1,3,2);}
   else if(b.type==='sign'){rect('#f6d6a0',b.x,b.y,b.w,b.h);text(t.falling.text,b)}
+  else if(b.type==='spike'&&b.warning){rect('#e3a76e',b.x,b.y+b.h-2,b.w,2);}
   else if(b.type==='flag'){rect('#bd8777',b.x,b.y,2,b.h);rect('#f6d695',b.x+2,b.y,10,6)}
   else{for(let x=b.x;x<b.x+b.w;x+=5){
    rect('#b9506c',x,b.y+(b.down?0:3),Math.min(4,b.x+b.w-x),b.h-3);
