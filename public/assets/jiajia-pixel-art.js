@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-blade-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-slash-2';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-blade-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-slash-2';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-blade-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-slash-2';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -24,8 +24,9 @@ const tilePalette={
  tower:['#b7d5a0','#273c37','#557161','#d0e5b4'],
 };
 
-function painter(ctx){
+function painter(ctx,view){
  return (color,x,y,w,h)=>{
+  if(view&&(x+w<view.x||x>view.x+view.width||y+h<view.y||y>view.y+view.height))return;
   const m=ctx.getTransform(),px=Math.round(x*m.a+m.e),py=Math.round(y*m.d+m.f);ctx.fillStyle=color;ctx.fillRect((px-m.e)/m.a,(py-m.f)/m.d,(Math.round((x+w)*m.a+m.e)-px)/m.a,(Math.round((y+h)*m.d+m.f)-py)/m.d);
  };
 }
@@ -101,7 +102,7 @@ function drawDevice(ctx,rect,device){
 const hair='#29263c',hairLight='#4f4969',face='#f3c29d',cream='#f2e4bf',green='#4c8069',gold='#efbd67',rose='#d48683';
 function jiajia(ctx,rect,p,pose,time){drawCharacter(rect,p,pose,time,ctx)}
 export function drawWorld(ctx,scene,run,reduced,view=cameraFor(scene,run),gait){
- const rect=painter(ctx),time=run?.sceneTime||0;scene._time=reduced?0:time;
+ const rect=painter(ctx,scene.hell?view:null),time=run?.sceneTime||0;scene._time=reduced?0:time;
  const p=run?.player;
  const {x,y}=view;
  ctx.save();

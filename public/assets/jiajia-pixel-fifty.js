@@ -1,7 +1,7 @@
 import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=soft-footsteps-1';
-import {tickCombat} from './jiajia-pixel-combat.js?v=hell-blade-1';
-import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-blade-1';
+import {tickCombat} from './jiajia-pixel-combat.js?v=hell-slash-2';
+import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-slash-2';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -344,6 +344,7 @@ function horizontalReversed(r,s){
 export function trollTick(r,s,input,dt,old){
  const t=r.troll,n=s.troll,p=r.player,time=r.sceneTime;
  const near=(x,d=30)=>Math.abs(p.x-x)<d;
+ if(r.hellTraining){tickCombat(r,input,dt,old);return;}
  if(s.hell)tickHell(r,dt,old,leverBodies(r,s));
  comboTick(r,s,old);
  if(n===3)for(const b of bushBodies(s))if(near(b.x,30))once(t,'b'+b.x,time);
@@ -485,7 +486,7 @@ export function trollTick(r,s,input,dt,old){
   if(s.hell&&(h.owner||h.type==='slime'))continue;
   if(t.size==='big'&&(n!==50||h.type==='slime'||h.type==='spike'))continue;
   if(n===50||s.hell)r.lastThreat=h.id||h.type;
-  r.trollDeath=h.type==='bolt'?'被弹幕击中了。':h.type==='poop'?'被云掉下来的大便砸中了。':h.type==='flag'?'存档失败，倒下成功。':h.type==='ui'?`被「${h.label}」撞到了。`:n===30&&h.type==='king'?'被史莱姆大王追上了。':n===50?({spike:'撞上了尖刺。',door:'被假门撞倒了。',slime:'撞到了史莱姆。',umbrella:'被升上来的雨伞顶到了。',cloud:'被俯冲的云撞倒了。'}[h.type]||'这回看清是谁干的了。'):'这回看清是谁干的了。';
+  r.trollDeath=h.type==='bolt'?'被弹幕击中了。':h.type==='poop'?'被云掉下来的大便砸中了。':h.type==='flag'?'存档失败，倒下成功。':h.type==='ui'?`被「${h.label}」撞到了。`:n===30&&h.type==='king'?'被史莱姆大王追上了。':n===50||s.hell?({spike:'撞上了尖刺。',door:'被假门撞倒了。',slime:'撞到了史莱姆。',umbrella:'被升上来的雨伞顶到了。',cloud:'被俯冲的云撞倒了。'}[h.type]||'这回看清是谁干的了。'):'这回看清是谁干的了。';
   break;
  }
 }

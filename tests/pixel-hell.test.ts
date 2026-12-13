@@ -1,6 +1,6 @@
 import {createHellRun,sceneFor,simulate,retryRun} from '../public/assets/jiajia-pixel-world.js';
 import {hellHazards,hellLevers,hellSolids} from '../public/assets/jiajia-pixel-hell.js';
-import {practiceLessons,tutorialTarget} from '../public/assets/jiajia-pixel-combat.js';
+import {practiceLessons,tutorialTarget,tickCombat,hellKeyboardAction,hellAttackAim,combatBlade} from '../public/assets/jiajia-pixel-combat.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {navigate,advance,observeInputs,recordInputs,crossPogo,fightBoss} from './helpers/campaign-pilot.ts';
@@ -191,7 +191,7 @@ test('A reversal fires a warned low sweep that actually kills a player who keeps
 
 test('The Hell tutorial can be completed with ordinary inputs before the timer starts',()=>{
  const r=createHellRun(null,true);
- for(let frame=0;frame<1400&&!r.hellLearned;frame++){
+ for(let frame=0;frame<2300&&!r.hellLearned;frame++){
   const lesson=practiceLessons[r.hellLesson],c=r.troll.combat,p=r.player,center=p.x+6,monster=tutorialTarget(r);
   let x=lesson.x-14,attack,jump=false;
   const ready=r.sceneTime>=c.next;
@@ -213,14 +213,32 @@ test('The Hell tutorial can be completed with ordinary inputs before the timer s
    if(bolt?.parry&&ready){attack='forward';x=center+2;}
    else if(bolt&&!bolt.parry&&p.grounded)jump=true;
   }
+  if(lesson.aim==='transfer'){
+   const [first,second]=hellSolids(r);
+   const drill=c.training;
+   if(!drill.boarded){
+    x=first.x+first.w/2;
+    jump=p.grounded&&p.y+p.h>first.y+.1;
+   }else if(!drill.comboHits){
+    x=monster.x+monster.w/2;
+    jump=p.grounded;
+    if(p.vy>35&&monster.y-p.y-p.h<21&&Math.abs(center-x)<11)attack='down';
+   }else if(!drill.transferred){
+    x=second.x+second.w/2;
+   }else{
+    x=second.x+second.w-5;
+    const bolt=c.bolts.find(b=>b.owner==='enemy'&&b.warning<=0&&b.x-center>=1&&b.x-center<32);
+    if(bolt&&ready){attack='forward';x=center+2;}
+   }
+  }
   simulate(r,{direction:Math.abs(center-x)>1?Math.sign(x-center):0,jump,attack:ready?attack:undefined});
  }
- assert.equal(r.hellLearned,true);
+ assert.equal(r.hellLearned,true,JSON.stringify({lesson:r.hellLesson,p:r.player,c:r.troll.combat,msg:r.message}));
  assert.equal(r.hellTraining,false);
  assert.equal(r.elapsed,0);
  assert.equal(r.deaths,0);
- assert.equal(r.troll.combat.bounces,4);
- assert.equal(r.troll.combat.parries,1);
+ assert.equal(r.troll.combat.bounces,5);
+ assert.equal(r.troll.combat.parries,2);
 });
 
 test('Bare stomps die but all three helmet strikes bounce exactly once, including the killing blow',()=>{
@@ -261,4 +279,71 @@ test('The boss can also be defeated by dodging and attacking its recovery withou
  advance(r,{direction:0,event:{type:'click',x:s.exit.x+8,y:s.exit.y+11}});
  navigate(r,s.exit.x+6,160,true);
  assert.equal(r.phase,'won');
+});
+
+
+test('A lethal bolt before the last strike wins the race; a same-time blade wins the tie',()=>{
+ for(const earlier of [true,false]){
+  const r=createHellRun({point:'hell-boss-entry'}),c=r.troll.combat;
+  Object.assign(r.player,{x:7370,y:143,facing:1});
+  const previous={...r.player,x:earlier?7340:7370};
+  r.sceneTime=1;
+  c.boss={id:'boss-fixture',x:earlier?7400:7395,y:125,w:36,h:35,hp:1,phase:3,mode:'recover',age:0,stun:0};
+  c.swing={at:.93,dir:'forward',facing:1,touched:[]};
+  c.bolts.push({id:'bolt-fixture',x:previous.x+2,y:146,w:7,h:7,vx:0,vy:0,warning:0,life:1,owner:'enemy'});
+  tickCombat(r,{},1/120,previous);
+  assert.equal(c.finished,!earlier);
+  assert.equal(r.lastThreat,earlier?'bolt-fixture':'');
+  assert.equal(c.boss.hp,earlier?1:0);
+ }
+});
+
+test('A sign thrown past the gap can be retrieved near either boarding ledge, and rejected drops cancel selection',()=>{
+ const r=createHellRun({point:'hell-rest-5'});
+ Object.assign(r.player,{x:3650,y:143,grounded:true});
+ Object.assign(r.troll.drag,{x:3890,y:55});
+ simulate(r,{direction:0,event:{type:'sign-recover'}});
+ assert.equal(r.troll.drag.x,3540);
+ simulate(r,{direction:0,event:{type:'click',x:3600,y:72}});
+ assert.equal(r.troll.selected,'sign');
+ simulate(r,{direction:0,event:{type:'place',x:4000,y:70}});
+ assert.equal(r.troll.selected,null);
+ assert.equal(r.troll.drag.x,3540);
+});
+
+test('The final door accepts the interaction key after the Boss is defeated',()=>{
+ const r=createHellRun({point:'hell-boss-entry'});
+ Object.assign(r.player,{x:7700,y:143,grounded:true});
+ simulate(r,{direction:0,interact:true});
+ assert.equal(r.troll.open,false);
+ r.troll.combat.finished=true;
+ simulate(r,{direction:0,interact:true});
+ assert.equal(r.troll.open,true);
+ assert.ok(Number.isFinite(r.troll.openAt));
+});
+
+
+test('W aims the next slash upward while Space is the Hell jump key',()=>{
+ assert.equal(hellKeyboardAction('KeyW'),'aim');
+ assert.equal(hellKeyboardAction('Space'),'jump');
+ assert.equal(hellKeyboardAction('KeyJ'),'attack');
+ const r=createHellRun(null,true);
+ r.hellLesson=1;
+ r.troll.combat.training.lesson=1;
+ Object.assign(r.player,{x:practiceLessons[1].x+2,y:143,grounded:true});
+ const attack=hellAttackAim(new Set(['KeyW']));
+ for(let i=0;i<15;i++)simulate(r,{direction:0,attack:i===0?attack:undefined});
+ assert.equal(r.hellLesson,2);
+ assert.equal(r.player.y,143);
+ assert.equal(r.player.vy,0);
+});
+
+test('The curved blade can linger visually after its hit window has closed',()=>{
+ const r=createHellRun();
+ simulate(r,{direction:0,attack:'forward'});
+ for(let i=0;i<17;i++)simulate(r,{direction:0});
+ assert.equal(combatBlade(r),null);
+ const drawing=combatBlade(r,true);
+ assert.ok(drawing&&drawing.fade>0&&drawing.fade<1);
+ assert.equal(drawing.ready,false);
 });

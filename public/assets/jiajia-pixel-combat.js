@@ -1,18 +1,29 @@
 const box=(x,y,w,h)=>({x,y,w,h});
 const touches=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-const TAU=Math.PI*2;
 const timing={windup:.05,active:.075,recovery:.17,buffer:.093};
 export const hellCombatKeys=['forward','up','down'];
+const hellAimKeys=new Map([['KeyW','up'],['ArrowUp','up'],['KeyS','down'],['ArrowDown','down']]);
+export function hellKeyboardAction(code){
+ if(code==='KeyJ')return 'attack';
+ if(hellAimKeys.has(code))return 'aim';
+ if(code==='Space')return 'jump';
+}
+export function hellAttackAim(held){
+ if(held.has('KeyS')||held.has('ArrowDown'))return 'down';
+ if(held.has('KeyW')||held.has('ArrowUp'))return 'up';
+ return null;
+}
 export const practiceLessons=[
- {x:-498,aim:'forward',text:'按 J 或「攻击」击中练习史莱姆。'},
- {x:-385,aim:'up',text:'按住 ↑ 再按 J，或按「上劈」，击中上方的怪。'},
- {x:-258,aim:'down',text:'用空格起跳，再按 ↓＋J 或「下劈」。裸踩会倒下，刀口命中才会弹起。'},
- {x:-144,aim:'parry',text:'先躲紫弹，再用攻击击中描边的金弹，把它弹回去。'},
- {x:-62,aim:'combo',text:'在同一只头盔怪上反弹两次，再跳向右边，衔接下一次下劈。'},
+ {x:-643,aim:'forward',text:'按 J 或「攻击」击中练习史莱姆。'},
+ {x:-530,aim:'up',text:'按住 W 再按 J，或按「上劈」，击中上方的怪。空格负责跳跃。'},
+ {x:-403,aim:'down',text:'用空格起跳，再按 ↓＋J 或「下劈」。裸踩会倒下，刀口命中才会弹起。'},
+ {x:-289,aim:'parry',text:'先躲紫弹，再用攻击击中描边的金弹，把它弹回去。'},
+ {x:-207,aim:'combo',text:'在同一只头盔怪上反弹两次，再跳向右边，衔接下一次下劈。'},
+ {x:-112,aim:'transfer',text:'先跳上低处移动板，再下劈头盔怪换乘。踩稳高处板后，把金弹打回靶子。'},
 ];
 export const combatLayout={
- trainingStart:-533,trainingEnd:-12,
+ trainingStart:-678,
  pit:{left:6482,right:7166},
  boss:{left:7330,right:7705,center:7535},
 };
@@ -31,7 +42,7 @@ export function resetCombat(run){
  const lesson=run.hellLesson??0;
  run.troll.combat={
   swing:null,queued:null,next:0,hits:0,bounces:0,parries:0,boltSerial:0,bolts:[],
-  training:run.hellTraining?{start:run.sceneTime,lesson,shot:-1,comboHits:0}:null,
+  training:run.hellTraining?{start:run.sceneTime,lesson,shot:-1,comboHits:0,boarded:false,transferred:false}:null,
   boss:null,finished:false,
  };
 }
@@ -39,7 +50,7 @@ export function startHellTraining(run){
  run.hellTraining=true;
  run.hellLesson??=0;
  const {x}=practiceLessons[run.hellLesson];
- const point=run.hellLesson===0?combatLayout.trainingStart:x-31;
+ const point=run.hellLesson===0?combatLayout.trainingStart:x-(practiceLessons[run.hellLesson].aim==='transfer'?65:31);
  Object.assign(run.player,{x:point,y:143,vy:0,facing:1,grounded:true});
  run.troll.reverse=false;
  run.message=practiceLessons[run.hellLesson].text;
@@ -57,23 +68,33 @@ function advanceLesson(run){
  }
  run.hellLesson++;
  const state=run.troll.combat.training;
- Object.assign(state,{lesson:run.hellLesson,start:run.sceneTime,shot:-1,comboHits:0});
+ Object.assign(state,{lesson:run.hellLesson,start:run.sceneTime,shot:-1,comboHits:0,boarded:false,transferred:false});
  run.troll.combat.bolts=[];
- run.message=practiceLessons[run.hellLesson].text;
+ if(practiceLessons[run.hellLesson].aim==='transfer')startHellTraining(run);
+ else run.message=practiceLessons[run.hellLesson].text;
 }
 export function trainingSolids(run){
  if(!run.hellTraining)return [];
  const guard=practiceLessons[run.hellLesson].x;
- return [{...box(run.hellLesson===4?-7:guard+28,77,6,83),kind:'iron'}];
+ if(run.hellLesson===5){
+  const time=run.sceneTime-run.troll.combat.training.start;
+  const platform=(id,x,y,w)=>({...box(x,y,w,7),id,oneway:true,kind:'cyan',moving:true});
+  return [platform('hell-drill-board-a',-147+Math.sin(time*1.5)*8,142,34),
+   platform('hell-drill-board-b',-89+Math.sin(time*1.4)*5,122,42),
+   {...box(-6,72,6,88),kind:'iron'}];
+ }
+ return [{...box(run.hellLesson===4?-152:guard+28,77,6,83),kind:'iron'}];
 }
 export function tutorialTarget(run){
  if(!run.hellTraining)return null;
  const lesson=practiceLessons[run.hellLesson];
  if(lesson.aim==='parry')return null;
- const hits=run.troll.combat.training.comboHits;
+ const drill=run.troll.combat.training;
+ if(lesson.aim==='transfer'&&(!drill.boarded||drill.comboHits))return null;
+ const hits=drill.comboHits;
  const x=lesson.aim==='combo'&&hits>=2?lesson.x+31:lesson.x;
- const y=lesson.aim==='up'?110:lesson.aim==='down'||lesson.aim==='combo'?143:146;
- return {...box(x,y,17,14),id:'hell-drill-target-'+run.hellLesson+'-'+(hits>=2?1:0),type:'slime',kind:lesson.aim==='combo'?'helmet':'practice',hp:hits<2?3-hits:3,maxHp:3};
+ const y=lesson.aim==='transfer'?127+Math.sin((run.sceneTime-drill.start)*2)*3:lesson.aim==='up'?110:lesson.aim==='down'||lesson.aim==='combo'?143:146;
+ return {...box(x,y,17,14),id:'hell-drill-target-'+run.hellLesson+'-'+(hits>=2?1:0),type:'slime',kind:['combo','transfer'].includes(lesson.aim)?'helmet':'practice',hp:hits<2?3-hits:3,maxHp:3};
 }
 function knife(p,dir,facing){
  const middle=p.x+p.w/2;
@@ -81,12 +102,15 @@ function knife(p,dir,facing){
  if(dir==='up')return box(middle-10,p.y-22,20,23);
  return box(facing>0?p.x+p.w-2:p.x-22,p.y-1,24,p.h+2);
 }
-export function combatBlade(run){
+export function combatBlade(run,visual=false){
  const swing=run.troll?.combat?.swing;
  if(!swing)return null;
  const age=run.sceneTime-swing.at;
- if(age<0||age>=timing.windup+timing.active)return null;
- return {...knife(run.player,swing.dir,swing.facing),ready:age>=timing.windup,dir:swing.dir};
+ const end=timing.windup+timing.active;
+ if(age<0||age>=end+(visual ? .052 : 0))return null;
+ const ready=age>=timing.windup&&age<end;
+ const progress=age<timing.windup?age/timing.windup:Math.min(1,(age-timing.windup)/timing.active);
+ return {...knife(run.player,swing.dir,swing.facing),ready,progress,fade:Math.max(0,(age-end)/.052),dir:swing.dir,facing:swing.facing};
 }
 function relativeSweep(a,b,oldTarget,target){
  if(touches(a,oldTarget))return 0;
@@ -114,18 +138,38 @@ function tickBolts(c,dt){
  }
  c.bolts=c.bolts.filter(b=>b.life>0&&b.y>-90&&b.y<245);
 }
+export function trainingReceiver(run){
+ const drill=run.troll.combat.training;
+ if(drill&&(practiceLessons[drill.lesson].aim==='parry'||drill.transferred))return practiceReceiver(practiceLessons[drill.lesson]);
+ return null;
+}
+function practiceReceiver(lesson){
+ return lesson.aim==='transfer'?box(-31,102,12,19):box(lesson.x+21,137,12,22);
+}
 function tickTraining(run){
  const c=run.troll.combat,drill=c.training;
  if(!drill)return;
- const {x,aim}=practiceLessons[drill.lesson];
- if(aim==='parry'){
+ const lesson=practiceLessons[drill.lesson],p=run.player;
+ if(lesson.aim==='transfer'){
+  const support=trainingSolids(run).find(b=>p.grounded&&Math.abs(p.y+p.h-b.y)<.1&&p.x+p.w>b.x&&p.x<b.x+b.w);
+  if(support?.id==='hell-drill-board-a'&&!drill.boarded){
+   drill.boarded=true;
+   run.message='第一板就位。起跳，在落下前用下劈命中头盔怪。';
+  }
+  if(drill.comboHits&&support?.id==='hell-drill-board-b'&&!drill.transferred){
+   drill.transferred=true;drill.start=run.sceneTime;
+   run.message='换乘成功。面向右侧，用刀接住金边弹。';
+  }
+ }
+ if(lesson.aim==='parry'||drill.transferred){
+  const transfer=lesson.aim==='transfer';
   const phase=Math.floor((run.sceneTime-drill.start)/1.42);
   if(phase!==drill.shot){
    drill.shot=phase;
-   pushBolt(c,x+21,147,-125,0,phase%2===1,.24);
+   const stand=practiceReceiver(lesson);
+   pushBolt(c,stand.x,transfer?108:147,-125,0,transfer||phase%2===1,.24);
   }
  }
-
 }
 export function patrolArmour(run){
  const c=run.troll.combat;
@@ -197,7 +241,7 @@ export function bossWalls(run){
  const b=run.troll.combat?.boss;
  if(!b?.hp||b.move!=='gate'||b.mode!=='attack')return [];
  const x=combatLayout.boss.left+46+b.age*200;
- return [{...box(x,56,10,58),id:'hell-boss-wall',kind:'iron'}];
+ return [{...box(x,56,10,58),id:'hell-boss-wall',kind:'iron',moving:true}];
 }
 function hurtBoss(run,damage,reflected){
  const c=run.troll.combat,b=c.boss;
@@ -219,15 +263,17 @@ function cloudVolley(run,monsters){
   }
  }
 }
-function reflectHits(run,monsters){
+function reflectHits(run,monsters,firstDanger){
  const c=run.troll.combat,boss=c.boss;
  for(const bolt of c.bolts){
   if(bolt.owner!=='player'||bolt.life<=0)continue;
   const hits=[...monsters.filter(m=>m.alive),...(boss?.hp?[boss]:[])].map(target=>({
    target,at:relativeSweep(bolt.old??bolt,bolt,target.old??target,target),
   })).filter(h=>h.at!==Infinity).sort((a,b)=>a.at-b.at||String(a.target.id).localeCompare(String(b.target.id)));
-  const target=hits[0]?.target;
-  if(!target)continue;
+  const hit=hits[0];
+  const danger=firstDanger();
+  if(!hit||danger&&danger.at+.001<hit.at)continue;
+  const {target}=hit;
   bolt.life=0;
   if(target===boss)hurtBoss(run,3,true);
   else{
@@ -260,26 +306,37 @@ export function tickCombat(run,input,dt,previous){
  if(boss?.hp&&(boss.mode==='recover'||boss.stun))targets.push(boss);
  const blade=combatBlade(run);
  const swing=c.swing;
+ const contacts=[...monsters,...c.bolts.filter(b=>b.warning<=0&&b.owner==='enemy'),...(boss?.hp?[boss]:[])]
+  .map(hazard=>({hazard,at:relativeSweep(previous,p,hazard.old??hazard,hazard)}))
+  .filter(contact=>contact.at!==Infinity)
+  .sort((a,b)=>a.at-b.at||String(a.hazard.id).localeCompare(String(b.hazard.id)));
+ const firstDanger=()=>run.noviceStep===2?undefined:contacts.find(({hazard})=>{
+  if(hazard===boss&&(!boss.hp||boss.stun)||hazard.alive===false||hazard.owner==='player')return false;
+  if(hazard.id===swing?.bounceTarget&&time-swing.bounceAt<.065)return false;
+  if(run.troll.size==='big'&&!hazard.owner&&hazard!==boss)return false;
+  return true;
+ });
  if(blade?.ready){
   const prior=knife(previous,swing.dir,swing.facing);
   const candidates=targets.map(target=>({target,at:relativeSweep(prior,blade,target.old??target,target)}))
    .filter(({target,at})=>at!==Infinity&&!swing.touched.includes(target.id))
    .sort((a,b)=>a.at-b.at||String(a.target.id).localeCompare(String(b.target.id)));
   for(const {target,at} of candidates){
-   const body=relativeSweep(previous,p,target.old??target,target);
-   if(body+.001<at&&run.noviceStep!==2)continue;
+   const danger=firstDanger();
+   if(danger&&danger.at+.001<at)break;
    if(target.parry&&swing.reflected)continue;
    swing.touched.push(target.id);
    if(target.parry){
     swing.reflected=true;
     target.owner='player';target.parry=false;target.life=1.55;
+    target.old={x:target.x,y:target.y,w:target.w,h:target.h};
     target.vx=boss?.hp?Math.sign(boss.x+18-target.x)*224:-target.vx*1.65;
     target.vy=boss?.hp?clamp((boss.y+17-target.y)*2.2,-91,91):-target.vy;
     c.parries++;run.event='parry';
 
    }else{
     const tutorialAim=c.training?practiceLessons[run.hellLesson].aim:null;
-    if(c.training&&tutorialAim!=='combo'&&tutorialAim!==swing.dir)continue;
+    if(c.training&&(tutorialAim==='combo'||tutorialAim==='transfer'?swing.dir!=='down':tutorialAim!==swing.dir))continue;
     if(target===boss){if(!hurtBoss(run,1,false))continue;}
     else if(!c.training){
      if(target.kind==='shell'&&swing.dir==='forward'&&Math.sign(p.x+p.w/2-target.x-target.w/2)===Math.sign(target.vx))continue;
@@ -292,26 +349,28 @@ export function tickCombat(run,input,dt,previous){
      p.y=Math.min(p.y,target.y-p.h-1.5);
      c.bounces++;run.event='pogo';
      if(c.training&&tutorialAim==='combo'&&++c.training.comboHits===3)advanceLesson(run);
+     if(c.training&&tutorialAim==='transfer'){
+      c.training.comboHits++;
+      run.message='下劈命中。往右落在高处移动板上。';
+     }
     }
     if(c.training&&tutorialAim===swing.dir)advanceLesson(run);
    }
-   if(swing.boosted)break;
+   if(swing.boosted||run.event==='training-end')break;
   }
  }
- if(c.training&&practiceLessons[run.hellLesson].aim==='parry'){
-  const {x}=practiceLessons[run.hellLesson],stand=box(x+21,137,12,22);
+ if(c.training&&(practiceLessons[run.hellLesson].aim==='parry'||c.training.transferred)){
+  const stand=practiceReceiver(practiceLessons[run.hellLesson]);
   if(c.bolts.some(b=>b.owner==='player'&&relativeSweep(b.old??b,b,stand,stand)!==Infinity))advanceLesson(run);
  }
- if(!run.hellTraining)reflectHits(run,monsters);
+ if(run.event==='training-end')return;
+ if(!run.hellTraining)reflectHits(run,monsters,firstDanger);
  c.bolts=c.bolts.filter(b=>b.life>0);
- if(run.noviceStep===2)return;
- for(const hazard of [...monsters.filter(m=>m.alive!==false),...c.bolts.filter(b=>b.warning<=0&&b.owner==='enemy'),...(boss?.hp?[boss]:[])]){
-  if(relativeSweep(previous,p,hazard.old??hazard,hazard)===Infinity)continue;
-  if(hazard.id===boss?.id&&boss.stun||(hazard.id===swing?.bounceTarget&&time-swing.bounceAt<.065)||run.troll.size==='big'&&!hazard.owner&&hazard!==boss)continue;
-  run.lastThreat=hazard.id;
-  run.trollDeath=hazard===boss?'撞到了卷轴监工。':hazard.owner?'撞上了纸弹。':'碰到怪物了。下劈先命中才会反弹。';
-  break;
- }
+ const danger=firstDanger();
+ if(!danger||c.finished&&danger.hazard.owner)return;
+ const {hazard}=danger;
+ run.lastThreat=hazard.id;
+ run.trollDeath=hazard===boss?'撞到了卷轴监工。':hazard.owner?'撞上了纸弹。':'碰到怪物了。下劈先命中才会反弹。';
 }
 export function combatHazards(run){
  const c=run.troll.combat;

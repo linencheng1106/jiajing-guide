@@ -1,5 +1,5 @@
-import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-blade-1';
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-blade-1';
+import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-slash-2';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-slash-2';
 import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=soft-footsteps-1';
@@ -299,7 +299,7 @@ export function simulate(run,input,dt=stepTime){
  if(input.retry){retryRun(run,input.clear);return}
  if(input.event?.type==='cancel-sign'){if(run.troll?.selected==='sign')run.troll.selected=null;return;}
  if(input.event?.type==='novice'){
-  if(run.phase==='playing'&&run.noviceStep<2){
+  if(run.phase==='playing'&&!run.hellTraining&&run.noviceStep<2){
    run.noviceStep++;
    run.noviceAt=run.elapsed;
    if(run.noviceStep===2&&run.troll)run.troll.slamAt=undefined;
@@ -456,7 +456,7 @@ function simulateTroll(r,s,input,dt){
  }
  const fallen=p.y>s.bottom||p.y<-85;
  if(fallen||r.trollDeath){const message=r.trollDeath||'脚下没有台阶了。';
-  if(r.hellTraining){startScene(r,true);return;}
+  if(r.hellTraining){startScene(r,true);r.message=message+' '+r.message;return;}
   die(r,s.id,fallen);r.message=message;return
  }
  if(trollExit(r,s)){if(r.hell||r.index===scenes.length-1){r.phase='won';r.event='win'}else{r.index++;startScene(r);r.event='stage'}}

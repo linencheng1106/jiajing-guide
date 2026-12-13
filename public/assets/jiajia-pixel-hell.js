@@ -1,4 +1,4 @@
-import {bossWalls,combatHazards,combatLayout,patrolArmour,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-blade-1';
+import {bossWalls,combatHazards,combatLayout,patrolArmour,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-slash-2';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -9,7 +9,7 @@ const motion=(age,rise,hold,fall)=>Math.max(0,Math.min(1,age/rise,(rise+hold+fal
 export const hellScene={
  id:'hell-1',name:'开发者的最后一次加班',number:51,troll:51,hell:true,theme:'sky',start:[10,160],
  platforms:[],hidden:[],traps:[],signs:[],checkpoints:[],spikes:[],levers:[],boards:[],fakeFlags:[],markers:[],
- offscreenLeft:-565,right:7758,bottom:226,exit:B(7725,134,18,26),
+ offscreenLeft:-710,right:7758,bottom:226,exit:B(7725,134,18,26),
  intro:'地狱挑战 · 死亡后告示牌仍会留在原位。',
 };
 const s=hellScene;
@@ -23,7 +23,7 @@ const fake=(kind,x,y)=>s.fakeFlags.push({kind,x,y,id:'hell-fake-'+kind});
 const section=(x,name,hint)=>s.markers.push({x,name,hint});
 
 section(0,'低顶入场','低顶会截断跳跃。先站稳，看到拨杆的方向提示再跳。');
-P(F(-565,558),F(-7,157),F(263,177));
+P(F(-710,703),F(-7,157),F(263,177));
 step(167,146,25);step(209,133,30);P(B(264,99,66,9));
 spike(87,150,11);spike(281,152,10,8);spike(341,150,13);spike(393,150,11);
 lever(1,315,126,34);
@@ -203,7 +203,7 @@ export function resetHell(r,prior){
  const t=r.troll;
  t.reverse=Boolean(saved?.reverse);
  for(const head of saved?.heads||[])r.revealed.add(head);
- t.drag={...(prior?.drag??saved?.sign??s.sign)};
+ t.drag={...s.sign,...(prior?.drag??saved?.sign)};
  t.roofDone=Boolean(saved?.roofDone);
  t.roofOn=t.roofDone;
  t.roofDoor={...s.roofDoor};
@@ -259,6 +259,7 @@ export function hellSolids(r){
 }
 export function hellControl(r,input){
  const p=r.player,t=r.troll;
+ if(input.interact&&!r.hellTraining)openHellExit(r);
  const active=p.x>=s.gravityZone[0]&&p.x<s.gravityZone[1];
  if(active&&input.jump){t.gravity*=-1;p.vy=0;}
  if(!active)t.gravity=1;
@@ -270,22 +271,39 @@ export function hellControl(r,input){
 export function hellLaunch(r,old){
  r.troll.headLaunch=old.grounded?s.questions.find(b=>feetOn(old,b))?.id:undefined;
 }
+export function canRecoverHellSign(r){
+ const x=r.player.x,t=r.troll;
+ return x>=3490&&x<s.pit.left&&!t.drag.bridge&&(t.drag.x+t.drag.w<x-120||t.drag.x>=s.pit.right);
+}
+export function canOpenHellExit(r){
+ return r.troll.combat.finished&&!r.troll.open&&Math.abs(r.player.x-s.exit.x)<74;
+}
+function openHellExit(r){
+ if(!canOpenHellExit(r))return;
+ r.troll.open=true;r.troll.openAt=r.sceneTime;
+ r.message='真门正在打开。靠近门即可通关。';
+}
 export function hellEvent(r,e,view){
+ if(r.phase!=='playing'||r.hellTraining)return;
  const t=r.troll,point=B(e.x,e.y,1,1);
- if(e.type==='sign-recover'&&r.player.x>=3490&&r.player.x<3570&&!t.drag.bridge&&t.drag.x+t.drag.w<r.player.x-120){
+ if(e.type==='sign-recover'&&canRecoverHellSign(r)){
   Object.assign(t.drag,{x:3540,y:66});
   r.message='把遗落的告示牌取回来了。';
   return;
  }
- if((e.type==='click'||e.type==='place')&&(e.x<view.x||e.x>view.x+view.width||e.y<view.y||e.y>view.y+view.height))return;
+ if(e.type==='click'||e.type==='place'){
+  const original=e.x>=view.x-1&&e.x<=view.x+view.width+1&&e.y>=view.y-1&&e.y<=view.y+view.height+33;
+  if(!original){
+   if(e.type==='place'&&t.selected==='sign')t.selected=null;
+   return;
+  }
+ }
  if(e.type==='click'){
   if(!t.drag.bridge&&overlap(point,t.drag)){t.selected='sign';return;}
   if(r.player.x>=s.gravityZone[0]&&r.player.x<s.gravityZone[1]){
    t.gravity*=-1;r.player.vy=0;return;
   }
-  if(t.combat.finished&&overlap(point,s.exit)&&Math.abs(r.player.x-s.exit.x)<74){
-   t.open=true;t.openAt??=r.sceneTime;return;
-  }
+  if(overlap(point,s.exit)){openHellExit(r);return;}
   if(overlap(point,s.roofLever)&&Math.abs(r.player.x-s.roofLever.x)<38)t.roofOn=true;
  }
  if(e.type==='place'&&t.selected==='sign'){

@@ -1,7 +1,7 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-blade-1';
-import {combatBlade,tutorialTarget} from './jiajia-pixel-combat.js?v=hell-blade-1';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-slash-2';
+import {combatBlade,tutorialTarget,trainingReceiver} from './jiajia-pixel-combat.js?v=hell-slash-2';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 function drawArmour(rect,m){
  if(m.kind==='helmet'){
@@ -18,15 +18,62 @@ function drawArmour(rect,m){
  }else if(m.kind==='shell')rect('#776b9b',m.x+(m.vx>0?m.w-4:0),m.y+2,4,m.h-3);
  else if(m.kind==='roller')rect('#e7ad68',m.x+2,m.y+1,m.w-4,3);
 }
-function drawHellCombat(rect,scene,run){
- const blade=combatBlade(run),t=run.troll,b=t.combat.boss;
- if(blade){
-  rect(blade.ready?'#f7f6cc':'#a8dce4',blade.x+2,blade.y+2,blade.w-4,blade.h-4);
-  if(blade.ready)rect('#fff8ea',blade.x+4,blade.y+4,blade.w-8,blade.h-8);
+function drawHellSlash(ctx,blade){
+ const {x,y,w,h,dir,facing,ready,progress,fade}=blade;
+ // Each slash shares the same curved blade, rotated and scaled to its actual reach.
+ const point=(angle,radius)=>{
+  const depth=Math.cos(angle)*radius;
+  const side=Math.sin(angle)*radius;
+  const u=(side+1)/2;
+  const px=dir==='up'||dir==='down'?x+w*u:facing>0?x+w*depth:x+w*(1-depth);
+  const py=dir==='up'?y+h*(1-depth):dir==='down'?y+h*depth:y+h*u;
+  return [Math.round(px*2)/2,Math.round(py*2)/2];
+ };
+ const band=(from,to,outer,inner,ink)=>{
+  ctx.beginPath();
+  for(let i=0;i<=9;i++){
+   const t=i/9,p=point(from+(to-from)*t,outer(t));
+   if(i===0)ctx.moveTo(...p);else ctx.lineTo(...p);
+  }
+  for(let i=9;i>=0;i--){
+   const t=i/9;
+   ctx.lineTo(...point(from+(to-from)*t,inner(t)));
+  }
+  ctx.closePath();ctx.fillStyle=ink;ctx.fill();
+ };
+ ctx.save();
+ if(!ready&&!fade){
+  ctx.globalAlpha=.42+progress*.18;
+  band(-1.19,-.64,()=>.57,t=>.57-Math.sin(Math.PI*t)*.14,'#387c76');
+ }else{
+  const tip=-.26+progress*1.66;
+  const start=Math.max(-1.34,tip-1.75);
+  const lobe=t=>Math.sin(Math.PI*t);
+  ctx.globalAlpha=(1-progress*.34)*(1-fade);
+  band(start,tip,t=>.88+.11*lobe(t),t=>.88-.43*lobe(t),'#346f69');
+  band(start+.13,tip,t=>.87+.115*lobe(t),t=>.87-.29*lobe(t),'#a7ead9');
+  band(start+.29,tip,t=>.89+.11*lobe(t),t=>.89-.135*lobe(t),'#fff3d7');
  }
+ ctx.restore();
+}
+function drawHellCombat(ctx,rect,run){
+ const blade=combatBlade(run,true),t=run.troll,b=t.combat.boss;
+ if(blade)drawHellSlash(ctx,blade);
  const practice=tutorialTarget(run);
  if(practice){rect('#83c6ac',practice.x,practice.y,practice.w,practice.h);drawArmour(rect,practice);rect('#273d52',practice.x+4,practice.y+6,3,3);}
+ const receiver=trainingReceiver(run);
+ if(receiver){
+  rect('#61466f',receiver.x,receiver.y,receiver.w,receiver.h);
+  rect('#f6d796',receiver.x+2,receiver.y+2,receiver.w-4,receiver.h-4);
+  rect('#87465a',receiver.x+4,receiver.y+5,4,4);
+ }
  if(!b?.hp)return;
+ for(const bolt of t.combat.bolts){
+  if(bolt.warning>0&&bolt.vy>100){
+   rect('#835879',bolt.x-2,158,bolt.w+4,2);
+   rect('#ffd991',bolt.x,155,bolt.w,2);
+  }
+ }
  if(b.mode==='windup'){
   const x=b.move==='sweep'||b.move==='chain'?b.x-39:b.x-14;
   rect('#ecc580',x,157,b.move==='sweep'||b.move==='chain'?115:60,3);
@@ -44,7 +91,8 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
  const cloud=b=>drawSkyCloud(rect,b,s);
 
- if(s.hell){
+ if(s.hell)drawHellCombat(ctx,rect,r);
+ if(s.hell&&!r.hellTraining){
   for(const track of [...s.ferryWalls,...s.pogoWalls]){
    const steps=Math.max(1,Math.ceil(Math.hypot(track.dx,track.dy)/4));
    for(let i=0;i<=steps;i++){
@@ -52,7 +100,6 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
     rect(i===0||i===steps?'#dca663':'#a6a5b4',x,y,2,2);
    }
   }
-  drawHellCombat(rect,s,r);
   for(const f of t.fakeFlags)drawCheckpointFlag(rect,f.x,f.y,false);
   for(const b of s.questions)questionBlock(rect,b,false,r.sceneTime);
   if(t.size!=='big')rect('#d57285',s.cap.x,s.cap.y,s.cap.w,8);
@@ -113,7 +160,10 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
    rect(rising?'#f3cb86':'#f0b9aa',b.x+12,b.y,b.w-24,3);
    rect('#f4dcb8',b.x+b.w/2,b.y+6,2,11);
    rect('#f4dcb8',b.x+b.w/2-5,b.y+16,6,2);
-  }else if(b.cloud)cloud(b);else tile(rect,b,b.crack?.75:0);
+  }else if(b.cloud)cloud(b);else {
+   tile(rect,b,b.crack?.75:0);
+   if(b.sharpTop)for(let x=b.x;x<b.x+b.w;x+=4)rect('#e7a194',x,b.y-2,2,3);
+  }
  }
  if(s.billboard){const b=s.billboard;rect('#806448',b.x,b.y,b.w,b.h);rect('#fff2cc',b.x+1,b.y+1,b.w-2,b.h-2);text(b.text,b);}
  for(const sign of s.finalSigns||[]){
