@@ -1,5 +1,5 @@
 import {note,loadPixelTrack} from './jiajia-pixel-score.js?v=hell-score-1';
-import {combatLayout} from './jiajia-pixel-combat.js?v=hell-score-11';
+import {combatLayout} from './jiajia-pixel-combat.js?v=hell-three-hearts-12';
 
 // [frequency, end frequency, seconds, relative level, waveform]
 const effects={
@@ -11,6 +11,7 @@ const effects={
  'gold-release':[[410,260,.058,.065,'triangle'],[900,655,.04,.028,'sine']],
  dash:[[250,468,.075,.073,'triangle'],[510,715,.066,.028,'sine']],
  'boss-phase':[[147,211,.18,.10,'triangle'],[294,383,.21,.053,'sine']],
+ 'boss-heal':[[523,784,.13,.078,'triangle'],[784,1047,.19,.052,'sine']],
  strike:[[247,109,.082,.11,'triangle'],[560,330,.045,.042,'sine']],
  'enemy-down':[[380,124,.111,.101,'triangle'],[570,178,.078,.047,'sine']],
  'guard-block':[[445,303,.082,.093,'square'],[715,624,.052,.045,'triangle']],

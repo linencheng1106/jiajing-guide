@@ -1,4 +1,4 @@
-import {createHeartTrial,advanceHeartTrial} from './jiajia-pixel-heart.js?v=hell-score-11';
+import {createHeartTrial,advanceHeartTrial,bossHeartLimit} from './jiajia-pixel-heart.js?v=hell-three-hearts-12';
 const box=(x,y,w,h)=>({x,y,w,h});
 const touches=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -54,7 +54,8 @@ export function resetCombat(run){
  run.troll.combat={
   swing:null,queued:null,next:0,hits:0,bounces:0,parries:0,boltSerial:0,bolts:[],sounds:[],
   training:run.hellTraining?{start:run.sceneTime,lesson,shot:-1,comboHits:0,boarded:false,transferred:false}:null,
-  boss:null,heart:null,finished:false,dash:{startedAt:-Infinity,direction:1,airUsed:false},
+  boss:null,heart:null,finished:false,playerHp:bossHeartLimit,playerGraceUntil:0,
+  healPickup:null,nextHealAt:Infinity,dash:{startedAt:-Infinity,direction:1,airUsed:false},
  };
 }
 export function hellDashActive(run){
@@ -254,6 +255,7 @@ function tickBoss(run,dt){
  const p=run.player,c=run.troll.combat;
  if(p.x>combatLayout.boss.trigger&&!c.boss){
   c.boss=spawnBoss();
+  c.nextHealAt=run.sceneTime+9;
   run.message=telegraph[c.boss.move];
  }
  const b=c.boss;
@@ -275,12 +277,38 @@ function tickBoss(run,dt){
   if(b.age>=bossAttackTime){b.y=125;b.mode='recover';b.age=0;}
  }else if(b.mode==='recover'&&b.age>(b.phase===3?.48:.64)){
   const phase=b.hp<=8?3:b.hp<=16?2:1;
-  if(phase!==b.phase){b.phase=phase;run.event='boss-phase';combatSound(c,'boss-phase');}
+  if(phase!==b.phase){
+   b.phase=phase;run.event='boss-phase';combatSound(c,'boss-phase');
+   healBossPlayer(c);
+  }
   b.turn++;
   const sequence=patterns[b.phase-1];
   b.move=sequence[b.turn%sequence.length];
   b.mode='windup';b.age=0;
   run.message=telegraph[b.move];
+ }
+}
+function healBossPlayer(c){
+ if(c.playerHp>=bossHeartLimit)return;
+ c.playerHp++;
+ combatSound(c,'boss-heal');
+}
+function tickBossSupply(run){
+ const c=run.troll.combat,time=run.sceneTime;
+ if(!c.boss?.hp)return;
+ if(c.healPickup?.until<=time)c.healPickup=null;
+ if(time>=c.nextHealAt){
+  c.nextHealAt=time+13;
+  if(c.playerHp<bossHeartLimit){
+   const arena=combatLayout.boss;
+   const x=run.player.x<c.boss.x?arena.left+65:arena.right-52;
+   c.healPickup={...box(x,148,11,11),until:time+5};
+  }
+ }
+ if(c.healPickup&&c.playerHp<bossHeartLimit&&touches(run.player,c.healPickup)){
+  healBossPlayer(c);
+  c.healPickup=null;
+  run.message='捡到补血心，恢复了一滴血。';
  }
 }
 export function bossWalls(run){
@@ -297,7 +325,9 @@ function hurtBoss(run,damage,reflected){
  combatSound(c,!b.hp?'heart-start':reflected?'boss-break':'boss-hit');
  if(!b.hp){
   b.phase=4;b.mode='heart';
-  c.heart=createHeartTrial();
+  healBossPlayer(c);
+  c.heart=createHeartTrial(c.playerHp);
+  c.healPickup=null;
   c.bolts=[];
   c.queued=null;c.swing=null;
   run.message='卷轴展开了。用方向键或 WASD 移动爱心，躲过五轮弹幕。';
@@ -359,6 +389,7 @@ export function tickCombat(run,input,dt,previous){
  }
  tickTraining(run);
  if(!run.hellTraining)tickBoss(run,dt);
+ tickBossSupply(run);
  tickBolts(c,dt);
  const drillTarget=tutorialTarget(run);
  const monsters=run.hellTraining?(drillTarget?[drillTarget]:[]):run.troll.monsters.filter(m=>m.alive);
@@ -374,6 +405,7 @@ export function tickCombat(run,input,dt,previous){
   .sort((a,b)=>a.at-b.at||String(a.hazard.id).localeCompare(String(b.hazard.id)));
  const firstDanger=()=>run.noviceStep===2||hellDashActive(run)?undefined:contacts.find(({hazard})=>{
   if(hazard===boss&&(!boss.hp||boss.stun)||hazard.alive===false||hazard.owner==='player')return false;
+  if(boss?.hp&&(hazard===boss||hazard.owner==='enemy')&&time<c.playerGraceUntil)return false;
   if(hazard.id===swing?.bounceTarget&&time-swing.bounceAt<.065)return false;
   if(run.troll.size==='big'&&!hazard.owner&&hazard!==boss)return false;
   return true;
@@ -440,12 +472,22 @@ export function tickCombat(run,input,dt,previous){
  if(!danger||c.heart)return;
  const {hazard}=danger;
  run.lastThreat=hazard.id;
+ if(boss?.hp&&(hazard===boss||hazard.owner==='enemy')){
+  c.playerHp--;
+  c.playerGraceUntil=time+.85;
+  combatSound(c,'heart-hit');
+  if(c.playerHp>0){
+   run.message='受到伤害。还剩 '+c.playerHp+' 颗心。';
+   return;
+  }
+ }
  run.trollDeath=hazard===boss?'撞到了卷轴监工。':hazard.owner?'撞上了纸弹。':'碰到怪物了。下劈先命中才会反弹。';
 }
 export function tickHellHeart(run,input,dt){
  const c=run.troll.combat;
  c.sounds.length=0;
  const result=advanceHeartTrial(c.heart,input,dt,run.noviceStep===2);
+ c.playerHp=c.heart.hp;
  if(result.cue)combatSound(c,result.cue);
  if(result.cleared){
   c.heart=null;

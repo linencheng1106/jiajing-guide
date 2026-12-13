@@ -1,4 +1,4 @@
-import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-score-11';
+import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-three-hearts-12';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;

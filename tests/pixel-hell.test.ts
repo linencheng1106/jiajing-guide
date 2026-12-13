@@ -310,10 +310,51 @@ test('The boss can also be defeated by dodging and attacking its recovery withou
  assert.equal(r.phase,'won');
 });
 
+test('The arena gives three hits, protects briefly after a hit, and heals at phase changes and supplies',()=>{
+ const run=createHellRun({point:'hell-boss-entry'}),c=run.troll.combat;
+ for(let i=0;i<100&&!c.boss;i++)simulate(run,{direction:1});
+ assert.equal(c.playerHp,3);
+ const hit=()=>{
+  c.bolts.push({...run.player,id:'test-paper',vx:0,vy:0,warning:0,life:.02,owner:'enemy'});
+  simulate(run,{direction:0});
+  c.bolts=[];
+ };
+ hit();
+ assert.equal(run.phase,'playing');
+ assert.equal(c.playerHp,2);
+ hit();
+ assert.equal(c.playerHp,2);
+ Object.assign(c.boss,{hp:16,mode:'recover',age:.65});
+ simulate(run,{direction:0});
+ assert.equal(c.boss.phase,2);
+ assert.equal(c.playerHp,3);
+ c.playerHp=1;
+ Object.assign(c.boss,{hp:8,mode:'recover',age:.65});
+ simulate(run,{direction:0});
+ assert.equal(c.boss.phase,3);
+ assert.equal(c.playerHp,2);
+ c.nextHealAt=run.sceneTime;
+ simulate(run,{direction:0});
+ assert.ok(c.healPickup);
+ Object.assign(run.player,{x:c.healPickup.x,y:143,grounded:true});
+ simulate(run,{direction:0});
+ assert.equal(c.playerHp,3);
+ assert.equal(c.healPickup,null);
+ for(const hp of [2,1,0]){
+  c.playerGraceUntil=0;
+  hit();
+  assert.equal(c.playerHp,hp);
+ }
+ assert.equal(run.phase,'dead');
+ retryRun(run);
+ assert.equal(run.troll.combat.playerHp,3);
+ assert.equal(run.troll.combat.boss,null);
+});
 
 test('A lethal bolt before the last strike wins the race; a same-time blade wins the tie',()=>{
  for(const earlier of [true,false]){
   const r=createHellRun({point:'hell-boss-entry'}),c=r.troll.combat;
+  c.playerHp=1;
   Object.assign(r.player,{x:7370,y:143,facing:1});
   const previous={...r.player,x:earlier?7340:7370};
   r.sceneTime=1;
@@ -325,6 +366,7 @@ test('A lethal bolt before the last strike wins the race; a same-time blade wins
   assert.equal(Boolean(c.heart),!earlier);
   assert.equal(r.lastThreat,earlier?'bolt-fixture':'');
   assert.equal(c.boss.hp,earlier?1:0);
+  if(!earlier)assert.equal(c.heart.hp,2);
  }
 });
 
@@ -534,6 +576,16 @@ test('The heart stays in its arena, takes damage once per grace window and resta
  assert.equal(r.troll.combat.boss,null);
 });
 
+
+test('An optional supply in the heart arena restores only one heart',()=>{
+ const heart=createHeartTrial(1);
+ while(heart.time<8.3)advanceHeartTrial(heart,{direction:0},1/120,true);
+ Object.assign(heart,{x:33,y:83});
+ assert.equal(advanceHeartTrial(heart,{direction:0},1/120,true).cue,'boss-heal');
+ assert.equal(heart.hp,2);
+ advanceHeartTrial(heart,{direction:0},1/120,true);
+ assert.equal(heart.hp,2);
+});
 
 test('The harder heart trial has five rounds and standing in the starting spot loses',()=>{
  const heart=createHeartTrial();

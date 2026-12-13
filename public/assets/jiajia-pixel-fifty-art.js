@@ -1,9 +1,10 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-score-11';
-import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive,bossParryCue,bossSweepEnd} from './jiajia-pixel-combat.js?v=hell-score-11';
-import {drawHellHazard,drawHellMushroom,drawHellFlag,drawHellLever,drawHellHardware,drawHellDoor,drawScrollBoss} from './jiajia-pixel-hell-art.js?v=hell-score-11';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-three-hearts-12';
+import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive,bossParryCue,bossSweepEnd} from './jiajia-pixel-combat.js?v=hell-three-hearts-12';
+import {drawHellHazard,drawHellMushroom,drawHellFlag,drawHellLever,drawHellHardware,drawHellDoor,drawScrollBoss} from './jiajia-pixel-hell-art.js?v=hell-three-hearts-12';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
+import {drawHealingHeart} from './jiajia-pixel-heart.js?v=hell-three-hearts-12';
 function drawArmour(rect,m,charging=false){
  if(m.kind==='helmet'){
   rect(m.hp===1?'#b07876':'#59677d',m.x-1,m.y-3,m.w+2,7);
@@ -79,6 +80,8 @@ function drawHellCombat(ctx,rect,run){
   rect('#87465a',receiver.x+4,receiver.y+5,4,4);
  }
  if(!b?.hp)return;
+ const supply=t.combat.healPickup;
+ if(supply)drawHealingHeart(rect,supply.x+supply.w/2,supply.y+supply.h/2);
  for(const bolt of t.combat.bolts){
   if(bolt.warning>0&&bolt.vy>100){
    rect('#835879',bolt.x-2,158,bolt.w+4,2);

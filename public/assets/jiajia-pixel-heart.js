@@ -2,6 +2,7 @@ const width=204,height=112,heartSize=7,speed=82;
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const isVertical=dir=>dir==='down'||dir==='up';
 export const heartTrialDuration=30;
+export const bossHeartLimit=3;
 export const heartRounds=[
  {at:0,label:'一 · 迎面换缝'},
  {at:5.4,label:'二 · 斜行墨带'},
@@ -30,6 +31,10 @@ const attacks=[
 const alerts=[...attacks].sort((a,b)=>a.warnAt-b.warnAt);
 const beamSize=17,beamLife=.25;
 const fanSpread=[-.27,0,.27];
+const heartSupplies=[{at:8.3,x:33,y:83},{at:19.9,x:174,y:29}];
+function heartSupply(heart){
+ return heartSupplies.find((supply,id)=>heart.time>=supply.at&&heart.time<supply.at+3.2&&!heart.healsTaken.includes(id));
+}
 function lanes(wave){
  const size=isVertical(wave.dir)?width:height;
  const result=[];
@@ -72,8 +77,8 @@ function spawn(heart,wave){
   heart.bolts.push({x,y,vx:v?wave.drift:dir*velocity,vy:v?dir*velocity:wave.drift,ink:wave.drift?'ribbon':v?'seal':'ink'});
  }
 }
-export function createHeartTrial(){
- return {time:0,round:0,x:width/2,y:height/2,hp:3,graceUntil:0,bolts:[],beams:[],aims:{},nextRow:0,nextWarning:0};
+export function createHeartTrial(hp=bossHeartLimit){
+ return {time:0,round:0,x:width/2,y:height/2,hp,graceUntil:0,bolts:[],beams:[],aims:{},nextRow:0,nextWarning:0,healsTaken:[]};
 }
 function axisOverlap(a,b,distance){
  if(!distance)return Math.abs(a)<b?[0,Infinity]:[Infinity,-Infinity];
@@ -126,6 +131,13 @@ export function advanceHeartTrial(heart,input,dt,assisted=false){
   heart.hp--;
   heart.graceUntil=heart.time+.46;
   cue='heart-hit';
+ }else if(heart.hp>0&&heart.hp<bossHeartLimit){
+  const supply=heartSupply(heart);
+  if(supply&&Math.abs(heart.x-supply.x)<8&&Math.abs(heart.y-supply.y)<8){
+   heart.hp++;
+   heart.healsTaken.push(heartSupplies.indexOf(supply));
+   cue='boss-heal';
+  }
  }
  return {cue,failed:heart.hp<=0,cleared:heart.hp>0&&heart.time>=heartTrialDuration&&heart.bolts.length===0&&heart.beams.length===0};
 }
@@ -140,6 +152,12 @@ function heartPixels(rect,x,y,scale,color){
  for(const [row,spans] of rows.entries()){
   for(let i=0;i<spans.length;i+=2)rect(color,x+(spans[i]-3.5)*scale,y+(row-3)*scale,spans[i+1]*scale,scale);
  }
+}
+export function drawHealingHeart(rect,x,y){
+ heartPixels(rect,x,y,1.65,'#255052');
+ heartPixels(rect,x,y,1.15,'#87e1af');
+ rect('#fff6cb',x-2,y-1,4,1);
+ rect('#fff6cb',x-.5,y-2.5,1,4);
 }
 export function drawHeartTrial(ctx,rect,view,heart,reduced){
  const x=view.x+(view.width-width)/2,y=view.y+(view.height-height)/2+3;
@@ -201,9 +219,11 @@ export function drawHeartTrial(ctx,rect,view,heart,reduced){
   rect(color,bx-5,by-4,10,8);
   rect('#fff0be',bx-1.5,by-2,3,3);
  }
+ const supply=heart.hp<bossHeartLimit&&heartSupply(heart);
+ if(supply)drawHealingHeart(rect,x+supply.x,y+supply.y);
  const flash=heart.time<heart.graceUntil&&(reduced||Math.floor(heart.time*17)%2===0);
  heartPixels(rect,x+heart.x,y+heart.y,1,flash?'#fff2e2':'#f17d9f');
- for(let i=0;i<3;i++)heartPixels(rect,x+5+i*11,y+height+9,.8,i<heart.hp?'#f17d9f':'#6c667b');
+ for(let i=0;i<bossHeartLimit;i++)heartPixels(rect,x+5+i*11,y+height+9,.8,i<heart.hp?'#f17d9f':'#6c667b');
  const filled=Math.min(1,heart.time/heartTrialDuration);
  rect('#655d72',x+53,y+height+8,width-53,2);
  rect('#e4b87f',x+53,y+height+8,(width-53)*filled,2);

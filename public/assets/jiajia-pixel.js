@@ -1,14 +1,14 @@
-import {heartRounds} from './jiajia-pixel-heart.js?v=hell-score-11';
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-score-11';
+import {heartRounds,heartTrialDuration,bossHeartLimit} from './jiajia-pixel-heart.js?v=hell-three-hearts-12';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-three-hearts-12';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-score-11';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-score-11';
-import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-score-11';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-score-11';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-three-hearts-12';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-three-hearts-12';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-three-hearts-12';
+import {drawWorld} from './jiajia-pixel-art.js?v=hell-three-hearts-12';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -22,6 +22,7 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
  <p class="pixel-rotate-tip" role="status">把手机横过来，画面会自动放大。</p>
  <div class="pixel-stage" tabindex="0" role="region" aria-label="游戏区" aria-describedby="pixel-controls-help">
   <canvas width="${artSize.width}" height="${artSize.height}" aria-hidden="true">珈珈的像素异世界</canvas>
+  <div class="pixel-boss-hud" hidden><div><strong></strong><span class="pixel-boss-hearts" role="img"></span></div><progress max="24" value="24" aria-label="卷轴监工血量"></progress></div>
   <div class="pixel-world-label" hidden></div><div class="pixel-overlay" hidden></div>
  </div>
  <p class="pixel-speech" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -49,6 +50,10 @@ const canvas=root.querySelector('canvas');
 const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=artSize.width*dpr;canvas.height=artSize.height*dpr;
 const ctx=canvas.getContext('2d',{alpha:false});
 const stage=root.querySelector('.pixel-stage');
+const bossHud=stage.querySelector('.pixel-boss-hud');
+const bossPhase=bossHud.querySelector('strong');
+const bossHearts=bossHud.querySelector('.pixel-boss-hearts');
+const bossBar=bossHud.querySelector('progress');
 const overlay=root.querySelector('.pixel-overlay');
 const message=root.querySelector('.pixel-speech');
 const controls=[...root.querySelectorAll('[data-pixel-key]')];
@@ -310,6 +315,27 @@ function paintNoviceButton(){
  if(noviceButton.textContent!==label)noviceButton.textContent=label;
  noviceButton.disabled=!isRunning()||run?.phase!=='playing'||Boolean(run?.hellTraining);
 }
+function paintBossHud(){
+ const combat=run?.troll?.combat,boss=combat?.boss,heart=combat?.heart;
+ bossHud.hidden=!isRunning()||!boss||combat.finished;
+ if(bossHud.hidden)return;
+ const phase=heart?'阶段 4 · 弹幕 '+(heart.round+1)+' / '+heartRounds.length:'阶段 '+boss.phase+' · '+boss.hp+' / '+boss.maxHp;
+ const title='卷轴监工 · '+phase;
+ if(bossPhase.textContent!==title)bossPhase.textContent=title;
+ const hp=Math.max(0,heart?.hp??combat.playerHp);
+ const hearts='♥'.repeat(hp)+'♡'.repeat(bossHeartLimit-hp);
+ if(bossHearts.textContent!==hearts){
+  bossHearts.textContent=hearts;
+  bossHearts.setAttribute('aria-label','珈珈血量 '+hp+' / '+bossHeartLimit);
+ }
+ const maximum=heart?heartTrialDuration:boss.maxHp;
+ if(bossBar.max!==maximum){
+  bossBar.setAttribute('aria-label',heart?'弹幕阶段进度':'卷轴监工血量');
+  bossBar.max=maximum;
+ }
+ const value=heart?Math.min(heart.time,maximum):boss.hp;
+ if(bossBar.value!==value)bossBar.value=value;
+}
 function screenCamera(scene){
  return landscapeTouch.matches&&gameConsole.classList.contains('is-immersive')
   ?landscapeCameraFor(scene,run):cameraFor(scene,run);
@@ -318,6 +344,7 @@ function paint(){
  const scene=sceneFor(run);
  const view=screenCamera(scene),heart=run?.troll?.combat?.heart;
  gameConsole.classList.toggle('is-heart-trial',Boolean(heart));
+ paintBossHud();
  const sceneName=heart?'卷轴监工 · 最后阶段 · 躲避弹幕':run?.hell?'地狱挑战 · '+(run.hellTraining?'战斗教学 · '+(run.hellLesson+1)+' / '+practiceLessons.length:scene.markers[hellSection(run.player.x)].name):run?`第 ${Math.floor(run.index/10)+1} 章 · ${['先别相信地板','云也会记仇','这门不太礼貌','先让大王过去','开发者还没下班'][Math.floor(run.index/10)]}｜${run.index+1} / ${scenes.length} · ${scene.name}`:scene.name;
  if(sceneLabel.textContent!==sceneName)sceneLabel.textContent=sceneName;
  const compactName=heart?'终局 '+(heart.round+1)+' / '+heartRounds.length:run?.hellTraining?'教学 '+(run.hellLesson+1)+' / '+practiceLessons.length:run?.hell?'地狱 '+(hellSection(run.player.x)+1)+' / '+sceneFor(run).markers.length:run?`${run.index+1} / ${scenes.length}`:'';
@@ -529,7 +556,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-score-11').then(module=>{
+import('./jiajia-pixel-audio.js?v=hell-three-hearts-12').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);
@@ -634,7 +661,7 @@ function paintObjects(scene){
   if(status.textContent!==announcement)status.textContent=announcement;
   return;
  }
- const statusText=scene.hell?(run.troll.combat.boss?.hp?'卷轴监工 · 阶段 '+run.troll.combat.boss.phase+' · '+run.troll.combat.boss.hp+' / '+run.troll.combat.boss.maxHp+' · ':'')+'左右'+(run.troll.reverse?'对调':'正常')+(run.player.x>=scene.gravityZone[0]&&run.player.x<scene.gravityZone[1]?' · 重力'+(run.troll.gravity<0?'向上':'向下'):''):scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
+ const statusText=scene.hell?'左右'+(run.troll.reverse?'对调':'正常')+(run.player.x>=scene.gravityZone[0]&&run.player.x<scene.gravityZone[1]?' · 重力'+(run.troll.gravity<0?'向上':'向下'):''):scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
  if(status.textContent!==statusText)status.textContent=statusText;
  for(const b of root.querySelectorAll('[data-pixel-key=left],[data-pixel-key=right],[data-pixel-key=jump]'))b.hidden=scene.troll===41;
 }

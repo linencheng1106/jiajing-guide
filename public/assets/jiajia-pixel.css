@@ -15,6 +15,15 @@
 .pixel-console :is(button,a):focus-visible,.pixel-stage:focus-visible { outline: 2px solid #ffd87b; outline-offset: 2px; }
 .pixel-stage { position: relative; width: 100%; background: #162e27; border: 2px solid #132d26; }
 .pixel-stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 16/9; image-rendering: pixelated; }
+.pixel-boss-hud { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(19rem, 68%); padding: 5px 9px; background: #30283f; color: #fff1d2; border: 1px solid #d6a166; font: 600 clamp(.71rem, 1.7vw, .9rem) system-ui; pointer-events: none; }
+.pixel-boss-hud[hidden] { display: none; }
+.pixel-boss-hud > div { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.pixel-boss-hearts { color: #ff9aba; white-space: nowrap; letter-spacing: .12em; }
+.pixel-boss-hud progress { display: block; width: 100%; height: 6px; margin-top: 4px; appearance: none; border: 0; background: #594962; accent-color: #ed9f84; }
+.pixel-boss-hud progress::-webkit-progress-bar { background: #594962; }
+.pixel-boss-hud progress::-webkit-progress-value { background: #ed9f84; }
+.pixel-boss-hud progress::-moz-progress-bar { background: #ed9f84; }
+.pixel-console.is-immersive .pixel-boss-hud { top: max(42px, 12%); }
 .pixel-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px; background: #1a2d26aa; }
 .pixel-overlay[hidden] { display: none; }
 .pixel-dialog { padding: clamp(6px,2vw,13px); border: 2px solid #f0ce89; max-width: 95%; max-height: 100%; overflow: auto; background: #1b3932; color: #fff2d4; }
