@@ -36,7 +36,9 @@ board('hell-crack','crumble',642,124,31);
 board('hell-lift','lift',688,144,29);
 board('hell-target','drop',733,120,35);
 board('hell-narrow','retract',785,143,30);
-lever(2,658,87,36);lever(3,807,103,40);
+lever(2,658,88,36);lever(3,803,103,40);
+Object.assign(s.levers.at(-2),{board:'hell-crack',offset:16});
+Object.assign(s.levers.at(-1),{board:'hell-narrow',offset:18});
 fake('sink',802,143);flag('hell-rest-1',462);
 
 section(880,'大王贴身追击','过尖刺后立刻找下一跳。大王会越过缺口，高台只是喘一口气。');
@@ -52,7 +54,7 @@ P(F(1320,115),F(1534,226));
 step(1441,139,28);step(1489,125,23);step(1509,106,22);
 board('hell-feint','slide',1526,141,34);
 spike(1568,150,12);spike(1650,150,12);spike(1706,150,12);
-lever(6,1500,99,24);lever(7,1610,119,41);
+lever(6,1500,101,24);lever(7,1610,119,41);
 step(1375,125,34);step(1416,112,29);lever(12,1431,91,21);
 
 section(1760,'重力回廊','进入回廊后自动前进。跳跃键或点画面换边，过末段地刺后落回地面。');
@@ -105,7 +107,7 @@ board('hell-final-crack','crumble',4025,143,27);
 step(4067,124,29);step(4112,142,26);
 board('hell-final-narrow','retract',4153,124,31);
 step(4204,142,26);step(4247,130,21);
-lever(10,4030,91,52);lever(11,4122,99,43);lever(13,4207,113,29);
+lever(10,4030,91,52);Object.assign(s.levers.at(-1),{board:'hell-final-crack',offset:5});lever(11,4122,99,43);lever(13,4207,113,29);
 board('hell-final-target','drop',4254,130,22,{solid:false});
 spike(4300,151,12,9);
 // The exit fake-out follows the relay, so clearing the original triple lever is only the first leg.
@@ -130,7 +132,7 @@ spike(5310,150,13);spike(5358,151,13,9);
 P(B(5302,104,79,9));
 board('hell-relay-ferry','ferry',5395,144,44,{distance:53,rate:30});
 step(5473,132,27);
-board('hell-relay-landing','drop',5510,146,30);
+board('hell-relay-landing','drop',5507,146,37);
 spike(5602,150,13);spike(5658,150,12);
 step(5680,143,29);
 board('hell-relay-switchback','slide',5729,127,25);
@@ -140,6 +142,48 @@ board('hell-relay-last-narrow','retract',5991,140,32);
 step(6041,123,34);
 spike(6163,150,12);spike(6217,151,12,9);spike(6274,150,13);spike(6322,151,13,9);
 s.doorAmbush={from:6335,home:6430,end:6360};
+
+// Each emitter is authored against an approach, reversal or landing. All phases use scene time.
+const volley=(id,trigger,origin,period,lanes,leverId)=>({id:'hell-fire-'+id,trigger,origin,period,lanes,leverId});
+s.crossfire=[
+ volley('low-gate',266,317,2.8,[[.42,41,151,-142,0],[.98,-62,113,99,4]]),
+ volley('after-first-lever',0,315,2.9,[[.36,47,147,-145,0],[.94,-43,110,106,0]],'hell-lever-1'),
+ volley('broken-board',604,660,2.7,[[.71,49,118,-150,12],[1.14,-41,124,126,-14]]),
+ volley('aimed-landing',0,807,2.8,[[.46,18,77,0,180,true],[1.05,44,141,-122,0]],'hell-lever-3'),
+ volley('king-crossfire',1040,1092,2.75,[[.43,45,151,-145,0],[.93,-37,104,124,20]]),
+ volley('king-return',1215,1269,2.6,[[.65,44,151,-144,0],[1.18,-49,122,133,-16]]),
+ volley('fork-a',1423,1500,2.85,[[.50,54,114,-125,16],[1.10,-49,90,115,11]]),
+ volley('fork-b',1563,1610,2.8,[[.42,55,151,-147,0],[.94,-47,115,130,-5]]),
+ volley('gravity-wall',1924,1950,2.85,[[.4,59,82,-136,0],[.4,59,118,-136,0],[.4,59,152,-136,0],[1.12,-38,127,148,0]]),
+ volley('gravity-exit',2060,2130,2.75,[[.42,47,123,-132,0],[.92,-45,142,110,0]]),
+ volley('upper-swamp',2390,2468,2.7,[[.45,54,108,-143,1],[1.06,-43,73,119,10]]),
+ volley('ferry-crossing',2720,2810,2.85,[[.42,52,142,-135,-2],[.99,-40,113,142,9]]),
+ volley('ferry-counter',0,2898,2.9,[[.45,46,132,-142,3],[1.12,-43,160,124,-37]],'hell-lever-9'),
+ volley('roof-crossing',3264,3345,2.65,[[.49,54,36,-141,0],[1.01,-47,8,124,15]]),
+ volley('sign-run',3550,3620,2.85,[[.42,45,151,-143,0],[1.06,-44,120,119,-12]]),
+ volley('last-three-a',0,4030,2.65,[[.45,50,128,-143,0],[.96,-37,101,119,6]],'hell-lever-10'),
+ volley('last-three-b',0,4122,2.75,[[.43,38,89,-137,25],[.89,-34,125,133,-15]],'hell-lever-11'),
+ volley('last-three-c',0,4207,2.8,[[.43,17,75,0,169,true],[1.10,50,147,-149,0]],'hell-lever-13'),
+ volley('relay-gaps',4580,4682,2.85,[[.42,46,130,-149,13],[1.02,-36,99,127,5]]),
+ volley('relay-collapse',5160,5242,2.8,[[.49,52,124,-146,0],[1.07,-44,96,124,8]]),
+ volley('last-ferry',5380,5473,2.85,[[.48,51,140,-154,4],[1.20,-42,93,137,10]]),
+ volley('last-door',6150,6250,2.75,[[.42,49,152,-154,0],[1.01,-42,109,142,0]]),
+];
+
+const groundGuard=(x,feet,left,right,vx,behaviour='patrol')=>({...B(x,feet-13,17,13),left,right,vx,behaviour,grounded:true,power:-176});
+const airGuard=(home,y,range,rise)=>({...B(home,y,16,12),home,flight:true,flightHeight:y,flightRange:range,flightRise:rise});
+s.guards=[
+ groundGuard(335,160,324,336,42),airGuard(692,58,15,9),
+ groundGuard(1125,160,1120,1141,42,'jump'),airGuard(1200,68,17,8),
+ groundGuard(1640,160,1630,1680,39,'dash'),airGuard(1534,81,13,11),airGuard(2050,63,19,13),
+ airGuard(2425,63,22,9),groundGuard(2534,160,2529,2541,29,'jump'),
+ airGuard(2827,84,23,11),groundGuard(3013,160,3008,3024,40,'jump'),
+ airGuard(3370,2,22,7),groundGuard(3627,160,3599,3642,41,'dash'),
+ airGuard(4150,66,17,9),groundGuard(4368,160,4360,4401,40,'jump'),
+ airGuard(4950,80,19,13),groundGuard(5360,160,5325,5355,52,'dash'),
+ airGuard(5580,85,18,8),groundGuard(5893,160,5888,5916,48,'jump'),
+ groundGuard(6243,160,6235,6270,51,'dash'),
+].map((guard,i)=>({...guard,id:'hell-guard-'+i,alive:true,vy:0}));
 
 export function hellSection(x){return Math.max(0,s.markers.findLastIndex(m=>m.x<=x));}
 
@@ -232,8 +276,42 @@ export function hellEvent(r,e,view){
   }else Object.assign(t.drag,{x,y:limit(e.y,9,135)});
  }
 }
+export function hellLevers(r){
+ const supports=hellSolids(r);
+ return s.levers.flatMap(l=>{
+  if(!l.board)return [l];
+  const support=supports.find(b=>b.id===l.board);
+  if(!support)return [];
+  const offset=limit(l.offset??l.x,0,support.w-l.w);
+  return [{...l,x:support.x+offset,y:support.y-l.h,ready:l.activateAt===undefined||support.x>=l.activateAt}];
+ });
+}
+function volleyPhase(t,group,time){
+ const start=t.at[group.leverId??group.id];
+ if(start===undefined)return Infinity;
+ return (time-start)%group.period;
+}
+function crossfireHazards(r,out){
+ const t=r.troll,p=r.player;
+ for(const group of s.crossfire){
+  if(Math.abs(p.x-group.origin)>249)continue;
+  const phase=volleyPhase(t,group,r.sceneTime);
+  for(const [i,[delay,offset,y,vx,vy,locked]] of group.lanes.entries()){
+   const id=group.id+'-'+i,age=phase-delay;
+   if(age<-.30||age>.97)continue;
+   const x=locked?(t.at[id+'-lock']??group.origin):group.origin+offset;
+   if(age<0){
+    out.push({...B(x,y,8,8),type:'bolt',warning:true,id});
+    if(locked)out.push({...B(x,148,10,3),type:'bolt',warning:true,id});
+    continue;
+   }
+   out.push({...B(x+vx*age,y+vy*age,8,8),type:'bolt',id});
+  }
+ }
+}
 export function hellHazards(r){
  const t=r.troll,time=r.sceneTime,out=[];
+ crossfireHazards(r,out);
  for(const b of s.boards){
   const age=time-(t.at[b.id]??Infinity),land=time-(t.at[b.id+'-land']??Infinity);
   if(b.kind==='spike'&&land>=0&&land<1.45)out.push({...B(b.x+5,b.y-10,b.w-5,10),type:'spike',warning:land<.48,id:b.id});
@@ -271,6 +349,23 @@ export function tickHell(r,dt,old,levers){
   t.used[l.id]=true;t.at[l.id]=time;t.reverse=!t.reverse;
   r.message=t.reverse?'拉杆拨动 · 左右对调':'拉杆拨动 · 左右正常';
  }
+ for(const guard of s.guards){
+  if(Math.abs(guard.x-p.x)<=150&&t.at[guard.id]===undefined){
+   t.at[guard.id]=time;
+   t.monsters.push({...guard});
+  }
+ }
+ for(const group of s.crossfire){
+  if(!group.leverId&&p.x>=group.trigger&&p.x<group.origin+75)t.at[group.id]??=time;
+  if(Math.abs(p.x-group.origin)>249)continue;
+  const phase=volleyPhase(t,group,time);
+  for(const [i,[delay,,,,,locked]] of group.lanes.entries()){
+   if(!locked)continue;
+   const id=group.id+'-'+i;
+   if(phase<delay-.30)delete t.at[id+'-lock'];
+   else if(phase<delay)t.at[id+'-lock']??=limit(p.x+3,group.origin-48,group.origin+55);
+  }
+ }
  const solids=hellSolids(r);
  for(const b of s.boards){
   if(p.x+p.w>b.x-22&&p.x<b.x+b.w)t.at[b.id]??=time;
@@ -287,7 +382,7 @@ export function tickHell(r,dt,old,levers){
    t.at[f.id]=time;r.message=f.kind==='cheer'?'这面旗怎么在撒彩纸？':'旗座亮了。脚下有动静！';
   }
  }
- if(p.x>s.chase.from&&p.x<s.chase.to&&!t.king&&!t.at.chased)t.king={...B(s.chase.from-155,128,52,32)};
+ if(p.x>s.chase.from&&p.x<s.chase.to&&!t.king&&!t.at.chased)t.king={...B(s.chase.from-225,128,52,32)};
  if(t.king){
   t.king.x+=(t.king.x<s.chase.from+63?87:102)*dt;
   if(t.king.x>s.chase.to){t.king=null;t.at.chased=time;}

@@ -1,5 +1,5 @@
-import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-gauntlet-1';
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-gauntlet-1';
+import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-crossfire-1';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-crossfire-1';
 import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=soft-footsteps-1';
@@ -119,6 +119,7 @@ const feetOn=(p,b)=>p.x<b.x+b.w&&p.x+p.w>b.x&&Math.abs(p.y+p.h-b.y)<.03;
 const clamp=(n,low,high)=>Math.min(high,Math.max(low,n));
 export const stepTime=1/120;
 export const noviceHelpAction=384;
+export const cancelSignAction=400;
 export const novicePrompts=[
  '',
  '你以为你是菜鸟你就能跳关了吗？菜就多练！',
@@ -296,6 +297,7 @@ function applyDevices(run,scene,p){
 }
 export function simulate(run,input,dt=stepTime){
  if(input.retry){retryRun(run,input.clear);return}
+ if(input.event?.type==='cancel-sign'){if(run.troll?.selected==='sign')run.troll.selected=null;return;}
  if(input.event?.type==='novice'){
   if(run.phase==='playing'&&run.noviceStep<2){
    run.noviceStep++;

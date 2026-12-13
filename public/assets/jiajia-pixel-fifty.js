@@ -1,6 +1,6 @@
 import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=soft-footsteps-1';
-import {resetHell,hellSolids,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-gauntlet-1';
+import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-crossfire-1';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -131,6 +131,7 @@ function once(t,key,time){if(t.at[key]===undefined)t.at[key]=time;return time-t.
 function pNear(p,x,y,d){return Math.hypot(p.x+p.w/2-x,p.y+p.h/2-y)<d}
 const ferryDistance={'final-ride-a':420,'final-ride-b':439};
 export function leverBodies(r,s){
+ if(s.hell)return hellLevers(r);
  return (s.levers||[]).map(lever=>{
   if(!lever.board)return lever;
   const board=trollSolids(r,s).find(b=>b.id===lever.board);
@@ -432,8 +433,8 @@ export function trollTick(r,s,input,dt,old){
    m.vx=((turn+m.tempo)%3===1?-1:1)*speeds[beat];
    if(m.w<30&&m.grounded&&near(m.x,78)&&beat!==1)m.vy=-120-(beat%3)*16;
   }
-  if([16,45,50].includes(n)&&m.behaviour==='jump'&&m.grounded&&near(m.x,80)&&time-(m.lastHop??-2)>.95){m.vy=m.power||-235;m.lastHop=time;}
-  if([45,50].includes(n)&&m.behaviour==='dash'&&near(m.x,75)&&!m.dashed){m.vx=Math.sign(p.x-m.x)*132;m.dashed=true;}
+  if(([16,45,50].includes(n)||s.hell)&&m.behaviour==='jump'&&m.grounded&&near(m.x,80)&&time-(m.lastHop??-2)>.95){m.vy=m.power||-235;m.lastHop=time;}
+  if(([45,50].includes(n)||s.hell)&&m.behaviour==='dash'&&near(m.x,75)&&!m.dashed){m.vx=Math.sign(p.x-m.x)*132;m.dashed=true;}
   if(t.size==='big'&&hit(p,m)){m.alive=false;m.knock=1;continue}
   if(n===45&&Math.abs(p.x-m.x)<55&&!m.changed){m.vx*=-2;m.changed=true}
   m.x+=(m.copy?r.direction*86:m.vx)*dt;
@@ -477,7 +478,7 @@ export function trollTick(r,s,input,dt,old){
  for(const h of trollHazards(r,s))if(!h.warning&&hit(p,h)){
   if(t.size==='big'&&(n!==50||h.type==='slime'||h.type==='spike'))continue;
   if(n===50||s.hell)r.lastThreat=h.id||h.type;
-  r.trollDeath=h.type==='poop'?'被云掉下来的大便砸中了。':h.type==='flag'?'存档失败，倒下成功。':h.type==='ui'?`被「${h.label}」撞到了。`:n===30&&h.type==='king'?'被史莱姆大王追上了。':n===50?({spike:'撞上了尖刺。',door:'被假门撞倒了。',slime:'撞到了史莱姆。',umbrella:'被升上来的雨伞顶到了。',cloud:'被俯冲的云撞倒了。'}[h.type]||'这回看清是谁干的了。'):'这回看清是谁干的了。';
+  r.trollDeath=h.type==='bolt'?'被弹幕击中了。':h.type==='poop'?'被云掉下来的大便砸中了。':h.type==='flag'?'存档失败，倒下成功。':h.type==='ui'?`被「${h.label}」撞到了。`:n===30&&h.type==='king'?'被史莱姆大王追上了。':n===50?({spike:'撞上了尖刺。',door:'被假门撞倒了。',slime:'撞到了史莱姆。',umbrella:'被升上来的雨伞顶到了。',cloud:'被俯冲的云撞倒了。'}[h.type]||'这回看清是谁干的了。'):'这回看清是谁干的了。';
   break;
  }
 }

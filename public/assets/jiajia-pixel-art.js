@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-gauntlet-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-crossfire-1';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-gauntlet-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-crossfire-1';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-gauntlet-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-crossfire-1';
 
 const palettes={
  training:['#294741','#34534a'],

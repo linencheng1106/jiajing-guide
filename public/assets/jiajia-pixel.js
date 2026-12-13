@@ -1,12 +1,12 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-gauntlet-1';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-crossfire-1';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-gauntlet-1';
-import {hellScene,hellSection} from './jiajia-pixel-hell.js?v=hell-gauntlet-1';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-gauntlet-1';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-crossfire-1';
+import {hellScene,hellSection} from './jiajia-pixel-hell.js?v=hell-crossfire-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=hell-crossfire-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -150,7 +150,8 @@ function storeProgress(){
  }catch{/* Campaign remains playable without storage. */}
 }
 const held=new Map();
-const eventQueue=[],eventBits={click:16,place:32,lec:64,answer:128,clear:256,...uiActions};
+let signGesture=null;
+const eventQueue=[],eventBits={click:16,place:32,lec:64,answer:128,clear:256,'cancel-sign':cancelSignAction,...uiActions};
 function queueEvent(e){eventQueue.push({...e,x:Number.isFinite(e.x)?Math.round(e.x*100)/100:e.x,y:Number.isFinite(e.y)?Math.round(e.y*100)/100:e.y})}
 
 const keys=new Map([
@@ -225,6 +226,11 @@ function updateAudioTrack(){
  audio?.setTrack(audioTools.pixelTrack(mode,run?.index));
 }
 function setOverlay(next,focus=true){
+ if(signGesture&&run&&next!=='play'&&next!=='fake-pause'){
+  signGesture=null;
+  challenge.record(0,cancelSignAction,{x:0,y:0});
+  simulate(run,{direction:0,jump:false,event:{type:'cancel-sign'}});
+ }
  if(next==='pause'&&run&&sceneFor(run).troll===43)next='fake-pause';
  const spawnPause=next==='fake-pause'&&!run.troll.drag;
  mode=next;
@@ -478,7 +484,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-gauntlet-1').then(module=>{
+import('./jiajia-pixel-audio.js?v=hell-crossfire-1').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);
@@ -493,10 +499,25 @@ requestAnimationFrame(()=>{paint();requestAnimationFrame(frame)});
 characterReady.then(()=>{root.querySelector('.pixel-character-status').textContent=characterLoaded()?'':'角色图片暂未载入，请刷新重试。'});
 
 const objects=document.createElement('div');objects.className='pixel-object-ui';stage.append(objects);
-let uiScene=-1,achievementSent=false,signGesture=null,suppressSignClick=false;
+let uiScene=-1,achievementSent=false,suppressSignClick=false;
+function abandonSignDrag(pointer){
+ const gesture=signGesture;
+ if(!gesture||(pointer!==undefined&&pointer!==gesture.pointer))return;
+ signGesture=null;
+ if(run?.phase==='playing'&&isRunning())queueEvent({type:'cancel-sign'});
+}
+function signPreview(gesture,scene){
+ const view=screenCamera(scene);
+ const position=dragSignTo(gesture.box,gesture.start,worldPoint(gesture.point));
+ const bounds=scene.troll===50||scene.hell?cameraFor(scene,run):view;
+ position.x=Math.max(Math.max(scene.offscreenLeft??-25,view.x+2,bounds.x),
+  Math.min(scene.right-gesture.box.w,view.x+view.width-gesture.box.w-2,bounds.x+bounds.width-gesture.box.w,position.x));
+ position.y=Math.max(view.y+2,bounds.y,Math.min(200,view.y+view.height-gesture.box.h-2,bounds.y+bounds.height-gesture.box.h-3,position.y));
+ return position;
+}
 function paintObjects(scene){
- if(run?.phase!=='playing')signGesture=null;
- if(!run||!isRunning()){paintHudAttacks();root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();uiScene=-1;return}
+ if(run?.phase!=='playing')abandonSignDrag();
+ if(!run||!isRunning()){abandonSignDrag();paintHudAttacks();root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();uiScene=-1;return}
  if(uiScene!==run.index){root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();signGesture=null;uiScene=run.index;if(scene.troll===28){for(const name of ['吴彦祖','彭于晏','玩家自己','陈冠希']){const b=document.createElement('button');b.textContent=name;b.dataset.quiz='1';b.onclick=()=>queueEvent({type:'answer'});objects.append(b)}}}
  paintHudAttacks();
  for(const b of objects.querySelectorAll('[data-quiz]'))b.hidden=run.player.x<scene.exit.x-160||run.troll.open;
@@ -512,26 +533,40 @@ function paintObjects(scene){
   if(!caption){
    caption=document.createElement(drag.pausePanel?'div':'button');caption.className='pixel-sign-caption';if(drag.pausePanel){caption.classList.add('pixel-pause-platform');caption.innerHTML='<h2>游戏暂停</h2><div class="pixel-actions">'+button('resume','继续',true)+button('retry','重试本关')+'</div>';}objects.append(caption);
    caption.addEventListener('pointerdown',e=>{
-    if(!isRunning()||e.button!==0||run.troll.drag.bridge)return;e.preventDefault();e.stopPropagation();clearInput();stage.focus({preventScroll:true});
-    const d=run.troll.drag;signGesture={pointer:e.pointerId,start:worldPoint(e),box:{...d},view:screenCamera(sceneFor(run)),rect:canvas.getBoundingClientRect(),preview:null,action:e.target.closest('[data-pixel-action]')?.dataset.pixelAction};
+    if(!isRunning()||e.button!==0||signGesture||run.troll.drag.bridge)return;
+    e.preventDefault();e.stopPropagation();stage.focus({preventScroll:true});
+    const d=run.troll.drag;
+    signGesture={pointer:e.pointerId,start:worldPoint(e),point:{clientX:e.clientX,clientY:e.clientY},box:{...d},action:e.target.closest('[data-pixel-action]')?.dataset.pixelAction};
     queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2});if(e.isTrusted)caption.setPointerCapture(e.pointerId);
    });
    caption.addEventListener('pointermove',e=>{
-    if(!signGesture||e.pointerId!==signGesture.pointer)return;
-    const g=signGesture,v=g.view,b=g.rect,s=sceneFor(run);
-    let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
-    if(isWorldFlipped(s,run)){x=1-x;y=1-y}
-    g.preview=dragSignTo(g.box,g.start,{x:v.x+x*v.width,y:v.y+y*v.height});
-    g.preview.x=Math.max(Math.max(s.offscreenLeft??-25,v.x+2),Math.min(s.right-g.box.w,v.x+v.width-g.box.w-2,g.preview.x));
-    const placement=s.troll===50?cameraFor(s,run):v;
-    g.preview.y=Math.max(v.y+2,Math.min(200,v.y+v.height-g.box.h-2,placement.y+placement.height-g.box.h-2,g.preview.y));
-    paintObjects(s);
+    if(signGesture?.pointer!==e.pointerId)return;
+    signGesture.point={clientX:e.clientX,clientY:e.clientY};
+    signGesture.moved=true;
+    paintObjects(sceneFor(run));
    });
-   caption.addEventListener('pointerup',e=>{if(!signGesture)return;const g=signGesture;signGesture=null;if(g.preview&&Math.hypot(g.preview.x-g.box.x,g.preview.y-g.box.y)>1.5){suppressSignClick=true;queueEvent({type:'place',x:g.preview.x+g.box.w/2,y:g.preview.y});setTimeout(()=>{suppressSignClick=false},0);}else if(g.action){suppressSignClick=true;if(g.action==='resume')setOverlay('play');else if(g.action==='retry')retry();setTimeout(()=>{suppressSignClick=false},0);}paintObjects(sceneFor(run));});
-   caption.addEventListener('pointercancel',()=>{signGesture=null;paintObjects(sceneFor(run));});
+   caption.addEventListener('pointerup',e=>{
+    const g=signGesture;
+    if(g?.pointer!==e.pointerId)return;
+    signGesture=null;
+    if(g.moved){
+     g.point={clientX:e.clientX,clientY:e.clientY};
+     const p=signPreview(g,sceneFor(run));
+     suppressSignClick=true;
+     queueEvent({type:'place',x:p.x+p.w/2,y:p.y});
+     setTimeout(()=>{suppressSignClick=false},0);
+    }else if(g.action){
+     suppressSignClick=true;
+     if(g.action==='resume')setOverlay('play');
+     else if(g.action==='retry')retry();
+     setTimeout(()=>{suppressSignClick=false},0);
+    }
+    paintObjects(sceneFor(run));
+   });
+   for(const event of ['pointercancel','lostpointercapture'])caption.addEventListener(event,e=>abandonSignDrag(e.pointerId));
    caption.addEventListener('click',e=>{if(!run?.troll?.drag){e.stopPropagation();return}if(suppressSignClick){e.preventDefault();e.stopPropagation();return}if(run.troll.drag.pausePanel||run.troll.drag.bridge)return;if(e.detail===0){const d=run.troll.drag;queueEvent({type:'click',x:d.x+d.w/2,y:d.y+d.h/2})}});
   }
-  const d=signGesture?.preview||drag,v=screenCamera(scene),box=signScreenBox(d,v,stage.clientWidth,stage.clientHeight);
+  const d=signGesture?.moved?signPreview(signGesture,scene):drag,v=screenCamera(scene),box=signScreenBox(d,v,stage.clientWidth,stage.clientHeight);
   if(scene.troll===50&&isWorldFlipped(scene,run)){box.left=stage.clientWidth-box.left;box.top=stage.clientHeight-box.top;}
   if(drag.bridge){box.width=d.w/v.width*stage.clientWidth;box.height=d.h/v.height*stage.clientHeight;}
   if(!drag.pausePanel)caption.textContent=drag.lines?.join('\n')||drag.text;
@@ -541,7 +576,7 @@ function paintObjects(scene){
   caption.style.width=box.width+'px';caption.style.setProperty('min-height',box.height+'px','important');
   caption.style.left=box.left+'px';caption.style.top=box.top+'px';
   caption.hidden=!box.visible;
-  const meta=drag.meta&&!signGesture?.preview;caption.classList.toggle('pixel-meta-sign',!!meta);if(meta){root.querySelector('.pixel-hud').insertBefore(caption,root.querySelector('[data-pixel-action=hint]'));caption.hidden=false;}else if(caption.parentElement!==objects)objects.append(caption);
+  const meta=drag.meta&&!signGesture?.moved;caption.classList.toggle('pixel-meta-sign',!!meta);if(meta){root.querySelector('.pixel-hud').insertBefore(caption,root.querySelector('[data-pixel-action=hint]'));caption.hidden=false;}else if(caption.parentElement!==objects)objects.append(caption);
   caption.classList.toggle('is-dragging',!!signGesture);
  }else{caption?.remove();signGesture=null;}
  let status=objects.querySelector('p.troll-status:not(.pixel-notice)');if(!status){status=document.createElement('p');status.className='troll-status';objects.append(status)}
