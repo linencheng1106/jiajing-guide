@@ -21,7 +21,7 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
    advance(r,{direction:0,jump:false,event:{type:'place',x:r.player.x+153,y:66}});
   }
   try{navigate(r,x,y,false,condition);}catch(e){throw Error(x+': '+e.message+' '+JSON.stringify(r.player));}};
- for(const [x,y] of [[75,160],[143,160],[183,146],[223,133],[270,160],[308,160],[372,160],[452,160],[482,160],[525,143],[566,126],[609,145],[657,124],[702,144],[746,120],[800,143],[855,160],[953,160],[1008,160],[1037,139],[1089,160],[1136,160],[1195,129],[1230,160]])go(x,y);
+ for(const [x,y] of [[75,160],[143,160],[183,146],[223,133],[270,160],[308,160],[372,160],[452,160],[482,160],[525,143],[566,126],[609,145],[657,124],[702,144],[746,120],[800,143],[869,160],[953,160],[1008,160],[1037,139],[1089,160],[1136,160],[1195,129],[1230,160]])go(x,y);
  for(let i=0;i<102&&r.player.x<1296;i++)advance(r,{direction:r.troll.reverse?-1:1,jump:i===5});
  assert.equal(r.deaths,0);
  for(const [x,y] of [[1301,160],[1408,160],[1454,139],[1501,125],[1547,160],[1606,160],[1690,160],[1755,160]])go(x,y);
@@ -81,7 +81,8 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
  navigate(r,s.exit.x+6,160,true);
  assert.equal(r.phase,'won');
  assert.equal(r.deaths,0);
- assert.equal(marks.size,10);
+ assert.equal(marks.size,11);
+ assert.ok(marks.has('hell-gravity-entry'));
  assert.ok(r.troll.combat.bounces>=12);
  assert.ok(r.troll.combat.finished);
  assert.deepEqual([...phases],[1,2,3,4]);
@@ -550,6 +551,22 @@ test('A shutter beam hurts only while its marked lane is firing',()=>{
  assert.equal(heart.hp,2);
 });
 
+
+test('The direct sixth-board crossing reaches the far bank only with the short dash',()=>{
+ for(const dash of [false,true]){
+  const run=createHellRun({point:'hell-rest-1'});
+  Object.assign(run.player,{x:767,y:103,grounded:true,coyote:.09});
+  for(let i=0;i<145&&run.phase==='playing';i++){
+   simulate(run,{direction:1,jump:i===0,dash:dash&&i===30});
+   if(run.player.grounded)break;
+  }
+  assert.equal(run.phase,dash?'playing':'dead');
+  if(dash){
+   assert.equal(run.player.y+run.player.h,160);
+   assert.ok(run.player.x+run.player.w>862&&run.player.x+run.player.w<868);
+  }
+ }
+});
 
 test('The entry lever has open jump clearance and the sixth board no longer drops either spike wave',()=>{
  const r=createHellRun({point:'hell-rest-1'}),scene=sceneFor(r);

@@ -1,4 +1,4 @@
-import {createHeartTrial,advanceHeartTrial} from './jiajia-pixel-heart.js?v=hell-entrance-7';
+import {createHeartTrial,advanceHeartTrial} from './jiajia-pixel-heart.js?v=hell-checkpoint-8';
 const box=(x,y,w,h)=>({x,y,w,h});
 const touches=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));

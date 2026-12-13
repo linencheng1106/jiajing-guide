@@ -1,8 +1,8 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-entrance-7';
-import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive,bossParryCue} from './jiajia-pixel-combat.js?v=hell-entrance-7';
-import {drawHellHazard,drawHellMushroom,drawHellFlag,drawHellLever,drawHellHardware,drawHellDoor} from './jiajia-pixel-hell-art.js?v=hell-entrance-7';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-checkpoint-8';
+import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive,bossParryCue} from './jiajia-pixel-combat.js?v=hell-checkpoint-8';
+import {drawHellHazard,drawHellMushroom,drawHellFlag,drawHellLever,drawHellHardware,drawHellDoor} from './jiajia-pixel-hell-art.js?v=hell-checkpoint-8';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 function drawArmour(rect,m,charging=false){
  if(m.kind==='helmet'){

@@ -1,9 +1,33 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createRun,novicePrompts,retryRun,scenes,simulate} from '../public/assets/jiajia-pixel-world.js';
+import {createHellRun,createRun,novicePrompts,retryRun,scenes,simulate} from '../public/assets/jiajia-pixel-world.js';
 
 const tick=run=>simulate(run,{direction:0,jump:false});
 const ask=run=>simulate(run,{direction:0,jump:false,event:{type:'novice'}});
+
+test('Closing novice help restores damage and keeps the Hell result assisted after reload',()=>{
+ const run=createHellRun({point:'hell-gravity-entry'});
+ ask(run);
+ ask(run);
+ ask(run);
+ assert.equal(run.noviceStep,0);
+ assert.equal(run.hellAssisted,true);
+ assert.equal(novicePrompts[run.noviceStep],'已关闭本关无敌。');
+ const saved={point:run.checkpoint.id,assisted:run.hellAssisted,invulnerable:run.noviceStep===2};
+ assert.equal(createHellRun({point:saved.point,assisted:true}).noviceStep,2);
+ const resumed=createHellRun(saved);
+ assert.equal(resumed.noviceStep,0);
+ assert.equal(resumed.hellAssisted,true);
+ Object.assign(resumed.player,{x:1706,y:143,grounded:true});
+ tick(resumed);
+ assert.equal(resumed.phase,'dead');
+ retryRun(resumed);
+ assert.equal(resumed.noviceStep,0);
+ assert.equal(resumed.player.x,1750);
+ ask(resumed);
+ ask(resumed);
+ assert.equal(resumed.noviceStep,2);
+});
 
 test('The first novice click changes the prompt and still lets spikes kill',()=>{
  const run=createRun(49);

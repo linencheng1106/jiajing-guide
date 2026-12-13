@@ -1,6 +1,6 @@
-import {tickHellHeart} from './jiajia-pixel-combat.js?v=hell-entrance-7';
-import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-entrance-7';
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-entrance-7';
+import {tickHellHeart} from './jiajia-pixel-combat.js?v=hell-checkpoint-8';
+import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-checkpoint-8';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-checkpoint-8';
 import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=soft-footsteps-1';
@@ -87,7 +87,7 @@ export const previousScenes=order.map(id=>typeof id==='number'?legacyScenes[id-1
 export const scenes=fiftyScenes(legacyScenes);
 export const sceneFor=run=>run?.hell?hellScene:scenes[run?.index??0];
 export function createHellRun(saved,training=false){
- const run={index:50,hell:true,elapsed:saved?.elapsed??0,deaths:saved?.deaths??0,found:new Map(),phase:'playing',hellTraining:training,hellLearned:!training,noviceStep:saved?.assisted?2:0,hellAssisted:Boolean(saved?.assisted)};
+ const run={index:50,hell:true,elapsed:saved?.elapsed??0,deaths:saved?.deaths??0,found:new Map(),phase:'playing',hellTraining:training,hellLearned:!training,noviceStep:(saved?.invulnerable??saved?.assisted)?2:0,hellAssisted:Boolean(saved?.assisted)};
  const entry=hellScene.checkpoints.find(p=>p.id===saved?.point);
  if(entry)run.checkpoint={id:entry.id,start:entry.start,flags:[],hell:saved.state};
  startScene(run,true);
@@ -122,7 +122,7 @@ export const stepTime=1/120;
 export const noviceHelpAction=384;
 export const cancelSignAction=400;
 export const novicePrompts=[
- '',
+ '已关闭本关无敌。',
  '你以为你是菜鸟你就能跳关了吗？菜就多练！',
  '开发者大发慈悲可怜可怜你，本关获得无敌效果',
 ];
@@ -300,8 +300,8 @@ export function simulate(run,input,dt=stepTime){
  if(input.retry){retryRun(run,input.clear);return}
  if(input.event?.type==='cancel-sign'){if(run.troll?.selected==='sign')run.troll.selected=null;return;}
  if(input.event?.type==='novice'){
-  if(run.phase==='playing'&&!run.hellTraining&&run.noviceStep<2){
-   run.noviceStep++;
+  if(run.phase==='playing'&&!run.hellTraining){
+   run.noviceStep=(run.noviceStep+1)%3;
    run.noviceAt=run.elapsed;
    if(run.noviceStep===2&&run.troll)run.troll.slamAt=undefined;
    if(run.hell&&run.noviceStep===2)run.hellAssisted=true;

@@ -1,4 +1,4 @@
-import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-entrance-7';
+import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-checkpoint-8';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -28,8 +28,8 @@ step(167,146,25);step(209,133,30);
 spike(87,150,11);spike(281,152,10,8);spike(341,150,13);spike(393,150,11);
 lever(1,315,126,34);
 
-section(440,'七板连跳','有些板会移动或碎裂。第六块可以站稳休息，听见拨杆声时记得换键。');
-P(F(440,54),F(838,42));
+section(440,'七板连跳','有些板会移动或碎裂。第六块可以站稳休息，也可以从右缘起跳接短冲刺直达对岸。');
+P(F(440,54),F(862,18));
 board('hell-slide','slide',512,143,27);
 board('hell-sink','sink',552,126,27);
 board('hell-pop','spike',594,145,33);
@@ -63,6 +63,7 @@ P(F(1760,440),B(1800,64,110,8),B(1910,83,140,10),B(2050,105,150,10));
 spike(1827,149,27,11);spike(1886,72,20,10,true);spike(1950,150,32);spike(2023,93,15,10,true);
 spike(2078,150,36);spike(2142,115,14,10,true);spike(2177,150,12);
 s.gravityZone=[1805,2192];
+flag('hell-gravity-entry',1750);
 flag('hell-rest-3',2208);
 
 section(2200,'蘑菇与限高','大蘑菇能清史莱姆。想保持原样，就从问号砖上跳起来顶砖。左边有恢复身高的蘑菇。');

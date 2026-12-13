@@ -1,14 +1,14 @@
-import {heartRounds} from './jiajia-pixel-heart.js?v=hell-entrance-7';
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-entrance-7';
+import {heartRounds} from './jiajia-pixel-heart.js?v=hell-checkpoint-8';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-checkpoint-8';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-entrance-7';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-entrance-7';
-import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-entrance-7';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-entrance-7';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-checkpoint-8';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-checkpoint-8';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-checkpoint-8';
+import {drawWorld} from './jiajia-pixel-art.js?v=hell-checkpoint-8';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -117,7 +117,7 @@ function readHell(){
   if(value.point!=null&&!hellScene.checkpoints.some(point=>point.id===value.point))return null;
   if(!sign||!Number.isFinite(sign.x)||!Number.isFinite(sign.y)||sign.x<0||sign.x+hellScene.sign.w>hellScene.right||sign.y<0||sign.y>160)return null;
   if(sign.bridge&&(sign.x!==(hellScene.pit.left+hellScene.pit.right-hellScene.sign.w)/2||sign.y!==hellScene.pit.top))return null;
-  return {elapsed:value.elapsed,deaths:value.deaths,point:value.point,assisted:value.assisted===true,state:{reverse:state.reverse===true,roofDone:state.roofDone===true,heads:Array.isArray(state.heads)?state.heads.filter(id=>hellScene.hidden.some(b=>id===b.id)):[],used:Object.fromEntries(hellScene.levers.filter(lever=>state.used?.[lever.id]===true).map(lever=>[lever.id,true])),sign:{x:sign.x,y:sign.y,bridge:sign.bridge===true}}};
+  return {elapsed:value.elapsed,deaths:value.deaths,point:value.point,assisted:value.assisted===true,invulnerable:(value.invulnerable??value.assisted)===true,state:{reverse:state.reverse===true,roofDone:state.roofDone===true,heads:Array.isArray(state.heads)?state.heads.filter(id=>hellScene.hidden.some(b=>id===b.id)):[],used:Object.fromEntries(hellScene.levers.filter(lever=>state.used?.[lever.id]===true).map(lever=>[lever.id,true])),sign:{x:sign.x,y:sign.y,bridge:sign.bridge===true}}};
  }catch{return null}
 }
 function storeHell(){
@@ -132,7 +132,7 @@ function storeHell(){
    localStorage.setItem(hellResultsKey,JSON.stringify(records));
    localStorage.removeItem(hellProgressKey);
   }else{
-   localStorage.setItem(hellProgressKey,JSON.stringify({elapsed:run.elapsed,deaths:run.deaths,assisted:run.hellAssisted,point:run.checkpoint?.id,state:{...run.checkpoint?.hell,sign:run.troll.drag}}));
+   localStorage.setItem(hellProgressKey,JSON.stringify({elapsed:run.elapsed,deaths:run.deaths,assisted:run.hellAssisted,invulnerable:run.noviceStep===2,point:run.checkpoint?.id,state:{...run.checkpoint?.hell,sign:run.troll.drag}}));
   }
  }catch{}
 }
@@ -306,9 +306,9 @@ const compactSceneLabel=root.querySelector('.pixel-scene-compact');
 const deathsLabel=root.querySelector('#pixel-deaths');
 function paintNoviceButton(){
  const step=run?.noviceStep??0;
- const label=step===0?'我是菜鸟':step===1?'我真的是菜鸟我求你了':'本关无敌';
+ const label=step===0?'我是菜鸟':step===1?'我真的是菜鸟我求你了':'关闭无敌';
  if(noviceButton.textContent!==label)noviceButton.textContent=label;
- noviceButton.disabled=!isRunning()||run?.phase!=='playing'||step===2||Boolean(run?.hellTraining);
+ noviceButton.disabled=!isRunning()||run?.phase!=='playing'||Boolean(run?.hellTraining);
 }
 function screenCamera(scene){
  return landscapeTouch.matches&&gameConsole.classList.contains('is-immersive')
@@ -440,7 +440,7 @@ root.addEventListener('click',event=>{
  else if(action==='leave'&&run)returnToMenu();
  else if(action==='retry'&&run)retry();
  else if(action==='hint'&&run)setOverlay('hint');
- else if(action==='novice'&&run&&isRunning()&&run.phase==='playing'&&run.noviceStep<2){
+ else if(action==='novice'&&run&&isRunning()&&run.phase==='playing'&&!run.hellTraining){
   challenge.record(0,noviceHelpAction,{x:0,y:0});
   playStep({direction:0,jump:false,event:{type:'novice'}});
   paint();
@@ -529,7 +529,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-entrance-7').then(module=>{
+import('./jiajia-pixel-audio.js?v=hell-checkpoint-8').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);
