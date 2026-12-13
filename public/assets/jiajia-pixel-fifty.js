@@ -3,6 +3,7 @@ import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combina
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
+const boardPatterns=['slide','sink','spike'];
 export const uiActions=Object.fromEntries(Array.from({length:9},(_,i)=>[['ui-origin-'+i,512+i*16],['ui-size-'+i,1024+i*16]]).flat());
 const titles=['先正常跳一下','头顶有点东西','草丛很无辜','出口需要礼貌','欢迎领取惊喜','地下有人吗','左边是右边','吃了就无敌','小到走不动','第一次毕业失败','先把地图背下来','远在天边，近在眼前','脚下都是我','拉一下就知道了','从天而降的礼物','可爱，但会撞你','最后一块有意见','请原路返回','板子会躲人','门先来找你','不踩板子才稳','伞架又记仇了','顶出来也不归你','天花板在松动','云今天吃坏了','它跟你一起跳','云不装了','谁最帅','谢谢游玩，先别走','大王堵在门口','上去容易下来难','门怎么越走越远','借你一具史莱姆','写着陷阱的陷阱','提示自己冲过来了','看着能跳出来','不是吧你真跳啊','云上没有地板','刚存上就没了','别停，大王来了','今天只用一个键','世界倒过来了','暂停也要加班','三块板子三个脾气','它突然不按路线走','成功早了一秒','检查点会搬家','影子替地板请假','最后一次相信云','LEC真的做完了吗'];
 const hints=['桥撑不了几步，提前起跳。后面还有抬高的落点。','头顶的砖，先碰一下再想办法。','草丛伸完懒腰才适合经过。','门也要先敲。点一下试试。','问号有时只是想把你留下。','往前骗一下，马上回来。','今天A和D换了座位。','长高很好，除非门很矮。','小小的身体，大大的通勤时间。别吃。','高处看脚下，门前别贪最后一步。','先记住落点，灯要下班了。','这块牌子拿下来，字也能垫脚。','R会留下刚才的你。多几位珈珈一起搭台阶。','拉杆碰过之后，左右就换了。','云送的礼物，别用头接。','它头顶比较软。下降时踩。','最后一次跳，试试早点起跳。','既然前面走不了，不如回头。','先把板子吓跑，再踩它停下来的位置。','门来了先躲；门走了再等。','空白也能站。最后一格可不这么想。','跳着前探，回撤，再前探。','顶出来不代表归你。别踩。','屋顶的刺也想下来散步。','左右躲，找空隙；不是所有礼物都要收。','它学动作，可没学会看地形。','云长刺的时候，先换一层。','答案就在说话的人这里。','告示牌挡着的，可能正是出口。','门上方有位子，先让大王过去。','电梯到顶是刺，提前下车。','拉杆清掉顶刺，从屋顶绕到门右边。','让它跟你跳到刺上，再借它的背。','上面写得很清楚：陷阱。','场内那个是假提示。真的我在这里。','坑能下，不一定能上。','先向左看看。右边那条路也有纪念品。','云边缘不比地面宽，别贪步子。','这面旗没打算存你的档。','别等大王，跑。','空格或点画面，天花板和地板换着用。','整个世界倒过来了，按屏幕方向走。','这里的暂停在摸鱼。把暂停框搬过来垫脚，暂停时也能走。','一块躲你，一块扎你，一块等你踩碎。','它会忽然掉头，头顶还是老位置。','彩纸没落完，先别庆祝。','跳到旗子后面，别追着跑。','前几块踩过就消失，别回头。最后一块会下沉，早点离开。','先过冲刺云，再过落刺，最后躲一小段弹幕。','这次真结束。先别急着信我。'];
@@ -44,11 +45,15 @@ export const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 export const on=(p,b)=>p.x<b.x+b.w&&p.x+p.w>b.x&&Math.abs(p.y+p.h-b.y)<.1;
 export function resetTroll(r,s,preserve=false){
  const corpses=preserve&&s.troll===13?r.troll?.corpses||[]:[];
- const previousBoards=preserve&&s.troll===44?r.troll?.unstableBoards:undefined;
+ const boardRound=preserve&&s.troll===44?((r.troll?.boardRound??0)+1)%boardPatterns.length:0;
  const finaleSign=s.troll===50&&(preserve?r.troll?.drag:null);
  r.troll={corpses,at:{},broken:[],monsters:[],shots:[],open:false,flag:false,door:{...s.exit},drag:null,selected:null,gravity:1,reverse:s.troll===7,oldJump:false,phase:0};
  const t=r.troll,n=s.troll;
- if(n===44)t.unstableBoards=[0,2,1].map((offset,k)=>({attempt:previousBoards?.[k]?.attempt??offset}));
+ if(n===44){
+  t.boardRound=boardRound;
+  const patterns=boardPatterns.map((_,k)=>boardPatterns[(k+boardRound)%boardPatterns.length]);
+  t.unstableBoards=[...patterns,'crumble','lift','drop','retract'].map(kind=>({kind}));
+ }
  if([12,29,43].includes(n))t.drag={...B(n===29?s.exit.x-27:138,n===29?80:35,n===29?48:n===12?125:65,n===29?80:12),id:'sign',text:n===12?'很多时候，道具远在天边近在眼前':n===29?'谢谢游玩！本关尚未完成，敬请期待！':'暂停'};
  if([16,8,26,33,45].includes(n))t.monsters=[{...B(n===33?35:160,148,n===33?45:18,12),vx:23,vy:0,alive:true,copy:n===26||n===33}];
  if(n===8)t.monsters=[160,265,420,570,620].map((x,i)=>({...B(x,148,18,12),vx:i%2?-32:27,vy:0,alive:true}));
@@ -152,16 +157,24 @@ export function trollSolids(r,s){
    const age=time-(t.at['p'+k]??Infinity);
    if(n===19&&k<stepBodies(s).length-1){const shift=age<0?0:age<.12?age/.12:age<.8?1:age<1.3?1-(age-.8)/.5:0;if(k%3===0)xx-=29*shift;else if(k%3===1)xx+=31*shift;else y-=28*shift;}
    const board=t.unstableBoards?.[k];
-   if(board?.charge!==undefined){
-    const age=time-board.charge;
-    const shift=Math.max(0,Math.min(1,age/.15,(.9-age)/.3));
-    if(board.attempt===1)xx+=(k===0?24:14)*shift;
-    if(board.attempt===3){xx-=12*shift;y+=16*shift;}
+   const approach=time-(board?.approach??Infinity),landed=time-(board?.landed??Infinity);
+   if(board?.kind==='slide'){
+    xx+=16*Math.max(0,Math.min(1,approach/.24,(1.55-approach)/.45));
+   }
+   if(board?.kind==='sink'){
+    y+=10*Math.max(0,Math.min(1,landed/.4,(2.2-landed)/.55));
+   }
+   if(board?.kind==='crumble'&&landed>=1.05&&landed<2.35)continue;
+   if(board?.kind==='lift'){
+    y-=12*Math.max(0,Math.min(1,landed/.6,(2.7-landed)/.6));
+   }
+   if(board?.kind==='retract'){
+    w-=Math.round(12*Math.max(0,Math.min(1,(landed-.3)/.45,(2.4-landed)/.55)));
    }
    if(n===48&&k===stepBodies(s).length-1)y+=Math.min(22,Math.max(0,time-(t.at['land'+k]??Infinity)-.12)*100);
    if(n===21){if(x+48<end){if(x+96>=end)continue;xx=x+27;w=21}else w=27}
    if(t.broken.includes(k))continue;
-   out.push({...B(xx,y,w),id:'p'+k,oneway:true,cloud:[38,49].includes(n),crack:n===17?k!==5&&t.at['step'+k]!==undefined:age>0});
+   out.push({...B(xx,y,w),id:'p'+k,oneway:true,cloud:[38,49].includes(n),crack:board?board.kind==='crumble'&&landed>=0&&landed<1.05:n===17?k!==5&&t.at['step'+k]!==undefined:age>0});
   }
  }
  if(t.head&&r.revealed.has(t.head.id))out.push(t.head);
@@ -226,7 +239,17 @@ export function trollHazards(r,s){
  if(n===37)spike(-446,150,12,10);
  for(const a of t.hudActors||[])if(a.age<1.8)out.push({...a,type:'ui'});
  if(n===44){
-  for(const board of t.unstableBoards)if(board.spike)out.push({...board.spike,type:'spike',warning:time<board.spike.armedAt});
+  for(const [k,board] of t.unstableBoards.entries()){
+   const [x,y,w]=s.steps[k];
+   const landed=time-(board.landed??Infinity),approach=time-(board.approach??Infinity);
+   if(board.kind==='spike'&&landed>=0&&landed<1.65){
+    out.push({...B(x+w-12,y-10,12,10),type:'spike',warning:landed<.8});
+   }
+   if(board.kind==='drop'&&approach>=0&&approach<1.45){
+    const warning=approach<.68;
+    out.push({...B(x+w-12,warning?y-10:y-62+(approach-.68)*145,12,10),type:'spike',warning,down:true});
+   }
+  }
   if(t.headSpike)spike(t.headSpike.x,t.headSpike.y-10,t.headSpike.w);
  }
  for(const b of t.shots)out.push({...b,type:b.kind||'poop'});
@@ -337,16 +360,13 @@ export function trollTick(r,s,input,dt,old){
   if(n===17&&k!==5&&on(p,b)){if(once(t,'step'+k,time)>.34)t.broken.push(k);}
   if(n===48&&k<stepBodies(s).length-1&&t.at['land'+k]!==undefined&&!on(p,b)&&time-t.at['land'+k]>.18)t.broken.push(k);
   const board=t.unstableBoards?.[k];
-  if(board?.charge!==undefined&&board.attempt===2&&on(p,b)&&!board.spike)board.spike={...B(b.x,b.y-10,b.w,10),armedAt:time+.34};
+  if(board&&p.grounded&&on(p,b))board.landed??=time;
  }
  if(n===44){
   for(const [k,board] of t.unstableBoards.entries()){
    const [x,,width]=s.steps[k];
-   if(!board.approached&&p.x+p.w>=x-5&&p.x<x+width-9){
-    board.approached=true;board.charge=time;board.attempt=board.attempt%3+1;
-    board.spike=undefined;
-   }
-   if(p.grounded&&p.x+p.w<=x-16)board.approached=false;
+   const lead=board.kind==='drop'?29:12;
+   if(p.x+p.w>=x-lead&&p.x<x+width)board.approach??=time;
   }
   const brick=s.hidden.find(b=>b.id==='board-head');
   if(r.revealed.has(brick.id)&&on(p,brick))t.headSpike=brick;
@@ -566,7 +586,7 @@ function deepen(s){
   s.hint='按跳跃键或点画面切换重力。最后一段先贴地穿过顶刺，再翻到上方越过地刺，过刺以后落回门前。';
  }
  if(n===42){s.right=640;s.exit=B(606,134,18,26);s.platforms.push(F(430,210));s.hint='屏幕倒着走。临近终点时会突然转回，别沿着原方向冲。';}
- if(n===44){s.steps=[[92,143,32],[148,125,34],[206,140,32],[263,121,32],[320,147,33],[378,119,36],[441,140,33],[502,116,35],[565,143,35],[631,119,36],[700,140,36]];s.platforms=[F(-32,105),F(783,120)];s.right=903;s.exit=B(866,134,18,26);s.combo.push({kind:'roof',box:B(517,56,12,15),trigger:490,delay:.12});s.hint='前三块板会错位、冒刺或下沉。重试会改变板子的状态，别把上一块的规律套到下一块。';}
+ if(n===44){s.steps=[[92,143,32],[148,125,34],[206,140,32],[263,121,32],[320,147,33],[378,119,36],[441,140,33],[502,116,35],[565,143,35],[631,119,36],[700,140,36]];s.platforms=[F(-32,105),F(783,120)];s.right=903;s.exit=B(866,134,18,26);s.combo.push({kind:'roof',box:B(517,56,12,15),trigger:490,delay:.12});s.hint='前三块会换着横移、下沉或冒刺。后面还有裂板、升降板、落刺和收窄的板。黄色提示出现时先站稳，等刺过去再跳。';}
  if(n===44)s.hidden.push({...B(172,91,17,7),id:'board-head'});
  if(n===47){s.combo.push({kind:'slide',box:B(715,142,32),dx:-26,dy:0,trigger:680,delay:0},{kind:'roof',box:B(760,48,14,16),trigger:733,delay:.13});s.platforms.push(F(774,105));s.right=879;s.exit=B(844,134,18,26);s.hint='检查点之后，板子会假装等你。注意忽然换位的落点和门前的落刺。';}
  if(n===47){s.checkpoints=[];s.hint='旗子会躲开从左边追来的人。跳到它后面，回头碰旗杆。';}

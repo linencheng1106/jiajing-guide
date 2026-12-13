@@ -103,36 +103,41 @@ test('Each of the level 36 pits catches a falling player and reveals its own cei
  }
 });
 
-test('Each of the first three level 44 boards cycles independently and remembers its place on retry',()=>{
- const run=createRun(43),scene=scenes[43];
- const getBoard=k=>trollSolids(run,scene).find(b=>b.id==='p'+k);
- for(const [k,[x,y]] of scene.steps.slice(0,3).entries()){
-  for(let attempt=0;attempt<3;attempt++){
-   const boards=run.troll.unstableBoards;
-   const previous=boards.map(board=>board.attempt);
-   const phase=previous[k]%3+1;
-   Object.assign(run.player,{x:x-12,y:y-17,vy:0,grounded:true});
-   tick(run,1);
-   assert.equal(boards[k].attempt,phase);
-   assert.deepEqual(boards.map(board=>board.attempt),previous.map((value,index)=>index===k?phase:value));
-   assert.equal(boards[k].spike,undefined);
-   if(phase===2){
-    Object.assign(run.player,{x:x+2,y:y-17,vy:0,grounded:true});
-    tick(run);
-    assert.ok(boards[k].spike);
-    assert.equal(run.phase,'playing');
-    wait(run,44);
-    assert.equal(run.phase,'dead');
-   }else{
-    wait(run,14);
-    if(phase===1)assert.ok(getBoard(k).x>x);
-    if(phase===3)assert.ok(getBoard(k).y>y);
+test('Level 44 has seven different boards and a patient route for every rotation',()=>{
+ const scene=scenes[43];
+ const rotations=[
+  ['slide','sink','spike'],
+  ['sink','spike','slide'],
+  ['spike','slide','sink'],
+ ];
+ for(const [round,firstThree] of rotations.entries()){
+  const run=createRun(43);
+  for(let i=0;i<round;i++)retryRun(run);
+  const deaths=run.deaths;
+  assert.deepEqual(run.troll.unstableBoards.map(b=>b.kind),[...firstThree,'crumble','lift','drop','retract']);
+
+  for(const [k,[x,y,w]] of scene.steps.entries()){
+   if(k>=7){navigate(run,x+w/2,y);continue;}
+   const support=r=>trollSolids(r,scene).find(b=>b.id==='p'+k);
+   navigate(run,x+w/2,y,false,r=>{
+    const b=support(r);
+    return b&&r.player.grounded&&on(r.player,b)&&r.player.x>=b.x-2&&r.player.x+r.player.w<=b.x+b.w-13;
+   });
+   wait(run,42);
+   assert.equal(run.deaths,deaths,'waiting at the safe side of board '+(k+1));
+   const state=run.troll.unstableBoards[k];
+   const board=support(run);
+   if(state.kind==='sink')assert.ok(board.y>y);
+   if(state.kind==='lift')assert.ok(board.y<y);
+   if(state.kind==='retract')assert.ok(board.w<w);
+   if(state.kind==='crumble')assert.ok(board.crack);
+   if(state.kind==='spike'){
+    assert.ok(trollHazards(run,scene).some(b=>b.x===x+w-12&&b.warning));
    }
-   assert.equal(boards[k].attempt,phase);
-   retryRun(run);
-   assert.equal(run.troll.unstableBoards[k].attempt,phase);
-   assert.equal(run.troll.unstableBoards[k].charge,undefined);
   }
+  navigate(run,scene.exit.x,160,true);
+  assert.equal(run.index,44);
+  assert.equal(run.deaths,deaths);
  }
 });
 
