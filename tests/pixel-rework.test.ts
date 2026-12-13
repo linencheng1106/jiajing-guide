@@ -3,6 +3,7 @@ import test from 'node:test';
 import {createRun, retryRun, scenes, simulate} from '../public/assets/jiajia-pixel-world.js';
 import {hit, leverBodies, on, trollEvent, trollExit, trollHazards, trollSolids} from '../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor,landscapeCameraFor} from '../public/assets/jiajia-pixel-detail.js';
+import {drawTroll} from '../public/assets/jiajia-pixel-fifty-art.js';
 import {runningFoot} from '../public/assets/jiajia-pixel-character.js';
 import {navigate, observeInputs} from './helpers/campaign-pilot.ts';
 import {event,solveFinale} from './helpers/fifty-pilot.ts';
@@ -67,9 +68,19 @@ test('Top spikes keep their authored geometry when their damage is disabled',()=
   const run=createRun(index),scene=scenes[index], spikes=scene.upperSpikes;
   assert.ok(trollHazards(run,scene).some(h=>h.x===spikes.x&&h.y===spikes.y));
   const cloned={...spikes};
+  const topSpikesDrawn=()=>{
+   const tiles=[];
+   drawTroll(null,(color,x,y,w,h)=>{
+    if(color==='#b9506c'&&y===spikes.y+3)tiles.push([x,y,w,h]);
+   },scene,run,()=>{},()=>{});
+   return tiles;
+  };
+  const before=topSpikesDrawn();
+  assert.ok(before.length>0);
   navigate(run,82,160,false,q=>q.troll.flag);
   assert.equal(run.troll.flag,true);
   assert.deepEqual(scene.upperSpikes,cloned);
+  assert.deepEqual(topSpikesDrawn(),before);
   assert.ok(!trollHazards(run,scene).some(h=>h.x===spikes.x&&h.y===spikes.y));
  }
 });

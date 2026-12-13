@@ -1,4 +1,4 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=gravity-landing-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=roof-spikes-1';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {visibleHidden} from './jiajia-pixel-fifty.js?v=gravity-landing-1';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';

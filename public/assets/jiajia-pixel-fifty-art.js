@@ -100,7 +100,7 @@ export function drawTroll(ctx,rect,s,r,tile,portal){
   for(let i=0;i<6;i++)rect('#d8c190',x+4+(on?1:-1)*Math.floor(i/2),y+12-i*2,2,2);
   rect(on?'#8bc7a9':lever.ready===false?'#ab9278':'#e8bc74',x+(on?6:0),y,4,4);
  }
- if(s.upperSpikes&&t.flag&&s.troll!==32){const b=s.upperSpikes;for(let x=b.x;x<b.x+b.w;x+=5){rect('#b9506c',x,b.y+3,4,b.h-3);rect('#ffd3b6',x+1,b.y,2,b.h);}}
+ if(s.upperSpikes&&t.flag){const b=s.upperSpikes;for(let x=b.x;x<b.x+b.w;x+=5){rect('#b9506c',x,b.y+3,4,b.h-3);rect('#ffd3b6',x+1,b.y,2,b.h);}}
  if(s.troll===31||s.troll===32){rect('#705d48',72,155,14,5);rect('#d2b384',77,146,3,10);rect('#805c4a',t.flag?80:74,140,3,10);rect('#e4a65d',t.flag?79:73,138,5,4);}
  if(s.troll===39&&!(t.at.fakeFlag!==undefined&&r.sceneTime-t.at.fakeFlag>.1))drawCheckpointFlag(rect,156,160,false);
  if(t.flagBox){rect('#9b8666',t.flagBox.x,t.flagBox.y,2,20);rect('#d2de93',t.flagBox.x+2,t.flagBox.y,10,6)}

@@ -5,7 +5,7 @@ import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-foot
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
 import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=gravity-landing-1';
-import {drawWorld} from './jiajia-pixel-art.js?v=gravity-landing-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=roof-spikes-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
