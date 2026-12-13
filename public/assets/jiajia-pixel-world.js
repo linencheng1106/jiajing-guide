@@ -1,5 +1,6 @@
-import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-dash-3';
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-dash-3';
+import {tickHellHeart} from './jiajia-pixel-combat.js?v=hell-entrance-7';
+import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-entrance-7';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-entrance-7';
 import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=soft-footsteps-1';
@@ -324,6 +325,14 @@ export function simulate(run,input,dt=stepTime){
  if(!run.hellTraining)run.elapsed+=dt;
  run.event='';
  const scene=sceneFor(run),p=run.player;
+ if(run.troll?.combat?.heart){
+  run.sceneTime+=dt;
+  if(tickHellHeart(run,input,dt)){
+   die(run,scene.id);
+   run.message='爱心撑不住了。从 Boss 房前的检查点重试。';
+  }
+  return;
+ }
  if(scene.troll){simulateTroll(run,scene,input,dt);return}
  const lifts=(scene.devices||[]).filter(d=>d.type==='lift'&&active(d,run));
  const lift=lifts.find(d=>p.grounded&&feetOn(p,deviceView(d,run).box));

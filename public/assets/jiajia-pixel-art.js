@@ -1,9 +1,11 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-dash-3';
+import {drawHeartTrial} from './jiajia-pixel-heart.js?v=hell-entrance-7';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-entrance-7';
+import {drawHellFlag} from './jiajia-pixel-hell-art.js?v=hell-entrance-7';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-dash-3';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-entrance-7';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-dash-3';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-entrance-7';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -110,6 +112,7 @@ export function drawWorld(ctx,scene,run,reduced,view=cameraFor(scene,run),gait){
  ctx.scale(ctx.canvas.width/view.width,ctx.canvas.height/view.height);
  ctx.translate(-x,-y);
  ctx.imageSmoothingEnabled=false;
+ if(run?.troll?.combat?.heart){drawHeartTrial(ctx,rect,view,run.troll.combat.heart,reduced);ctx.restore();return;}
  backdrop(rect,scene.theme,view,scene);
  const traps=run?.traps||scene.traps;
  const falseFloors=traps.filter(trap=>trap.type==='vanish'&&trap.remaining==null).map(trap=>trap.box);
@@ -127,7 +130,8 @@ export function drawWorld(ctx,scene,run,reduced,view=cameraFor(scene,run),gait){
  }
  for(const point of scene.checkpoints||[]){
   const [x,y]=point.start;
-  drawCheckpointFlag(rect,x,y,run?.checkpoint?.id===point.id);
+  if(scene.hell)drawHellFlag(rect,x,y,run?.checkpoint?.id===point.id);
+  else drawCheckpointFlag(rect,x,y,run?.checkpoint?.id===point.id);
  }
  if(run)for(const device of scene.devices||[])drawDevice(ctx,rect,deviceView(device,run));
  for(const trap of traps){

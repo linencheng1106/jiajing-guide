@@ -1,6 +1,8 @@
+import {advanceHeartTrial,createHeartTrial,heartRounds,heartTrialDuration} from '../public/assets/jiajia-pixel-heart.js';
 import {createHellRun,sceneFor,simulate,retryRun} from '../public/assets/jiajia-pixel-world.js';
 import {hellHazards,hellLevers,hellSolids} from '../public/assets/jiajia-pixel-hell.js';
-import {practiceLessons,tutorialTarget,tickCombat,hellKeyboardAction,hellAttackAim,combatBlade,hellDashActive,hellDashMotion,hellDashReady} from '../public/assets/jiajia-pixel-combat.js';
+import {practiceLessons,tutorialTarget,tickCombat,hellKeyboardAction,hellAttackAim,combatBlade,hellDashActive,hellDashMotion,hellDashReady,bossParryCue} from '../public/assets/jiajia-pixel-combat.js';
+import {drawHellHazard} from '../public/assets/jiajia-pixel-hell-art.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {navigate,advance,observeInputs,recordInputs,crossPogo,fightBoss} from './helpers/campaign-pilot.ts';
@@ -19,7 +21,7 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
    advance(r,{direction:0,jump:false,event:{type:'place',x:r.player.x+153,y:66}});
   }
   try{navigate(r,x,y,false,condition);}catch(e){throw Error(x+': '+e.message+' '+JSON.stringify(r.player));}};
- for(const [x,y] of [[75,160],[143,160],[183,146],[223,133],[270,160],[322,160],[372,160],[452,160],[482,160],[525,143],[566,126],[609,145],[657,124],[702,144],[746,120],[800,143],[855,160],[953,160],[1008,160],[1037,139],[1089,160],[1136,160],[1195,129],[1230,160]])go(x,y);
+ for(const [x,y] of [[75,160],[143,160],[183,146],[223,133],[270,160],[308,160],[372,160],[452,160],[482,160],[525,143],[566,126],[609,145],[657,124],[702,144],[746,120],[800,143],[855,160],[953,160],[1008,160],[1037,139],[1089,160],[1136,160],[1195,129],[1230,160]])go(x,y);
  for(let i=0;i<102&&r.player.x<1296;i++)advance(r,{direction:r.troll.reverse?-1:1,jump:i===5});
  assert.equal(r.deaths,0);
  for(const [x,y] of [[1301,160],[1408,160],[1454,139],[1501,125],[1547,160],[1606,160],[1690,160],[1755,160]])go(x,y);
@@ -37,6 +39,8 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
  go(2525,112);
  go(2606,160);
  go(2630,160);
+ // Wait on solid ground for the moving boards to line up after the entrance changes.
+ for(let i=0;i<48;i++)advance(r,{direction:0,jump:false});
  go(2720);
  const ferryStart=r.elapsed;
  go(2749);
@@ -57,7 +61,12 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
  click('click',sign.x+sign.w/2,sign.y+7);
  click('place',(s.pit.left+s.pit.right)/2,s.pit.top);
  assert.ok(r.troll.drag.bridge);
- for(const [x,y] of [[3747,141],[3827,141],[3885,160],[3954,160],[4003,160],[4035,143],[4078,124],[4124,142],[4169,124],[4215,142],[4259,130],[4290,160],[4334,160],[4412,160],[4462,160],[4524,160],[4563,160],[4600,142],[4638,123],[4684,140],[4748,160],[4792,160],[4858,160],[4891,143],[4933,126],[4973,142],[5041,160],[5096,160],[5138,148],[5179,134],[5224,123],[5255,140],[5284,160],[5345,160],[5375,160],[5440,144],[5486,132],[5522,146],[5567,160],[5640,160],[5674,160],[5693,143],[5741,127],[5795,140],[5845,160],[5911,160],[5971,160],[6003,140],[6055,123],[6119,160],[6203,160],[6251,160],[6302,160],[6355,160]])go(x,y);
+ for(const [x,y] of [[3747,141],[3827,141],[3885,160],[3954,160],[4003,160],[4035,143],[4078,124],[4124,142],[4169,124],[4215,142],[4259,130],[4290,160],[4334,160],[4412,160],[4462,160],[4524,160],[4563,160],[4600,142],[4638,123],[4684,140],[4748,160],[4792,160],[4858,160],[4891,143],[4933,126],[4973,142],[5041,160],[5096,160],[5138,148],[5179,134],[5224,123],[5255,140],[5284,160],[5345,160],[5375,160],[5440,144],[5486,132],[5522,146],[5567,160],[5640,160]])go(x,y);
+ // Dash through the cloud's opening volley, then jump from the end of the ledge.
+ for(let i=0;i<4;i++)advance(r,{direction:1,jump:false,dash:i===0});
+ for(let i=0;i<75;i++)advance(r,{direction:r.player.x<5685?1:0,jump:i===0});
+ assert.ok(r.player.grounded&&r.player.y+r.player.h===143);
+ for(const [x,y] of [[5741,127],[5795,140],[5845,160],[5911,160],[5971,160],[6003,140],[6055,123],[6119,160],[6203,160],[6251,160],[6302,160],[6355,160]])go(x,y);
  go(6415,160,q=>q.troll.at.doorReady!==undefined&&q.player.x>6400&&q.player.grounded);
  go(6460,160,q=>q.checkpoint?.id==='hell-pogo-entry'&&q.player.grounded);
  const pogoStart=r.elapsed;
@@ -75,7 +84,7 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
  assert.equal(marks.size,10);
  assert.ok(r.troll.combat.bounces>=12);
  assert.ok(r.troll.combat.finished);
- assert.deepEqual([...phases],[1,2,3]);
+ assert.deepEqual([...phases],[1,2,3,4]);
  assert.ok(r.troll.combat.parries>0);
  console.log({challenge:r.elapsed,ferrySeconds,pogoSeconds,bossSeconds,bounces:r.troll.combat.bounces,parries:r.troll.combat.parries});
  assert.equal(s.levers.length,13);
@@ -84,7 +93,7 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
  assert.ok(r.elapsed>=87);
  const replay=createHellRun();
  for(const [count,direction,action,x,y] of log){
-  for(let i=0;i<count;i++)simulate(replay,{direction,jump:!!(action&1),attack:action&8192?'down':action&4096?'up':action&2048?'forward':undefined,event:action===16||action===32?{type:action===16?'click':'place',x,y}:undefined});
+  for(let i=0;i<count;i++)simulate(replay,{direction,jump:!!(action&1),dash:!!(action&65536),vertical:action&16384?-1:action&32768?1:0,attack:action&8192?'down':action&4096?'up':action&2048?'forward':undefined,event:action===16||action===32?{type:action===16?'click':'place',x,y}:undefined});
  }
  assert.equal(replay.phase,'won');
  assert.equal(replay.deaths,0);
@@ -271,7 +280,7 @@ test('The boss can also be defeated by dodging and attacking its recovery withou
  fightBoss(r,false);
  assert.equal(r.troll.combat.parries,0);
  assert.equal(r.deaths,0);
- assert.equal(r.troll.combat.boss.phase,3);
+ assert.equal(r.troll.combat.boss.phase,4);
  assert.equal(r.troll.combat.bolts.length,0);
  assert.equal(r.troll.open,false);
  const s=sceneFor(r);
@@ -292,7 +301,8 @@ test('A lethal bolt before the last strike wins the race; a same-time blade wins
   c.swing={at:.93,dir:'forward',facing:1,touched:[]};
   c.bolts.push({id:'bolt-fixture',x:previous.x+2,y:146,w:7,h:7,vx:0,vy:0,warning:0,life:1,owner:'enemy'});
   tickCombat(r,{},1/120,previous);
-  assert.equal(c.finished,!earlier);
+  assert.equal(c.finished,false);
+  assert.equal(Boolean(c.heart),!earlier);
   assert.equal(r.lastThreat,earlier?'bolt-fixture':'');
   assert.equal(c.boss.hp,earlier?1:0);
  }
@@ -404,4 +414,154 @@ test('A reverse lever flips dash input in world space without changing forward a
  assert.ok(r.player.x<120);
  assert.equal(r.player.facing,-1);
  assert.equal(r.troll.combat.swing.facing,-1);
+});
+
+
+test('The cloud warns from its visible mouth only when Jiajia reaches the safe firing lane',()=>{
+ const r=createHellRun({point:'hell-rest-7'});
+ const cloud=sceneFor(r).guards.find(g=>g.parryLane);
+ Object.assign(r.player,{x:5565,y:111,grounded:false});
+ simulate(r,{direction:0});
+ assert.equal(r.troll.combat.bolts.length,0);
+ Object.assign(r.player,{x:5565,y:143,grounded:true,vy:0});
+ simulate(r,{direction:0});
+ const gold=r.troll.combat.bolts.find(b=>b.parry);
+ assert.equal(gold.source,cloud.id);
+ assert.equal(gold.x,cloud.parryLane.x);
+ assert.equal(gold.vy,0);
+ assert.ok(gold.warning>=.5);
+ assert.deepEqual(hellHazards(r).filter(b=>b.source===cloud.id).map(b=>b.type),['parry-bolt']);
+ for(let i=0;i<60;i++)simulate(r,{direction:0});
+ assert.equal(gold.x,cloud.parryLane.x);
+ assert.equal(r.phase,'playing');
+ for(let i=0;i<40&&gold.x-r.player.x>34;i++)simulate(r,{direction:0});
+ simulate(r,{direction:0,attack:'forward'});
+ for(let i=0;i<48;i++)simulate(r,{direction:0});
+ assert.ok(r.troll.combat.parries>=1);
+ assert.ok(!r.troll.monsters.some(m=>m.id===cloud.id&&m.alive));
+});
+
+test('Projectile visuals distinguish warning, normal shot, gold parry shot and reflection',()=>{
+ const paint=b=>{
+  const painted=[];
+  assert.equal(drawHellHazard((...args)=>painted.push(args),b),true);
+  assert.ok(painted.every(([,x,y,w,h])=>[x,y,w,h].every(Number.isFinite)&&w>0&&h>0));
+  return painted;
+ };
+ const sample={x:30,y:100,w:8,h:8,vx:-140,vy:0};
+ const styles=[
+  paint({...sample,type:'bolt',warning:true,progress:.6,emitter:true}),
+  paint({...sample,type:'bolt'}),
+  paint({...sample,type:'parry-bolt'}),
+  paint({...sample,type:'reflected'}),
+ ];
+ assert.equal(new Set(styles.map(s=>JSON.stringify(s))).size,styles.length);
+ assert.ok(styles[0].some(([,x])=>x<sample.x));
+});
+
+
+test('The boss locks its gold-bolt side early and the charge marker matches the shot',()=>{
+ const r=createHellRun({point:'hell-boss-entry'});
+ const c=r.troll.combat;
+ Object.assign(r.player,{x:7575,y:143,grounded:true});
+ c.boss={id:'hell-boss',x:7510,y:125,w:36,h:35,hp:24,phase:1,mode:'windup',age:0,move:'volley',origin:7510,stun:0,turn:1};
+ for(let i=0;i<40;i++)simulate(r,{direction:0});
+ const cue=bossParryCue(c.boss);
+ assert.ok(cue&&cue.vx>0);
+ Object.assign(r.player,{x:7475,y:143});
+ for(let i=0;i<29;i++)simulate(r,{direction:0});
+ const bolt=c.bolts.find(b=>b.parry);
+ assert.ok(bolt&&bolt.warning>0);
+ assert.equal(bolt.x,cue.x);
+ assert.equal(bolt.vx,cue.vx);
+ assert.equal(bolt.source,c.boss.id);
+});
+
+
+test('The heart stays in its arena, takes damage once per grace window and restarts from the Boss flag',()=>{
+ const r=createHellRun({point:'hell-boss-entry'});
+ const c=r.troll.combat;
+ c.heart=createHeartTrial();
+ c.boss={phase:4,hp:0,mode:'heart'};
+ const savedX=r.player.x,savedY=r.player.y;
+ c.heart.graceUntil=2;
+ for(let i=0;i<210;i++)simulate(r,{direction:-1,vertical:-1,jump:true,dash:true,attack:'down'});
+ assert.equal(c.heart.x,3.5);
+ assert.equal(c.heart.y,3.5);
+ assert.equal(r.player.x,savedX);
+ assert.equal(r.player.y,savedY);
+ assert.equal(r.troll.open,false);
+ assert.equal(c.swing,null);
+ const hurt=()=>c.heart.bolts.push({x:c.heart.x,y:c.heart.y,vx:0,vy:0});
+ c.heart.graceUntil=c.heart.time;
+ hurt();simulate(r,{direction:0});
+ assert.equal(c.heart.hp,2);
+ hurt();simulate(r,{direction:0});
+ assert.equal(c.heart.hp,2);
+ c.heart.bolts=[];
+ c.heart.graceUntil=c.heart.time;
+ hurt();simulate(r,{direction:0});
+ assert.equal(c.heart.hp,1);
+ c.heart.graceUntil=c.heart.time;
+ hurt();simulate(r,{direction:0});
+ assert.equal(r.phase,'dead');
+ assert.equal(r.deaths,1);
+ assert.equal(r.troll.open,false);
+ for(let i=0;i<72;i++)simulate(r,{direction:0});
+ assert.equal(r.phase,'playing');
+ assert.equal(r.checkpoint.id,'hell-boss-entry');
+ assert.equal(r.troll.combat.heart,null);
+ assert.equal(r.troll.combat.boss,null);
+});
+
+
+test('The harder heart trial has five rounds and standing in the starting spot loses',()=>{
+ const heart=createHeartTrial();
+ let result;
+ for(let i=0;i<heartTrialDuration*120&&!result?.failed;i++){
+  result=advanceHeartTrial(heart,{direction:0,vertical:0},1/120);
+ }
+ assert.equal(heartRounds.length,5);
+ assert.equal(result.failed,true);
+ assert.equal(result.cleared,false);
+});
+
+test('An aimed volley fixes its marked landing point for the whole warning',()=>{
+ const heart=createHeartTrial();
+ for(let i=0;i<1320;i++)advanceHeartTrial(heart,{direction:0,vertical:0},1/120,true);
+ const [[id,aim]]=Object.entries(heart.aims);
+ for(let i=0;i<30;i++)advanceHeartTrial(heart,{direction:1,vertical:-1},1/120,true);
+ assert.deepEqual(heart.aims[id],aim);
+ assert.notDeepEqual([heart.x,heart.y],aim);
+});
+
+
+test('A shutter beam hurts only while its marked lane is firing',()=>{
+ const heart=createHeartTrial();
+ while(heart.time<17.39)advanceHeartTrial(heart,{direction:0,vertical:0},1/120,true);
+ heart.x=102;heart.y=48;heart.bolts=[];
+ advanceHeartTrial(heart,{direction:0,vertical:0},1/120);
+ assert.equal(heart.hp,3);
+ const cues=[];
+ while(heart.time<17.43)cues.push(advanceHeartTrial(heart,{direction:0,vertical:0},1/120).cue);
+ assert.equal(heart.hp,2);
+ assert.equal(cues.filter(cue=>cue==='heart-hit').length,1);
+ for(let i=0;i<12;i++)advanceHeartTrial(heart,{direction:0,vertical:0},1/120);
+ assert.equal(heart.hp,2);
+});
+
+
+test('The entry lever has open jump clearance and the sixth board no longer drops either spike wave',()=>{
+ const r=createHellRun({point:'hell-rest-1'}),scene=sceneFor(r);
+ assert.ok(!scene.platforms.some(b=>b.x===264&&b.y===99));
+ const board=scene.platforms.find(b=>b.x===733&&b.y===120);
+ assert.ok(board?.oneway&&board.w===35);
+ Object.assign(r.player,{x:744,y:103,vy:0,grounded:true});
+ for(let frame=0;frame<180;frame++){
+  simulate(r,{direction:0});
+  assert.ok(!hellHazards(r).some(h=>h.id==='hell-target'));
+ }
+ assert.equal(r.phase,'playing');
+ assert.equal(r.player.grounded,true);
+ assert.equal(r.player.y+r.player.h,board.y);
 });

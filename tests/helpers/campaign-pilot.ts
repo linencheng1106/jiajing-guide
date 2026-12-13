@@ -1,10 +1,11 @@
+import {advanceHeartTrial,heartThreatDistance} from '../../public/assets/jiajia-pixel-heart.js';
 import {uiActions} from '../../public/assets/jiajia-pixel-fifty.js';
 import {scenes,sceneFor,simulate,legacyIndex} from '../../public/assets/jiajia-pixel-world.js';
 const recordings=new WeakMap(),observers=new WeakMap();
 export function observeInputs(run,fn){observers.set(run,fn)}
 export function recordInputs(run){const log=[];recordings.set(run,log);return log}
 export function advance(run,input){
- const log=recordings.get(run);if(log){const action=input.retry?8:input.event?({click:16,place:32,lec:64,answer:128,clear:256,...uiActions}[input.event.type]):(input.jump?1:0)|(input.interact?2:0)|(input.attack?({'forward':2048,'up':4096,'down':8192}[input.attack]||0):0),prev=log.at(-1);if(action<8&&prev&&prev[0]<1200&&prev[1]===input.direction&&prev[2]===action)prev[0]++;else log.push(input.event?[1,0,action,input.event.x||0,input.event.y||0]:[1,input.direction,action])}
+ const log=recordings.get(run);if(log){const action=input.retry?8:input.event?({click:16,place:32,lec:64,answer:128,clear:256,...uiActions}[input.event.type]):(input.jump?1:0)|(input.interact?2:0)|(input.dash?65536:0)|(input.vertical<0?16384:input.vertical>0?32768:0)|(input.attack?({'forward':2048,'up':4096,'down':8192}[input.attack]||0):0),prev=log.at(-1);if(action<8&&prev&&prev[0]<1200&&prev[1]===input.direction&&prev[2]===action)prev[0]++;else log.push(input.event?[1,0,action,input.event.x||0,input.event.y||0]:[1,input.direction,action])}
  simulate(run,input);observers.get(run)?.(run);
 }
 // Navigation searches only legal key presses. Never modifies player or puzzle state.
@@ -133,12 +134,12 @@ const qOffset=(q,x)=>x<q.x+q.w/2?q.x>7358?-19:24:24;
 export function fightBoss(run,useParry=true){
  const startingDeaths=run.deaths;
  navigate(run,7360,160);
- for(let tick=0;tick<13000&&run.deaths===startingDeaths&&!run.troll.combat.finished;tick++){
+ for(let tick=0;tick<13000&&run.deaths===startingDeaths&&!run.troll.combat.heart&&!run.troll.combat.finished;tick++){
   const p=run.player,c=run.troll.combat,b=c.boss;
   if(!b){advance(run,stepToward(run,7368));continue;}
   const ready=run.sceneTime>=c.next-.04;
   const center=p.x+p.w/2;
-  const bolts=c.bolts.filter(q=>q.owner==='enemy'&&q.warning<=.08);
+  const bolts=c.bolts.filter(q=>q.owner==='enemy'&&q.warning<=(q.parry&&!useParry ? .17 : .08));
   const approaching=useParry&&bolts.find(q=>q.parry&&q.x>=p.x+4&&q.x-center<34&&Math.abs(p.y-q.y)<20);
   const threat=bolts.some(q=>(!q.parry||!useParry)&&q.y>=p.y+(useParry?4:-3)&&q.x>p.x-24&&q.x<p.x+45&&Math.sign(q.vx)===Math.sign(center-q.x)&&Math.abs(q.vx)>50);
   const sweep=b.move==='sweep'&&((b.mode==='windup'&&b.age>.38&&Math.abs(b.x-center)<78)||(b.mode==='attack'&&Math.abs(b.x-center)<62&&b.facing===Math.sign(center-b.x)));
@@ -153,5 +154,40 @@ export function fightBoss(run,useParry=true){
   });
   advance(run,command);
  }
- if(!run.troll.combat.finished)throw Error('Boss: '+JSON.stringify({p:run.player,b:run.troll.combat.boss,threat:run.lastThreat,parries:run.troll.combat.parries}));
+ if(!run.troll.combat.heart&&!run.troll.combat.finished)throw Error('Boss: '+JSON.stringify({p:run.player,b:run.troll.combat.boss,threat:run.lastThreat,parries:run.troll.combat.parries}));
+ if(run.troll.combat.heart)surviveHeart(run);
+}
+
+
+export function surviveHeart(run){
+ const choices=[-1,0,1].flatMap(direction=>[-1,0,1].map(vertical=>({direction,vertical})));
+ const hitPoints=run.troll.combat.heart.hp;
+ let beam=[{heart:structuredClone(run.troll.combat.heart),path:[]}];
+ for(let step=0;step<340;step++){
+  const next=[],seen=new Set();
+  for(const node of beam)for(const input of choices){
+   const heart=structuredClone(node.heart);
+   let result;
+   for(let tick=0;tick<12;tick++){
+    result=advanceHeartTrial(heart,input,1/120);
+    if(result.cleared||heart.hp<hitPoints)break;
+   }
+   if(heart.hp<hitPoints)continue;
+   if(result?.cleared){
+    for(const command of [...node.path,input]){
+     for(let tick=0;tick<12&&run.troll.combat.heart;tick++)advance(run,command);
+    }
+    return;
+   }
+   const key=Math.round(heart.x/7)+','+Math.round(heart.y/7);
+   if(seen.has(key))continue;
+   seen.add(key);
+   const distance=Math.abs(heart.x-102)*.36+Math.abs(heart.y-56)*.50;
+   const separation=Math.min(heart.x,204-heart.x,heart.y,112-heart.y,heartThreatDistance(heart));
+   next.push({heart,path:[...node.path,input],score:distance-separation*1.7});
+  }
+  if(!next.length)throw Error('No unharmed heart route at '+beam[0]?.heart.time);
+  beam=next.sort((a,b)=>a.score-b.score).slice(0,32);
+ }
+ throw Error('No heart pattern completion');
 }

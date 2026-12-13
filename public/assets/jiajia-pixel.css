@@ -271,3 +271,31 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
  .pixel-console.is-immersive .pixel-combat-pad { right: 0; bottom: calc(clamp(50px, 14vh, 60px) + 6px); }
  .pixel-console.is-immersive .pixel-combat-pad button { font-size: .76rem; }
 }
+
+.pixel-sign-caption.pixel-hell-sign {
+ background: repeating-linear-gradient(0deg, #fff1c7 0 12px, #f8e5b1 12px 13px) !important;
+ border-color: #7c574c !important;
+ box-shadow: inset 0 0 0 2px #e1ad76, 0 3px 0 #5f4a4a;
+}
+.pixel-sign-caption.pixel-hell-sign.is-bridge {
+ background: repeating-linear-gradient(0deg, #d9e2b7 0 12px, #bfcea7 12px 13px) !important;
+ border-color: #496760 !important;
+ box-shadow: inset 0 0 0 2px #b8cba9, 0 3px 0 #405b56;
+}
+
+
+.pixel-pad .pixel-heart-pad[hidden], .pixel-console.is-heart-trial [data-pixel-key="jump"] { display: none; }
+.pixel-console.is-heart-trial.is-immersive .pixel-heart-pad {
+ position: absolute;
+ left: var(--control-gap);
+ bottom: calc(var(--control-gap) + 54px);
+ z-index: 1;
+}
+.pixel-console.is-heart-trial.is-immersive .pixel-heart-pad button { pointer-events: auto; }
+@media (orientation: landscape) {
+ .pixel-console.is-heart-trial.is-immersive .pixel-heart-pad {
+  left: 0;
+  bottom: calc(clamp(50px, 14vh, 60px) + 6px);
+  gap: var(--movement-gap);
+ }
+}

@@ -5,12 +5,27 @@ const effects={
  jump:[[360,690,.104,.155,'triangle'],[720,910,.072,.034,'sine']],
  death:[[295,92,.205,.175,'triangle'],[142,68,.21,.052,'sine']],
  respawn:[[490,540,.09,.10],[660,695,.16,.13]],
- slash:[[315,220,.07,.065,'triangle']],
+ slash:[[760,235,.054,.048,'triangle'],[425,170,.074,.033,'sine']],
+ 'gold-charge':[[523,587,.11,.042,'sine'],[784,811,.14,.033,'triangle']],
+ 'gold-release':[[410,260,.058,.065,'triangle'],[900,655,.04,.028,'sine']],
  dash:[[250,468,.075,.073,'triangle'],[510,715,.066,.028,'sine']],
  'boss-phase':[[147,211,.18,.10,'triangle'],[294,383,.21,.053,'sine']],
- strike:[[225,98,.095,.12,'triangle']],
- pogo:[[300,630,.12,.14,'triangle']],
- parry:[[720,1240,.11,.10,'sine'],[920,1560,.14,.05,'triangle']],
+ strike:[[247,109,.082,.11,'triangle'],[560,330,.045,.042,'sine']],
+ 'enemy-down':[[380,124,.111,.101,'triangle'],[570,178,.078,.047,'sine']],
+ 'guard-block':[[445,303,.082,.093,'square'],[715,624,.052,.045,'triangle']],
+ 'armour-hit':[[632,515,.072,.09,'triangle'],[1090,777,.054,.038,'sine']],
+ 'armour-break':[[539,146,.088,.077,'square'],[874,414,.12,.057,'triangle']],
+ 'boss-hit':[[184,91,.1,.11,'triangle'],[440,137,.075,.065,'sine']],
+ 'boss-break':[[279,136,.14,.11,'triangle'],[588,875,.16,.073,'sine']],
+ 'heart-start':[[226,374,.18,.085,'triangle'],[559,737,.22,.057,'sine']],
+ 'heart-round':[[392,539,.11,.07,'triangle'],[642,750,.12,.043,'sine']],
+ 'heart-warning':[[660,542,.07,.052,'sine']],
+ 'heart-beam-warn':[[301,336,.12,.045,'sine'],[510,562,.09,.033,'triangle']],
+ 'heart-beam-fire':[[372,103,.114,.083,'triangle'],[993,442,.066,.031,'sine']],
+ 'heart-hit':[[255,113,.09,.104,'square'],[480,216,.15,.038,'triangle']],
+ 'boss-down':[[219,81,.22,.103,'triangle'],[441,207,.27,.068,'sine']],
+ pogo:[[331,683,.118,.115,'triangle'],[599,872,.071,.043,'sine']],
+ parry:[[980,662,.065,.102,'triangle'],[1400,1580,.14,.064,'sine']],
  stomp:[[175,66,.115,.16,'triangle']],
  bump:[[232,136,.082,.13,'triangle'],[410,365,.06,.037]],
  break:[[164,79,.085,.123,'square'],[134,60,.115,.085,'triangle']],
@@ -25,6 +40,7 @@ const effects={
  discovery:[[587,587,.125,.11],[740,740,.14,.10],[880,880,.17,.11],[1175,1175,.31,.10]],
 };
 const musicLevel=.24,fade=.36;
+const cueSpacing={jump:.016,slash:.018,strike:.018,'guard-block':.022,'armour-hit':.023,'armour-break':.032,parry:.031,'gold-release':.016};
 
 export function pixelTrack(mode,index=0){
  if(mode==='intro')return 'menu';
@@ -60,7 +76,9 @@ export function pixelAudioCues(before,run,scene){
  if(before.index!==run.index)return ['stage'];
  if(before.phase==='dead'&&run.phase==='playing'||run.sceneTime<before.time)return ['respawn'];
  const after=pixelAudioFrame(run,scene),cues=[];
- if(['jump','bump','stomp','slash','strike','pogo','parry','boss-phase'].includes(run.event))cues.push(run.event);
+ if(run.hell){
+  if(after.time>before.time)cues.push(...run.troll.combat.sounds);
+ }else if(['jump','bump','stomp'].includes(run.event))cues.push(run.event);
  if(Number.isFinite(after.dash)&&after.dash!==before.dash)cues.push('dash');
  if(after.broken>before.broken)cues.push('break');
  if(after.checkpoint&&after.checkpoint!==before.checkpoint)cues.push('checkpoint');
@@ -184,8 +202,8 @@ export function createPixelAudio(openContext){
    music.gain.setTargetAtTime(musicLevel*.44,now,.025);
    music.gain.setTargetAtTime(musicLevel,now+.4,.19);
   }
+  const offset=cueSpacing[key]??.074;
   for(const [i,[hz,endHz,length,volume,wave]] of tonesForEvent.entries()){
-   const offset=key==='jump'?.016:.074;
    const tone=note(context,fx,{at:now+i*offset,hz,endHz,length,volume,wave});
    tone.addEventListener('ended',()=>tones.delete(tone),{once:true});
    tones.add(tone);

@@ -1,13 +1,14 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-dash-3';
+import {heartRounds} from './jiajia-pixel-heart.js?v=hell-entrance-7';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-entrance-7';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-dash-3';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-dash-3';
-import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-dash-3';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-dash-3';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-entrance-7';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-entrance-7';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-entrance-7';
+import {drawWorld} from './jiajia-pixel-art.js?v=hell-entrance-7';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -29,6 +30,7 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
    <button type="button" data-pixel-key="right" aria-label="向右" disabled>▶</button></div>
   <button type="button" data-pixel-key="interact" disabled>互动 E</button><button type="button" data-pixel-key="jump" disabled>跳跃</button>
   <div class="pixel-combat-pad" hidden><button type="button" data-pixel-key="attack" disabled>攻击</button><button type="button" data-pixel-key="attack-up" disabled>上劈</button><button type="button" data-pixel-key="attack-down" disabled>下劈</button><button type="button" data-pixel-key="dash" aria-label="短冲刺 L" disabled>冲刺</button></div>
+  <div class="pixel-heart-pad" hidden><button type="button" data-pixel-key="heart-up" aria-label="爱心向上" disabled>▲</button><button type="button" data-pixel-key="heart-down" aria-label="爱心向下" disabled>▼</button></div>
  </div>
  <button type="button" data-pixel-action="retry">重生 R</button><div class="pixel-settings"></div></div>
  <span class="pixel-character-status" role="status">珈珈正在换上冒险装…</span><p class="pixel-help" id="pixel-controls-help">方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。</p>
@@ -314,10 +316,11 @@ function screenCamera(scene){
 }
 function paint(){
  const scene=sceneFor(run);
- const view=screenCamera(scene);
- const sceneName=run?.hell?'地狱挑战 · '+(run.hellTraining?'战斗教学 · '+(run.hellLesson+1)+' / '+practiceLessons.length:scene.markers[hellSection(run.player.x)].name):run?`第 ${Math.floor(run.index/10)+1} 章 · ${['先别相信地板','云也会记仇','这门不太礼貌','先让大王过去','开发者还没下班'][Math.floor(run.index/10)]}｜${run.index+1} / ${scenes.length} · ${scene.name}`:scene.name;
+ const view=screenCamera(scene),heart=run?.troll?.combat?.heart;
+ gameConsole.classList.toggle('is-heart-trial',Boolean(heart));
+ const sceneName=heart?'卷轴监工 · 最后阶段 · 躲避弹幕':run?.hell?'地狱挑战 · '+(run.hellTraining?'战斗教学 · '+(run.hellLesson+1)+' / '+practiceLessons.length:scene.markers[hellSection(run.player.x)].name):run?`第 ${Math.floor(run.index/10)+1} 章 · ${['先别相信地板','云也会记仇','这门不太礼貌','先让大王过去','开发者还没下班'][Math.floor(run.index/10)]}｜${run.index+1} / ${scenes.length} · ${scene.name}`:scene.name;
  if(sceneLabel.textContent!==sceneName)sceneLabel.textContent=sceneName;
- const compactName=run?.hellTraining?'教学 '+(run.hellLesson+1)+' / '+practiceLessons.length:run?.hell?'地狱 '+(hellSection(run.player.x)+1)+' / '+sceneFor(run).markers.length:run?`${run.index+1} / ${scenes.length}`:'';
+ const compactName=heart?'终局 '+(heart.round+1)+' / '+heartRounds.length:run?.hellTraining?'教学 '+(run.hellLesson+1)+' / '+practiceLessons.length:run?.hell?'地狱 '+(hellSection(run.player.x)+1)+' / '+sceneFor(run).markers.length:run?`${run.index+1} / ${scenes.length}`:'';
  if(compactSceneLabel.textContent!==compactName)compactSceneLabel.textContent=compactName;
  const deaths='倒下 '+(run?.deaths||0)+' 次';
  if(deathsLabel.textContent!==deaths)deathsLabel.textContent=deaths;
@@ -325,11 +328,12 @@ function paint(){
  const label=root.querySelector('.pixel-world-label');const caption=run&&scene.remastered?actionCaption(run,scene):'';label.hidden=!(prompt||caption)||!isRunning();label.textContent=prompt?'E / 互动 · '+prompt:caption;
  root.querySelector('[data-pixel-key="interact"]').hidden=!prompt;
  if((prompt||caption)&&run){const width=stage.clientWidth,height=stage.clientHeight,half=label.offsetWidth/2,top=label.offsetHeight;label.style.left=Math.max(half+8,Math.min(width-half-8,(run.player.x-view.x+6)/view.width*width))+'px';label.style.top=Math.max(top+8,Math.min(height-8,(run.player.y-view.y-12)/view.height*height))+'px';}
- root.querySelector('.pixel-combat-pad').hidden=!run?.hell;
+ root.querySelector('.pixel-combat-pad').hidden=!run?.hell||Boolean(heart);
+ root.querySelector('.pixel-heart-pad').hidden=!heart;
  root.querySelector('[data-pixel-key="dash"]').classList.toggle('is-cooling',Boolean(run?.hell&&!hellDashReady(run)));
  paintNoviceButton();
  const speech=run&&run.elapsed-(run.noviceAt??-Infinity)<4?novicePrompts[run.noviceStep]:run?.message||'';
- root.querySelector('.pixel-help').textContent=run?.hell?'A / D 移动，空格或 K 跳。J 攻击，W＋J 上劈，S＋J 下劈，L 短冲刺。':'方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。';
+ root.querySelector('.pixel-help').textContent=heart?'方向键或 WASD 移动爱心，躲过五轮弹幕。':run?.hell?'A / D 移动，空格或 K 跳。J 攻击，W＋J 上劈，S＋J 下劈，L 短冲刺。':'方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。';
  root.querySelector('[data-pixel-key="interact"]').setAttribute('aria-label',prompt?'互动：'+prompt:'互动');
  if(message.textContent!==speech)message.textContent=speech;
  drawWorld(ctx,scene,run,motion.matches,view,gait);
@@ -344,13 +348,16 @@ function frame(now){
    accumulator-=stepTime;
    const active=[...held.values()];
    const direction=Number(active.includes('right'))-Number(active.includes('left'));
+   const heart=run.troll?.combat?.heart;
+   const vertical=heart?Number(active.includes('heart-down')||held.has('KeyS')||held.has('ArrowDown'))
+    -Number(active.includes('heart-up')||held.has('KeyW')||held.has('ArrowUp')):0;
    const ev=eventQueue.shift();
    if(!run.hell){
     if(ev){challenge.record(0,eventBits[ev.type],{x:ev.x||0,y:ev.y||0});playStep({direction:0,jump:false,event:ev});}
     challenge.record(direction,(pendingJump?1:0)|(pendingInteract?2:0));
    }
    if(run.hell&&ev?.type==='cancel-sign')playStep({direction:0,event:ev});
-   playStep({direction,jump:pendingJump,interact:pendingInteract,dash:pendingDash,attack:pendingAttack?.keyboard?hellAttackAim(held)??pendingAttack.direction:pendingAttack?.direction,event:run.hell&&ev?.type!=='cancel-sign'?ev:undefined});
+   playStep({direction,vertical,jump:pendingJump,interact:pendingInteract,dash:pendingDash,attack:pendingAttack?.keyboard?hellAttackAim(held)??pendingAttack.direction:pendingAttack?.direction,event:run.hell&&ev?.type!=='cancel-sign'?ev:undefined});
    pendingJump=false;pendingInteract=false;pendingAttack=null;pendingDash=false;
    if(run.event==='training-end'){
     try{localStorage.setItem(hellTutorialKey,'yes')}catch{}
@@ -478,7 +485,9 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();if(!event.repeat)retry();
   return;
  }
- const key=(run.hell?hellKeyboardAction(event.code):undefined)??keys.get(event.code);
+ const verticalKey=run.troll?.combat?.heart&&(['KeyW','ArrowUp'].includes(event.code)?'heart-up':
+  ['KeyS','ArrowDown'].includes(event.code)?'heart-down':null);
+ const key=verticalKey||(run.hell?hellKeyboardAction(event.code):undefined)||keys.get(event.code);
  if(!key||(event.code==='Space'&&document.activeElement.matches('button,input,a')))return;
  event.preventDefault();
  if(!event.repeat)press(event.code,key);
@@ -520,7 +529,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-dash-3').then(module=>{
+import('./jiajia-pixel-audio.js?v=hell-entrance-7').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);
@@ -553,7 +562,7 @@ function signPreview(gesture,scene){
 }
 function paintObjects(scene){
  if(run?.phase!=='playing')abandonSignDrag();
- if(!run||!isRunning()){abandonSignDrag();paintHudAttacks();root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();uiScene=-1;return}
+ if(!run||!isRunning()||run.troll?.combat?.heart){abandonSignDrag();paintHudAttacks();root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();uiScene=-1;return}
  if(uiScene!==run.index){root.querySelector('.pixel-sign-caption')?.remove();objects.replaceChildren();signGesture=null;uiScene=run.index;if(scene.troll===28){for(const name of ['吴彦祖','彭于晏','玩家自己','陈冠希']){const b=document.createElement('button');b.textContent=name;b.dataset.quiz='1';b.onclick=()=>queueEvent({type:'answer'});objects.append(b)}}}
  paintHudAttacks();
  for(const b of objects.querySelectorAll('[data-quiz]'))b.hidden=run.player.x<scene.exit.x-160||run.troll.open;
@@ -608,6 +617,7 @@ function paintObjects(scene){
   if(!drag.pausePanel)caption.textContent=drag.lines?.join('\n')||drag.text;
   caption.setAttribute('aria-label',drag.bridge?drag.text+'，已架在坑中':drag.text+'，拖动移动，或点选后点击空位放置');
   caption.classList.toggle('pixel-finale-sign',scene.troll===50||scene.hell);
+  caption.classList.toggle('pixel-hell-sign',Boolean(scene.hell));
   caption.classList.toggle('is-bridge',Boolean(drag.bridge));
   caption.style.width=box.width+'px';caption.style.setProperty('min-height',box.height+'px','important');
   caption.style.left=box.left+'px';caption.style.top=box.top+'px';

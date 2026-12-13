@@ -1,3 +1,4 @@
+import {createHeartTrial,advanceHeartTrial} from './jiajia-pixel-heart.js?v=hell-entrance-7';
 const box=(x,y,w,h)=>({x,y,w,h});
 const touches=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -34,6 +35,7 @@ const patterns=[
  ['shield','gate','sweep','pages'],
  ['chain','uppercut','shield','gate'],
 ];
+const parryMoves=new Set(['volley','shield','chain']);
 const telegraph={
  sweep:'卷轴监工压低帽子。准备越过冲刺。',volley:'两排纸弹错开飞来，金边泡泡可以弹回。',
  pages:'落笔的地方会先亮黄。',shield:'护壳打开前，金边泡泡可以打破它。',
@@ -43,9 +45,9 @@ const telegraph={
 export function resetCombat(run){
  const lesson=run.hellLesson??0;
  run.troll.combat={
-  swing:null,queued:null,next:0,hits:0,bounces:0,parries:0,boltSerial:0,bolts:[],
+  swing:null,queued:null,next:0,hits:0,bounces:0,parries:0,boltSerial:0,bolts:[],sounds:[],
   training:run.hellTraining?{start:run.sceneTime,lesson,shot:-1,comboHits:0,boarded:false,transferred:false}:null,
-  boss:null,finished:false,dash:{startedAt:-Infinity,direction:1,airUsed:false},
+  boss:null,heart:null,finished:false,dash:{startedAt:-Infinity,direction:1,airUsed:false},
  };
 }
 export function hellDashActive(run){
@@ -148,14 +150,20 @@ function relativeSweep(a,b,oldTarget,target){
  }
  return enter;
 }
-function pushBolt(c,x,y,vx,vy,parry=false,warning=.2){
- c.bolts.push({...box(x,y,parry?10:7,parry?10:7),id:'hell-combat-bolt-'+ ++c.boltSerial,vx,vy,parry,warning,life:2.8,owner:'enemy'});
+function combatSound(c,cue){
+ if(!c.sounds.includes(cue))c.sounds.push(cue);
+}
+function pushBolt(c,x,y,vx,vy,parry=false,warning=.2,source){
+ if(parry)combatSound(c,'gold-charge');
+ c.bolts.push({...box(x,y,parry?10:7,parry?10:7),id:'hell-combat-bolt-'+ ++c.boltSerial,vx,vy,parry,warning,windup:warning,life:2.8,owner:'enemy',source});
 }
 function tickBolts(c,dt){
  for(const bolt of c.bolts){
   bolt.old={x:bolt.x,y:bolt.y,w:bolt.w,h:bolt.h};
   bolt.life-=dt;
+  const wasCharging=bolt.warning>0;
   bolt.warning-=dt;
+  if(wasCharging&&bolt.warning<=0&&bolt.parry)combatSound(c,'gold-release');
   if(bolt.warning<=0){bolt.x+=bolt.vx*dt;bolt.y+=bolt.vy*dt;}
  }
  c.bolts=c.bolts.filter(b=>b.life>0&&b.y>-90&&b.y<245);
@@ -189,7 +197,7 @@ function tickTraining(run){
   if(phase!==drill.shot){
    drill.shot=phase;
    const stand=practiceReceiver(lesson);
-   pushBolt(c,stand.x,transfer?108:147,-125,0,transfer||phase%2===1,.24);
+   pushBolt(c,stand.x,transfer?108:147,-125,0,transfer||phase%2===1,.32,'training');
   }
  }
 }
@@ -208,11 +216,20 @@ function spawnBoss(){
  const x=combatLayout.boss.center;
  return {...box(x,125,36,35),id:'hell-boss',name:'卷轴监工',hp:24,maxHp:24,phase:1,turn:0,mode:'windup',age:0,move:'sweep',origin:x,stun:0};
 }
+export function bossParryCue(b){
+ if(b?.hp&&b.mode==='windup'&&parryMoves.has(b.move)){
+  const side=b.facing??-1,edge=side<0?b.x:b.x+b.w;
+  return {...box(edge+(side<0?-2:-8),140,10,10),type:'parry-bolt',warning:true,progress:Math.min(1,b.age/.54),vx:side*144,vy:0};
+ }
+ return null;
+}
 function emitBoss(c,b){
- if(b.move==='volley'||b.move==='shield'||b.move==='chain'){
-  pushBolt(c,b.x+2,140,-144,0,true,.18);
-  pushBolt(c,b.x+6,153,-144,0,false,.49);
-  pushBolt(c,b.x+42,137,140,3,false,.31);
+ if(parryMoves.has(b.move)){
+  const side=b.facing,edge=side<0?b.x:b.x+b.w;
+  const goldDelay=b.move==='chain'?.94:.31;
+  pushBolt(c,edge+(side<0?-2:-8),140,side*144,0,true,goldDelay,b.id);
+  pushBolt(c,edge+(side<0?0:-6),153,side*144,0,false,goldDelay+.25,b.id);
+  pushBolt(c,edge+(side<0?b.w+6:-13),137,-side*140,3,false,.36,b.id);
  }
  if(b.move==='pages'||b.move==='gate'){
   for(const i of [0,1,2])pushBolt(c,b.target+(i-1)*38,54,0,165,false,.32+i*.10);
@@ -238,10 +255,10 @@ function tickBoss(run,dt){
  b.stun=Math.max(0,b.stun-dt);
  if(b.stun)return;
  b.age+=dt;
+ if(b.mode==='windup'&&b.age<.27)b.facing=p.x+p.w/2<b.x+b.w/2?-1:1;
  if(b.mode==='windup'&&b.age>=.54){
   b.age=0;b.mode='attack';b.origin=b.x;
   b.target=clamp(p.x,combatLayout.boss.left+55,combatLayout.boss.right-58);
-  b.facing=p.x<b.x?-1:1;
   emitBoss(c,b);
  }else if(b.mode==='attack'){
   if(b.move==='sweep'){
@@ -251,7 +268,7 @@ function tickBoss(run,dt){
   if(b.age>=.64){b.y=125;b.mode='recover';b.age=0;}
  }else if(b.mode==='recover'&&b.age>(b.phase===3?.48:.64)){
   const phase=b.hp<=8?3:b.hp<=16?2:1;
-  if(phase!==b.phase){b.phase=phase;run.event='boss-phase';}
+  if(phase!==b.phase){b.phase=phase;run.event='boss-phase';combatSound(c,'boss-phase');}
   b.turn++;
   const sequence=patterns[b.phase-1];
   b.move=sequence[b.turn%sequence.length];
@@ -270,20 +287,37 @@ function hurtBoss(run,damage,reflected){
  if(!b?.hp||!reflected&&b.mode!=='recover'&&!b.stun)return false;
  b.hp=Math.max(0,b.hp-damage);
  if(reflected){b.stun=.49;b.mode='recover';b.age=0;}
- if(!b.hp){c.finished=true;c.bolts=[];run.message='监工倒下了。真门已经出现，点开后从门里出去。';}
+ combatSound(c,!b.hp?'heart-start':reflected?'boss-break':'boss-hit');
+ if(!b.hp){
+  b.phase=4;b.mode='heart';
+  c.heart=createHeartTrial();
+  c.bolts=[];
+  c.queued=null;c.swing=null;
+  run.message='卷轴展开了。用方向键或 WASD 移动爱心，躲过五轮弹幕。';
+ }
  return true;
 }
 
 function cloudVolley(run,monsters){
  const p=run.player,time=run.sceneTime,c=run.troll.combat;
  for(const m of monsters){
-  if(m.kind!=='bubble-cloud'||time<(m.nextShot??0)||Math.abs(p.x-m.x)>74||Math.abs(p.y-m.y)>48)continue;
-  m.nextShot=time+2.32;
-  const aim=Math.atan2(p.y+p.h/2-m.y-m.h/2,p.x+p.w/2-m.x-m.w/2);
-  for(const [i,offset] of [-.37,0,.37].entries()){
-   pushBolt(c,m.x+m.w/2,m.y+m.h/2,Math.cos(aim+offset)*105,Math.sin(aim+offset)*105,i===1,.33+i*.08);
+  if(!m.parryLane||!p.grounded||p.x<m.parryLane.from||p.x>m.parryLane.to||time<(m.nextShot??0))continue;
+  m.nextShot=time+2.45;
+  const {x,y}=m.parryLane;
+  if(!m.shownParry){
+   m.shownParry=true;
+   run.message='云团在亮金光。金边弹会平着飞过来，可以迎面弹回。';
   }
+  pushBolt(c,x,y,-108,0,true,.56,m.id);
+  pushBolt(c,x+1,y,-114,-37,false,.8,m.id);
+  pushBolt(c,x+1,y,-117,24,false,.94,m.id);
  }
+}
+function damageMonster(c,monster){
+ monster.hp=Math.max(0,(monster.hp??1)-1);
+ if(!monster.hp){monster.alive=false;monster.fell=true;}
+ if(monster.kind==='helmet'||monster.kind==='shell')combatSound(c,monster.hp?'armour-hit':'armour-break');
+ else combatSound(c,monster.hp?'strike':'enemy-down');
 }
 function reflectHits(run,monsters,firstDanger){
  const c=run.troll.combat,boss=c.boss;
@@ -298,15 +332,14 @@ function reflectHits(run,monsters,firstDanger){
   const {target}=hit;
   bolt.life=0;
   if(target===boss)hurtBoss(run,3,true);
-  else{
-   target.hp=Math.max(0,(target.hp??1)-1);
-   if(!target.hp){target.alive=false;target.fell=true;}
-  }
+  else damageMonster(c,target);
  }
 }
 
 export function tickCombat(run,input,dt,previous){
  const p=run.player,c=run.troll.combat,time=run.sceneTime;
+ c.sounds.length=0;
+ if(run.event==='jump'||run.event==='bump')combatSound(c,run.event);
  const aim=hellCombatKeys.includes(input.attack)?input.attack:null;
  if(aim&&!(aim==='down'&&p.grounded&&previous.grounded))c.queued={dir:aim,at:time};
  if(c.queued&&time-c.queued.at>timing.buffer)c.queued=null;
@@ -315,7 +348,7 @@ export function tickCombat(run,input,dt,previous){
   c.swing={dir,facing:p.facing,at:time,touched:[]};
   c.next=time+timing.windup+timing.active+timing.recovery;
   c.queued=null;
-  run.event='slash';
+  run.event='slash';combatSound(c,'slash');
  }
  tickTraining(run);
  if(!run.hellTraining)tickBoss(run,dt);
@@ -352,24 +385,32 @@ export function tickCombat(run,input,dt,previous){
     swing.reflected=true;
     target.owner='player';target.parry=false;target.life=1.55;
     target.old={x:target.x,y:target.y,w:target.w,h:target.h};
-    target.vx=boss?.hp?Math.sign(boss.x+18-target.x)*224:-target.vx*1.65;
-    target.vy=boss?.hp?clamp((boss.y+17-target.y)*2.2,-91,91):-target.vy;
-    c.parries++;run.event='parry';
+    const source=target.source===boss?.id?boss:monsters.find(m=>m.id===target.source);
+    if(source&&source.alive!==false){
+     const dx=source.x+source.w/2-target.x-target.w/2,dy=source.y+source.h/2-target.y-target.h/2;
+     const travel=Math.hypot(dx,dy)||1;
+     target.vx=224*dx/travel;target.vy=224*dy/travel;
+    }else{
+     target.vx*=-1.65;target.vy*=-1;
+    }
+    c.parries++;run.event='parry';combatSound(c,'parry');
 
    }else{
     const tutorialAim=c.training?practiceLessons[run.hellLesson].aim:null;
     if(c.training&&(tutorialAim==='combo'||tutorialAim==='transfer'?swing.dir!=='down':tutorialAim!==swing.dir))continue;
     if(target===boss){if(!hurtBoss(run,1,false))continue;}
     else if(!c.training){
-     if(target.kind==='shell'&&swing.dir==='forward'&&Math.sign(p.x+p.w/2-target.x-target.w/2)===Math.sign(target.vx))continue;
-     target.hp=(target.hp??1)-1;
-     if(!target.hp){target.alive=false;target.fell=true;}
-    }
+     if(target.kind==='shell'&&swing.dir==='forward'&&Math.sign(p.x+p.w/2-target.x-target.w/2)===Math.sign(target.vx)){
+      combatSound(c,'guard-block');
+      continue;
+     }
+     damageMonster(c,target);
+    }else combatSound(c,target.kind==='helmet'?'armour-hit':'strike');
     c.hits++;run.event='strike';
     if(swing.dir==='down'&&!swing.boosted&&(!p.grounded||!previous.grounded)){
      swing.boosted=true;swing.bounceTarget=target.id;swing.bounceAt=time;p.vy=-263;p.grounded=false;p.buffer=0;p.coyote=0;
      p.y=Math.min(p.y,target.y-p.h-1.5);
-     c.bounces++;run.event='pogo';
+     c.bounces++;run.event='pogo';combatSound(c,'pogo');
      if(c.training&&tutorialAim==='combo'&&++c.training.comboHits===3)advanceLesson(run);
      if(c.training&&tutorialAim==='transfer'){
       c.training.comboHits++;
@@ -378,7 +419,7 @@ export function tickCombat(run,input,dt,previous){
     }
     if(c.training&&tutorialAim===swing.dir)advanceLesson(run);
    }
-   if(swing.boosted||run.event==='training-end')break;
+   if(swing.boosted||c.heart||run.event==='training-end')break;
   }
  }
  if(c.training&&(practiceLessons[run.hellLesson].aim==='parry'||c.training.transferred)){
@@ -389,12 +430,30 @@ export function tickCombat(run,input,dt,previous){
  if(!run.hellTraining)reflectHits(run,monsters,firstDanger);
  c.bolts=c.bolts.filter(b=>b.life>0);
  const danger=firstDanger();
- if(!danger||c.finished&&danger.hazard.owner)return;
+ if(!danger||c.heart)return;
  const {hazard}=danger;
  run.lastThreat=hazard.id;
  run.trollDeath=hazard===boss?'撞到了卷轴监工。':hazard.owner?'撞上了纸弹。':'碰到怪物了。下劈先命中才会反弹。';
 }
+export function tickHellHeart(run,input,dt){
+ const c=run.troll.combat;
+ c.sounds.length=0;
+ const result=advanceHeartTrial(c.heart,input,dt,run.noviceStep===2);
+ if(result.cue)combatSound(c,result.cue);
+ if(result.cleared){
+  c.heart=null;
+  c.finished=true;
+  c.dash.startedAt=-Infinity;c.dash.airUsed=false;
+  Object.assign(run.player,{x:7402,y:143,vy:0,facing:1,grounded:true,buffer:0,coyote:0});
+  run.message='撑过了最后一轮。监工倒下了，真门就在右边。';
+  combatSound(c,'boss-down');
+ }
+ return result.failed;
+}
 export function combatHazards(run){
  const c=run.troll.combat;
- return c.bolts.map(b=>({...b,warning:b.warning>0,type:b.owner==='player'?'reflected':b.parry?'parry-bolt':'bolt'}));
+ return c.bolts.filter(b=>b.warning<=.25||b.parry||b.vy>100).map(b=>({
+  ...b,warning:b.warning>0,progress:Math.max(0,1-b.warning/(b.windup||1)),
+  type:b.owner==='player'?'reflected':b.parry?'parry-bolt':'bolt',
+ }));
 }

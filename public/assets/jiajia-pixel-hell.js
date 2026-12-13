@@ -1,4 +1,4 @@
-import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-dash-3';
+import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-entrance-7';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -22,20 +22,20 @@ const flag=(id,x,y=160)=>s.checkpoints.push({id,start:[x,y],box:B(x-8,y-17,22,17
 const fake=(kind,x,y)=>s.fakeFlags.push({kind,x,y,id:'hell-fake-'+kind});
 const section=(x,name,hint)=>s.markers.push({x,name,hint});
 
-section(0,'低顶入场','低顶会截断跳跃。先站稳，看到拨杆的方向提示再跳。');
+section(0,'拉杆入场','留意尖刺和拉杆后的弹幕。看到方向提示后，再按新的方向起跳。');
 P(F(-710,703),F(-7,157),F(263,177));
-step(167,146,25);step(209,133,30);P(B(264,99,66,9));
+step(167,146,25);step(209,133,30);
 spike(87,150,11);spike(281,152,10,8);spike(341,150,13);spike(393,150,11);
 lever(1,315,126,34);
 
-section(440,'七板连跳','板子会换落点。落刺的黄线钉住那一刻的位置，听见拨杆声时记得换键。');
+section(440,'七板连跳','有些板会移动或碎裂。第六块可以站稳休息，听见拨杆声时记得换键。');
 P(F(440,54),F(838,42));
 board('hell-slide','slide',512,143,27);
 board('hell-sink','sink',552,126,27);
 board('hell-pop','spike',594,145,33);
 board('hell-crack','crumble',642,124,31);
 board('hell-lift','lift',688,144,29);
-board('hell-target','drop',733,120,35);
+step(733,120,35);
 board('hell-narrow','retract',785,143,30);
 lever(2,658,88,36);lever(3,803,103,40);
 Object.assign(s.levers.at(-2),{board:'hell-crack',offset:16});
@@ -192,7 +192,7 @@ s.guards=[
  airGuard(3370,2,22,7),groundGuard(3627,160,3599,3642,41,'dash'),
  airGuard(4150,66,17,9),groundGuard(4368,160,4360,4401,40,'jump'),
  airGuard(4950,80,19,13),groundGuard(5360,160,5325,5355,52,'dash'),
- airGuard(5580,70,18,7,'bubble-cloud'),groundGuard(5893,160,5888,5916,48,'jump'),
+ {...airGuard(5633,126,0,2,'bubble-cloud'),parryLane:{from:5555,to:5588,x:5626,y:139}},groundGuard(5893,160,5888,5916,48,'jump'),
  groundGuard(6243,160,6235,6270,51,'dash'),
 ].map((guard,i)=>({...guard,id:'hell-guard-'+i,alive:true,vy:0}));
 
@@ -285,7 +285,7 @@ function openHellExit(r){
  r.message='真门正在打开。靠近门即可通关。';
 }
 export function hellEvent(r,e,view){
- if(r.phase!=='playing'||r.hellTraining)return;
+ if(r.phase!=='playing'||r.hellTraining||r.troll.combat.heart)return;
  const t=r.troll,point=B(e.x,e.y,1,1);
  if(e.type==='sign-recover'&&canRecoverHellSign(r)){
   Object.assign(t.drag,{x:3540,y:66});
@@ -342,11 +342,11 @@ function crossfireHazards(r,out){
    if(age<-.30||age>.97)continue;
    const x=locked?(t.at[id+'-lock']??group.origin):group.origin+offset;
    if(age<0){
-    out.push({...B(x,y,8,8),type:'bolt',warning:true,id});
-    if(locked)out.push({...B(x,148,10,3),type:'bolt',warning:true,id});
+    out.push({...B(x,y,8,8),type:'bolt',warning:true,windup:.30,progress:1+age/.30,id,vx,vy,emitter:true,aimAt:locked?148:undefined});
     continue;
    }
-   out.push({...B(x+vx*age,y+vy*age,8,8),type:'bolt',id});
+   out.push({...B(x,y,8,8),type:'emitter',warning:true,id:id+'-emitter'});
+   out.push({...B(x+vx*age,y+vy*age,8,8),type:'bolt',id,vx,vy});
   }
  }
 }
@@ -356,9 +356,9 @@ export function hellHazards(r){
  crossfireHazards(r,out);
  for(const b of s.boards){
   const age=time-(t.at[b.id]??Infinity),land=time-(t.at[b.id+'-land']??Infinity);
-  if(b.kind==='spike'&&land>=0&&land<1.45)out.push({...B(b.x+5,b.y-10,b.w-5,10),type:'spike',warning:land<.48,id:b.id});
+  if(b.kind==='spike'&&land>=0&&land<1.45)out.push({...B(b.x+5,b.y-10,b.w-5,10),type:'spike',warning:land<.48,progress:Math.min(1,land/.48),mechanical:true,id:b.id});
   if(b.kind==='drop'){
-   const fall=(age,delay,x)=>{if(age>=0&&age<delay+.55)out.push({...B(x,age<delay?b.y-10:b.y-54+(age-delay)*196,14,10),type:'spike',warning:age<delay,id:b.id});};
+   const fall=(age,delay,x)=>{if(age>=0&&age<delay+.55)out.push({...B(x,age<delay?b.y-10:b.y-54+(age-delay)*196,14,10),type:'spike',warning:age<delay,progress:Math.min(1,age/delay),falling:true,id:b.id});};
    fall(age,.42,b.x+b.w-9);
    fall(land-.11,.29,t.at[b.id+'-target']??b.x);
   }
@@ -366,14 +366,14 @@ export function hellHazards(r){
  if(!t.roofOn)out.push({...s.roofSpikes,type:'spike'});
  for(const f of t.fakeFlags){
   const age=time-(t.at[f.id]??Infinity);
-  if(f.kind==='sink'&&age>=0&&age<1.5)out.push({...B(f.x-5,f.y-10,20,10),type:'spike',warning:age<.44,id:f.id});
+  if(f.kind==='sink'&&age>=0&&age<1.5)out.push({...B(f.x-5,f.y-10,20,10),type:'spike',warning:age<.44,progress:Math.min(1,age/.44),mechanical:true,id:f.id});
   if(f.kind==='cheer'&&age>=0&&age<.96)out.push({...B(f.x-5,age<.47?f.y-10:f.y-74+(age-.47)*180,20,12),type:age<.47?'spike':'poop',warning:age<.47,id:f.id});
  }
  for(const cloud of s.rain){
   const age=time-(t.at[cloud.id]??Infinity);
   for(const [delay,offset] of [[0,0],[.38,20]]){
    const a=age-delay;
-   if(a>=0&&a<1.15)out.push({...B(cloud.x+offset,a<.35?147:cloud.y+(a-.35)*186,13,12),type:a<.35?'spike':'poop',warning:a<.35,id:cloud.id});
+   if(a>=0&&a<1.15)out.push({...B(cloud.x+offset,a<.35?147:cloud.y+(a-.35)*186,13,12),type:a<.35?'spike':'poop',warning:a<.35,progress:Math.min(1,a/.35),cloudDrop:true,id:cloud.id});
   }
  }
  const age=time-(t.at.doorAmbush??Infinity);
