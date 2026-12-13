@@ -1,4 +1,4 @@
-import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-final-flag-9';
+import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-boss-arena-10';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -150,8 +150,8 @@ s.doorAmbush={from:6335,home:6430,end:6360};
 flag('hell-pogo-entry',6452);
 section(6482,'无地板下劈长廊','裸踩会倒下。用下劈命中头盔史莱姆，空中修正，再接下一只。');
 P(F(7166,592));
-flag('hell-boss-entry',7306);
-section(7330,'卷轴监工','金色描边的纸弹可以弹反。看清冲刺和恢复，再攻击监工。');
+flag('hell-boss-entry',combatLayout.boss.approach);
+section(7330,'卷轴监工','进入战场后左右恢复正常。冲刺前地面会亮起，留出起跳空间。金边纸弹可以弹反。');
 s.pogo=Array.from({length:14},(_,i)=>({...B(6507+i*47,148,20,13),id:'hell-helmet-'+i,home:6507+i*47,height:147-(i%3===1?7:0),range:i<4?4:i<10?7:10,rise:i<4?3:6,tempo:1.3+(i%3)*.16,offset:i*1.3,hp:3,maxHp:3,kind:'helmet',pogo:true,alive:true}));
 spike(6780,51,10,11,true);spike(6968,51,12,13,true);spike(7107,55,11,12,true);
 s.pogoWalls=[{...B(6810,52,10,27),id:'hell-pogo-wall-a',dx:12,dy:19,rate:1.4},{...B(7015,51,10,27),id:'hell-pogo-wall-b',dx:10,dy:20,rate:1.5}];
@@ -203,7 +203,7 @@ export function hellSection(x){return Math.max(0,s.markers.findLastIndex(m=>m.x<
 export function resetHell(r,prior){
  const saved=r.checkpoint?.hell;
  const t=r.troll;
- t.reverse=Boolean(saved?.reverse);
+ t.reverse=r.player.x<combatLayout.boss.approach&&Boolean(saved?.reverse);
  for(const head of saved?.heads||[])r.revealed.add(head);
  t.drag={...s.sign,...(prior?.drag??saved?.sign)};
  t.roofDone=Boolean(saved?.roofDone);
@@ -261,6 +261,7 @@ export function hellSolids(r){
 }
 export function hellControl(r,input){
  const p=r.player,t=r.troll;
+ if(p.x>=combatLayout.boss.approach)t.reverse=false;
  if(input.interact&&!r.hellTraining)openHellExit(r);
  const active=p.x>=s.gravityZone[0]&&p.x<s.gravityZone[1];
  if(active&&input.jump){t.gravity*=-1;p.vy=0;}

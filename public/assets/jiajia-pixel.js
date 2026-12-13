@@ -1,14 +1,14 @@
-import {heartRounds} from './jiajia-pixel-heart.js?v=hell-final-flag-9';
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-final-flag-9';
+import {heartRounds} from './jiajia-pixel-heart.js?v=hell-boss-arena-10';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-boss-arena-10';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-final-flag-9';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-final-flag-9';
-import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-final-flag-9';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-final-flag-9';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-boss-arena-10';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-boss-arena-10';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-boss-arena-10';
+import {drawWorld} from './jiajia-pixel-art.js?v=hell-boss-arena-10';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -529,7 +529,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-final-flag-9').then(module=>{
+import('./jiajia-pixel-audio.js?v=hell-boss-arena-10').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);

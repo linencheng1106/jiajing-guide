@@ -1,7 +1,7 @@
 import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=soft-footsteps-1';
-import {tickCombat,hellDashActive} from './jiajia-pixel-combat.js?v=hell-final-flag-9';
-import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-final-flag-9';
+import {tickCombat,hellDashActive} from './jiajia-pixel-combat.js?v=hell-boss-arena-10';
+import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-boss-arena-10';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);

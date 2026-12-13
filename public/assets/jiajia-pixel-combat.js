@@ -1,9 +1,10 @@
-import {createHeartTrial,advanceHeartTrial} from './jiajia-pixel-heart.js?v=hell-final-flag-9';
+import {createHeartTrial,advanceHeartTrial} from './jiajia-pixel-heart.js?v=hell-boss-arena-10';
 const box=(x,y,w,h)=>({x,y,w,h});
 const touches=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const timing={windup:.05,active:.075,recovery:.17,buffer:.093};
 const dashTiming={duration:10/120,cooldown:.62,speed:252};
+const bossSweepSpeed=213,bossAttackTime=.64;
 export const hellCombatKeys=['forward','up','down'];
 const hellAimKeys=new Map([['KeyW','up'],['ArrowUp','up'],['KeyS','down'],['ArrowDown','down']]);
 export function hellKeyboardAction(code){
@@ -28,7 +29,7 @@ export const practiceLessons=[
 export const combatLayout={
  trainingStart:-678,
  pit:{left:6482,right:7166},
- boss:{left:7330,right:7705,center:7535},
+ boss:{approach:7306,left:7310,right:7705,trigger:7354,center:7535,sweepMin:7388,sweepMax:7614},
 };
 const patterns=[
  ['sweep','volley','pages'],
@@ -36,6 +37,12 @@ const patterns=[
  ['chain','uppercut','shield','gate'],
 ];
 const parryMoves=new Set(['volley','shield','chain']);
+function bossSweepX(origin,facing,age){
+ return clamp(origin+facing*age*bossSweepSpeed,combatLayout.boss.sweepMin,combatLayout.boss.sweepMax);
+}
+export function bossSweepEnd(b){
+ return bossSweepX(b.x,b.facing??-1,bossAttackTime);
+}
 const telegraph={
  sweep:'卷轴监工压低帽子。准备越过冲刺。',volley:'两排纸弹错开飞来，金边泡泡可以弹回。',
  pages:'落笔的地方会先亮黄。',shield:'护壳打开前，金边泡泡可以打破它。',
@@ -235,7 +242,7 @@ function emitBoss(c,b){
   for(const i of [0,1,2])pushBolt(c,b.target+(i-1)*38,54,0,165,false,.32+i*.10);
  }
  if(b.move==='chain'){
-  pushBolt(c,combatLayout.boss.left+18,150,178,0,false,.15);
+  pushBolt(c,7348,150,178,0,false,.15);
   pushBolt(c,combatLayout.boss.right-24,112,-174,12,false,.52);
  }
  if(b.move==='uppercut'){
@@ -245,7 +252,7 @@ function emitBoss(c,b){
 }
 function tickBoss(run,dt){
  const p=run.player,c=run.troll.combat;
- if(p.x>combatLayout.boss.left+24&&!c.boss){
+ if(p.x>combatLayout.boss.trigger&&!c.boss){
   c.boss=spawnBoss();
   run.message=telegraph[c.boss.move];
  }
@@ -258,14 +265,14 @@ function tickBoss(run,dt){
  if(b.mode==='windup'&&b.age<.27)b.facing=p.x+p.w/2<b.x+b.w/2?-1:1;
  if(b.mode==='windup'&&b.age>=.54){
   b.age=0;b.mode='attack';b.origin=b.x;
-  b.target=clamp(p.x,combatLayout.boss.left+55,combatLayout.boss.right-58);
+  b.target=clamp(p.x,combatLayout.boss.trigger+31,combatLayout.boss.right-58);
   emitBoss(c,b);
  }else if(b.mode==='attack'){
   if(b.move==='sweep'){
-   b.x=clamp(b.origin+b.facing*b.age*213,combatLayout.boss.left+58,combatLayout.boss.right-54);
+   b.x=bossSweepX(b.origin,b.facing,b.age);
   }
   if(b.move==='uppercut')b.y=125-Math.sin(Math.min(1,b.age/.59)*Math.PI)*41;
-  if(b.age>=.64){b.y=125;b.mode='recover';b.age=0;}
+  if(b.age>=bossAttackTime){b.y=125;b.mode='recover';b.age=0;}
  }else if(b.mode==='recover'&&b.age>(b.phase===3?.48:.64)){
   const phase=b.hp<=8?3:b.hp<=16?2:1;
   if(phase!==b.phase){b.phase=phase;run.event='boss-phase';combatSound(c,'boss-phase');}
@@ -279,7 +286,7 @@ function tickBoss(run,dt){
 export function bossWalls(run){
  const b=run.troll.combat?.boss;
  if(!b?.hp||b.move!=='gate'||b.mode!=='attack')return [];
- const x=combatLayout.boss.left+46+b.age*200;
+ const x=combatLayout.boss.trigger+22+b.age*200;
  return [{...box(x,56,10,58),id:'hell-boss-wall',kind:'iron',moving:true}];
 }
 function hurtBoss(run,damage,reflected){

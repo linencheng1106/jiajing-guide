@@ -1,8 +1,8 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-final-flag-9';
-import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive,bossParryCue} from './jiajia-pixel-combat.js?v=hell-final-flag-9';
-import {drawHellHazard,drawHellMushroom,drawHellFlag,drawHellLever,drawHellHardware,drawHellDoor} from './jiajia-pixel-hell-art.js?v=hell-final-flag-9';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-boss-arena-10';
+import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive,bossParryCue,bossSweepEnd} from './jiajia-pixel-combat.js?v=hell-boss-arena-10';
+import {drawHellHazard,drawHellMushroom,drawHellFlag,drawHellLever,drawHellHardware,drawHellDoor,drawScrollBoss} from './jiajia-pixel-hell-art.js?v=hell-boss-arena-10';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 function drawArmour(rect,m,charging=false){
  if(m.kind==='helmet'){
@@ -85,17 +85,16 @@ function drawHellCombat(ctx,rect,run){
    rect('#ffd991',bolt.x,155,bolt.w,2);
   }
  }
- if(b.mode==='windup'){
-  const x=b.move==='sweep'||b.move==='chain'?b.x-39:b.x-14;
-  rect('#ecc580',x,157,b.move==='sweep'||b.move==='chain'?115:60,3);
+ if(b.mode==='windup'&&b.move==='sweep'){
+  const end=bossSweepEnd(b),left=Math.min(b.x,end),right=Math.max(b.x,end)+b.w;
+  const facing=b.facing??-1;
+  rect('#efb36d',left,158,right-left,2);
+  for(let x=left+5;x+5<right;x+=13){
+   rect('#8f5673',x+2,155,3,2);
+   rect('#fff0ba',x+(facing>0?5:0),156,2,2);
+  }
  }
- rect('#61466f',b.x,b.y+5,b.w,b.h-5);
- rect(b.stun?'#f8d99a':'#ba7dba',b.x+2,b.y+7,b.w-4,b.h-10);
- rect('#3c425d',b.x-2,b.y+5,b.w+4,6);
- rect('#795d8a',b.x+6,b.y-4,b.w-13,9);
- rect('#262634',b.x+8,b.y+15,4,4);rect('#262634',b.x+24,b.y+15,4,4);
- rect('#f5d89a',b.x+b.w-7,b.y+19,11,9);
- rect('#795930',b.x+b.w-4,b.y+21,5,4);
+ drawScrollBoss(rect,b);
  const cue=bossParryCue(b);
  if(cue)drawHellHazard(rect,cue);
 }

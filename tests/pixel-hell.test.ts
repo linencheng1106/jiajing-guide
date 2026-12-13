@@ -1,7 +1,7 @@
 import {advanceHeartTrial,createHeartTrial,heartRounds,heartTrialDuration} from '../public/assets/jiajia-pixel-heart.js';
 import {createHellRun,sceneFor,simulate,retryRun} from '../public/assets/jiajia-pixel-world.js';
 import {hellHazards,hellLevers,hellSolids} from '../public/assets/jiajia-pixel-hell.js';
-import {practiceLessons,tutorialTarget,tickCombat,hellKeyboardAction,hellAttackAim,combatBlade,hellDashActive,hellDashMotion,hellDashReady,bossParryCue} from '../public/assets/jiajia-pixel-combat.js';
+import {practiceLessons,tutorialTarget,tickCombat,hellKeyboardAction,hellAttackAim,combatBlade,hellDashActive,hellDashMotion,hellDashReady,bossParryCue,combatLayout,bossSweepEnd} from '../public/assets/jiajia-pixel-combat.js';
 import {drawHellHazard} from '../public/assets/jiajia-pixel-hell-art.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -276,6 +276,24 @@ test('Bare stomps die but all three helmet strikes bounce exactly once, includin
  assert.equal(helmet.alive,false);
 });
 
+
+test('The boss approach clears reversed controls and leaves both corners outside the sweep',()=>{
+ const r=createHellRun({point:'hell-boss-entry',state:{reverse:true}});
+ assert.equal(r.troll.reverse,false);
+ for(let i=0;i<100&&!r.troll.combat.boss&&r.phase==='playing';i++)advance(r,{direction:1,jump:false});
+ const b=r.troll.combat.boss,arena=combatLayout.boss;
+ assert.ok(b);
+ for(let i=0;i<104;i++)advance(r,{direction:-1,jump:false});
+ assert.equal(r.deaths,0);
+ const wall=hellSolids(r).find(b=>b.id==='hell-boss-left');
+ assert.equal(r.player.x,wall.x+wall.w);
+ assert.ok(bossSweepEnd({...b,x:arena.left+100,facing:-1})-r.player.x>=r.player.w*4);
+ assert.ok(arena.right-bossSweepEnd({...b,x:arena.right-100,facing:1})-b.w>=r.player.w*4);
+ const edge=r.player.x;
+ for(let i=0;i<24;i++)advance(r,{direction:1,jump:i===0});
+ assert.ok(r.player.x>edge+12&&r.player.y<143);
+ assert.equal(r.deaths,0);
+});
 
 test('The boss can also be defeated by dodging and attacking its recovery without parrying',()=>{
  const r=createHellRun({point:'hell-boss-entry'});

@@ -2,6 +2,65 @@ const warm={rim:'#5a3d2a',metal:'#e3ab5e',light:'#fff2b1',shadow:'#a5693e'};
 const violet={rim:'#3d2b4c',metal:'#a45584',light:'#ffd4e6',shadow:'#683761'};
 const mint={rim:'#24494d',metal:'#63bcad',light:'#e1fff0',shadow:'#337872'};
 
+export function drawScrollBoss(rect,b){
+ const facing=b.facing??-1,forward=facing>0;
+ const charging=b.mode==='windup'&&b.move==='sweep';
+ const resting=b.mode==='recover';
+ const body=(ink,x,y,w,h)=>rect(ink,b.x+(forward?b.w-x-w:x),b.y+y,w,h);
+ const head=(ink,x,y,w,h)=>body(ink,x,y+(charging?3:resting?1:0),w,h);
+ const outline='#30283f',shadow='#52405d',fabric=b.phase===3?'#a45780':'#806397';
+ const gold=b.stun?'#ffe5a0':'#d6a166',paper='#f8e0b1';
+
+ // Coat silhouette, alternating folds, and a split hem.
+ body(outline,6,13,24,22);
+ body(outline,2,20,32,13);
+ body(shadow,3,22,30,10);
+ body(fabric,6,17,24,13);
+ body('#b080aa',8,17,7,12);
+ body(shadow,19,20,2,12);
+ body(shadow,28,23,2,8);
+ body(gold,7,29,20,2);
+ body(outline,15,31,3,4);
+ body(outline,5,32,9,3);
+ body(outline,23,32,9,3);
+ body(gold,15,23,8,3);
+ body(outline,18,24,2,1);
+
+ // The folded paper face sits beneath the cap brim.
+ head(outline,8,5,21,14);
+ head('#a87371',9,8,18,10);
+ head(paper,9,8,16,8);
+ head('#fff0ce',10,8,10,2);
+ head(outline,11,11,3,resting?1:3);
+ head(outline,19,11,3,resting?1:3);
+ if(!resting){head('#f7af78',11,11,1,1);head('#f7af78',19,11,1,1);}
+ head('#905b65',15,15,4,1);
+ head(outline,7,-2,23,9);
+ head(outline,10,-5,16,3);
+ head(shadow,9,-2,19,6);
+ head(fabric,11,-4,14,5);
+ head('#b080aa',11,-3,11,2);
+ head(gold,9,2,19,2);
+ head(outline,4,4,28,4);
+ head(fabric,5,4,25,2);
+ head('#fce4a4',16,0,4,3);
+ head('#b05e80',17,1,2,1);
+ head(gold,27,6,3,2);
+ head('#b05e80',29,7,2,5);
+
+ // The rolled dispatch, held on the side from which gold shots emerge.
+ body(outline,0,20,11,10);
+ body('#ad744f',0,21,10,8);
+ body(paper,2,21,7,7);
+ body('#fff0ca',3,22,6,2);
+ body('#a65469',6,24,3,3);
+ body(gold,0,22,2,6);
+ if(b.stun){
+  head('#fae6b2',2,-2,5,1);head('#fae6b2',4,-4,1,5);
+  head('#fae6b2',29,-5,5,1);head('#fae6b2',31,-7,1,5);
+ }
+}
+
 function facetedOrb(rect,b,palette){
  const {x,y,w,h}=b,edge=Math.max(1,Math.round(w*.22));
  rect(palette.rim,x+edge,y,w-edge*2,h);
