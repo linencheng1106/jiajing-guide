@@ -136,6 +136,27 @@ test('The back half of level 41 requires the player to observe the obstacle timi
  assert.equal(run.deaths,0);
 });
 
+test('Level 41 leaves a forgiving window for both keyboard and touch at the final spike',()=>{
+ const approach=createRun(40);
+ for(const [x,y] of [[330,160],[650,160],[969,71],[1080,160],[1166,95],[1240,160],[1323,115]])navigate(approach,x,y);
+ navigate(approach,1383,160,false,r=>r.player.x>=1375&&r.player.grounded&&r.troll.gravity===1);
+
+ for(const [rise,descend,touch] of [[1405,1497,false],[1420,1497,true],[1440,1497,false],[1430,1548,true]] as const){
+  const run=structuredClone(approach);
+  let up=false,down=false;
+  for(let i=0;i<420&&run.index===40&&run.phase==='playing';i++){
+   const flipUp=!up&&run.player.x>=rise;
+   const flipDown=up&&!down&&run.player.x>=descend;
+   const flip=flipUp||flipDown;
+   up||=flipUp;
+   down||=flipDown;
+   simulate(run,{direction:0,jump:flip&&!touch,event:flip&&touch?{type:'click',x:300,y:70}:undefined});
+  }
+  assert.equal(run.index,41,'gravity changes at '+rise+' and '+descend);
+  assert.equal(run.deaths,0);
+ }
+});
+
 test('The second pit closes out to both walls and repeated corner jumps cannot escape',()=>{
  const scene=scenes[35];
  const ceiling=scene.hidden.find(b=>b.id==='prison-second');
