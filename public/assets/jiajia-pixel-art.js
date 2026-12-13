@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=seven-boards-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=board-reactions-1';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=seven-boards-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=board-reactions-1';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=seven-boards-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=board-reactions-1';
 
 const palettes={
  training:['#294741','#34534a'],

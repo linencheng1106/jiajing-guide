@@ -132,7 +132,12 @@ test('Level 44 has seven different boards and a patient route for every rotation
    if(state.kind==='retract')assert.ok(board.w<w);
    if(state.kind==='crumble')assert.ok(board.crack);
    if(state.kind==='spike'){
-    assert.ok(trollHazards(run,scene).some(b=>b.x===x+w-12&&b.warning));
+    assert.ok(trollHazards(run,scene).some(b=>b.x===x+6&&b.warning));
+   }
+   if(state.kind==='spike'||state.kind==='crumble'){
+    const hesitated=structuredClone(run);
+    hold(hesitated,160);
+    assert.equal(hesitated.phase,'dead',state.kind+' must punish waiting too long');
    }
   }
   navigate(run,scene.exit.x,160,true);
