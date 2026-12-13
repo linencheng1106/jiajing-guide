@@ -1,7 +1,7 @@
 import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=soft-footsteps-1';
-import {tickCombat} from './jiajia-pixel-combat.js?v=hell-slash-2';
-import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-slash-2';
+import {tickCombat,hellDashActive} from './jiajia-pixel-combat.js?v=hell-dash-3';
+import {resetHell,hellSolids,hellLevers,hellControl,hellEvent,hellHazards,tickHell,hellExit} from './jiajia-pixel-hell.js?v=hell-dash-3';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
@@ -481,7 +481,7 @@ export function trollTick(r,s,input,dt,old){
  }
 
  if(s.hell)tickCombat(r,input,dt,old);
- if(r.noviceStep===2||s.hell&&r.trollDeath)return;
+ if(r.noviceStep===2||s.hell&&(r.trollDeath||hellDashActive(r)))return;
  for(const h of trollHazards(r,s))if(!h.warning&&hit(p,h)){
   if(s.hell&&(h.owner||h.type==='slime'))continue;
   if(t.size==='big'&&(n!==50||h.type==='slime'||h.type==='spike'))continue;

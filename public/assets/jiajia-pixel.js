@@ -1,13 +1,13 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-slash-2';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-dash-3';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-slash-2';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-slash-2';
-import {practiceLessons,hellKeyboardAction,hellAttackAim} from './jiajia-pixel-combat.js?v=hell-slash-2';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-slash-2';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-dash-3';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-dash-3';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-dash-3';
+import {drawWorld} from './jiajia-pixel-art.js?v=hell-dash-3';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -28,7 +28,7 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
   <div><button type="button" data-pixel-key="left" aria-label="向左" disabled>◀</button>
    <button type="button" data-pixel-key="right" aria-label="向右" disabled>▶</button></div>
   <button type="button" data-pixel-key="interact" disabled>互动 E</button><button type="button" data-pixel-key="jump" disabled>跳跃</button>
-  <div class="pixel-combat-pad" hidden><button type="button" data-pixel-key="attack" disabled>攻击</button><button type="button" data-pixel-key="attack-up" disabled>上劈</button><button type="button" data-pixel-key="attack-down" disabled>下劈</button></div>
+  <div class="pixel-combat-pad" hidden><button type="button" data-pixel-key="attack" disabled>攻击</button><button type="button" data-pixel-key="attack-up" disabled>上劈</button><button type="button" data-pixel-key="attack-down" disabled>下劈</button><button type="button" data-pixel-key="dash" aria-label="短冲刺 L" disabled>冲刺</button></div>
  </div>
  <button type="button" data-pixel-action="retry">重生 R</button><div class="pixel-settings"></div></div>
  <span class="pixel-character-status" role="status">珈珈正在换上冒险装…</span><p class="pixel-help" id="pixel-controls-help">方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。</p>
@@ -61,7 +61,7 @@ let audioForeground=!document.hidden;
 let run=null, mode='intro', previous=null, accumulator=0;
 const gait={phase:.2,moving:false};
 let officialRun=false,selectedPractice=false;
-let savedPrize=false, pendingJump=false,pendingInteract=false,pendingAttack=null;
+let savedPrize=false, pendingJump=false,pendingInteract=false,pendingAttack=null,pendingDash=false;
 const progressKey='jiajia.pixel.campaign-50-v4';
 const finaleDiscoveryKey='jiajia.pixel.finale-discovery';
 const finaleAchievement='开发者很高兴有人发现了这个彩蛋';
@@ -172,7 +172,7 @@ const keys=new Map([
 
 function clearInput(){
  held.clear();eventQueue.length=0;
- pendingJump=false;pendingInteract=false;pendingAttack=null;
+ pendingJump=false;pendingInteract=false;pendingAttack=null;pendingDash=false;
  for(const button of controls)button.classList.remove('is-held');
 }
 let changingFullscreen=false;
@@ -227,6 +227,7 @@ function press(id,key){
  if(key.startsWith('attack')&&run?.hell&&!held.has(id)){
   pendingAttack={direction:key==='attack'?hellAttackAim(held)??'forward':key.slice(7),keyboard:id==='KeyJ'};
  }
+ if(key==='dash'&&!held.has(id))pendingDash=true;
  if(key==='jump'&&!held.has(id))pendingJump=true;if(key==='interact'&&!held.has(id))pendingInteract=true;
  held.set(id,key);
 }
@@ -325,9 +326,10 @@ function paint(){
  root.querySelector('[data-pixel-key="interact"]').hidden=!prompt;
  if((prompt||caption)&&run){const width=stage.clientWidth,height=stage.clientHeight,half=label.offsetWidth/2,top=label.offsetHeight;label.style.left=Math.max(half+8,Math.min(width-half-8,(run.player.x-view.x+6)/view.width*width))+'px';label.style.top=Math.max(top+8,Math.min(height-8,(run.player.y-view.y-12)/view.height*height))+'px';}
  root.querySelector('.pixel-combat-pad').hidden=!run?.hell;
+ root.querySelector('[data-pixel-key="dash"]').classList.toggle('is-cooling',Boolean(run?.hell&&!hellDashReady(run)));
  paintNoviceButton();
  const speech=run&&run.elapsed-(run.noviceAt??-Infinity)<4?novicePrompts[run.noviceStep]:run?.message||'';
- root.querySelector('.pixel-help').textContent=run?.hell?'A / D 移动，空格跳。J 攻击，W＋J 上劈，S＋J 下劈。金边弹可弹反。':'方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。';
+ root.querySelector('.pixel-help').textContent=run?.hell?'A / D 移动，空格或 K 跳。J 攻击，W＋J 上劈，S＋J 下劈，L 短冲刺。':'方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。';
  root.querySelector('[data-pixel-key="interact"]').setAttribute('aria-label',prompt?'互动：'+prompt:'互动');
  if(message.textContent!==speech)message.textContent=speech;
  drawWorld(ctx,scene,run,motion.matches,view,gait);
@@ -348,8 +350,8 @@ function frame(now){
     challenge.record(direction,(pendingJump?1:0)|(pendingInteract?2:0));
    }
    if(run.hell&&ev?.type==='cancel-sign')playStep({direction:0,event:ev});
-   playStep({direction,jump:pendingJump,interact:pendingInteract,attack:pendingAttack?.keyboard?hellAttackAim(held)??pendingAttack.direction:pendingAttack?.direction,event:run.hell&&ev?.type!=='cancel-sign'?ev:undefined});
-   pendingJump=false;pendingInteract=false;pendingAttack=null;
+   playStep({direction,jump:pendingJump,interact:pendingInteract,dash:pendingDash,attack:pendingAttack?.keyboard?hellAttackAim(held)??pendingAttack.direction:pendingAttack?.direction,event:run.hell&&ev?.type!=='cancel-sign'?ev:undefined});
+   pendingJump=false;pendingInteract=false;pendingAttack=null;pendingDash=false;
    if(run.event==='training-end'){
     try{localStorage.setItem(hellTutorialKey,'yes')}catch{}
     if(run.trainingOnly){returnToMenu();break;}
@@ -458,7 +460,7 @@ for(const control of controls){
  };
  for(const type of ['pointerup','pointercancel','lostpointercapture'])control.addEventListener(type,release);
  control.addEventListener('click',event=>{
-  if(event.detail===0&&isRunning()){if(control.dataset.pixelKey==='jump')pendingJump=true;if(control.dataset.pixelKey==='interact')pendingInteract=true;if(run?.hell&&control.dataset.pixelKey.startsWith('attack'))pendingAttack={direction:control.dataset.pixelKey.slice(7)||'forward',keyboard:false};}
+  if(event.detail===0&&isRunning()){if(run?.hell&&control.dataset.pixelKey==='dash')pendingDash=true;if(control.dataset.pixelKey==='jump')pendingJump=true;if(control.dataset.pixelKey==='interact')pendingInteract=true;if(run?.hell&&control.dataset.pixelKey.startsWith('attack'))pendingAttack={direction:control.dataset.pixelKey.slice(7)||'forward',keyboard:false};}
  });
 }
 document.addEventListener('keydown',event=>{
@@ -518,7 +520,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-slash-2').then(module=>{
+import('./jiajia-pixel-audio.js?v=hell-dash-3').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);

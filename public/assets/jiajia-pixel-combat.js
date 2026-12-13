@@ -2,12 +2,14 @@ const box=(x,y,w,h)=>({x,y,w,h});
 const touches=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const timing={windup:.05,active:.075,recovery:.17,buffer:.093};
+const dashTiming={duration:10/120,cooldown:.62,speed:252};
 export const hellCombatKeys=['forward','up','down'];
 const hellAimKeys=new Map([['KeyW','up'],['ArrowUp','up'],['KeyS','down'],['ArrowDown','down']]);
 export function hellKeyboardAction(code){
  if(code==='KeyJ')return 'attack';
  if(hellAimKeys.has(code))return 'aim';
- if(code==='Space')return 'jump';
+ if(code==='Space'||code==='KeyK')return 'jump';
+ if(code==='KeyL')return 'dash';
 }
 export function hellAttackAim(held){
  if(held.has('KeyS')||held.has('ArrowDown'))return 'down';
@@ -17,7 +19,7 @@ export function hellAttackAim(held){
 export const practiceLessons=[
  {x:-643,aim:'forward',text:'按 J 或「攻击」击中练习史莱姆。'},
  {x:-530,aim:'up',text:'按住 W 再按 J，或按「上劈」，击中上方的怪。空格负责跳跃。'},
- {x:-403,aim:'down',text:'用空格起跳，再按 ↓＋J 或「下劈」。裸踩会倒下，刀口命中才会弹起。'},
+ {x:-403,aim:'down',text:'用空格或 K 起跳，再按 ↓＋J 或「下劈」。裸踩会倒下，刀口命中才会弹起。'},
  {x:-289,aim:'parry',text:'先躲紫弹，再用攻击击中描边的金弹，把它弹回去。'},
  {x:-207,aim:'combo',text:'在同一只头盔怪上反弹两次，再跳向右边，衔接下一次下劈。'},
  {x:-112,aim:'transfer',text:'先跳上低处移动板，再下劈头盔怪换乘。踩稳高处板后，把金弹打回靶子。'},
@@ -43,8 +45,26 @@ export function resetCombat(run){
  run.troll.combat={
   swing:null,queued:null,next:0,hits:0,bounces:0,parries:0,boltSerial:0,bolts:[],
   training:run.hellTraining?{start:run.sceneTime,lesson,shot:-1,comboHits:0,boarded:false,transferred:false}:null,
-  boss:null,finished:false,
+  boss:null,finished:false,dash:{startedAt:-Infinity,direction:1,airUsed:false},
  };
+}
+export function hellDashActive(run){
+ const dash=run.troll?.combat?.dash;
+ return Boolean(dash&&run.sceneTime-dash.startedAt<dashTiming.duration-1e-8);
+}
+export function hellDashReady(run){
+ const dash=run.troll?.combat?.dash;
+ return Boolean(run.phase==='playing'&&dash&&run.sceneTime-dash.startedAt>=dashTiming.cooldown&&(!dash.airUsed||run.player.grounded));
+}
+export function hellDashMotion(run,input,direction){
+ const dash=run.troll.combat.dash;
+ if(run.player.grounded&&!hellDashActive(run))dash.airUsed=false;
+ if(input.dash&&hellDashReady(run)){
+  dash.startedAt=run.sceneTime;
+  dash.direction=Math.sign(direction||run.player.facing)||1;
+  dash.airUsed=true;
+ }
+ return hellDashActive(run)?{direction:dash.direction,speed:dashTiming.speed}:{direction,speed:86};
 }
 export function startHellTraining(run){
  run.hellTraining=true;
@@ -61,6 +81,8 @@ function advanceLesson(run){
   run.hellLearned=true;
   run.troll.combat.training=null;
   run.troll.combat.bolts=[];
+  run.troll.combat.dash.startedAt=-Infinity;
+  run.troll.combat.dash.airUsed=false;
   Object.assign(run.player,{x:10,y:143,vy:0,grounded:true});
   run.event='training-end';
   run.message='训练完成。真旗会保留进度，假旗附近留意预警。';
@@ -227,7 +249,7 @@ function tickBoss(run,dt){
   }
   if(b.move==='uppercut')b.y=125-Math.sin(Math.min(1,b.age/.59)*Math.PI)*41;
   if(b.age>=.64){b.y=125;b.mode='recover';b.age=0;}
- }else if(b.mode==='recover'&&b.age>(b.phase===3?.52:.67)){
+ }else if(b.mode==='recover'&&b.age>(b.phase===3?.48:.64)){
   const phase=b.hp<=8?3:b.hp<=16?2:1;
   if(phase!==b.phase){b.phase=phase;run.event='boss-phase';}
   b.turn++;
@@ -310,7 +332,7 @@ export function tickCombat(run,input,dt,previous){
   .map(hazard=>({hazard,at:relativeSweep(previous,p,hazard.old??hazard,hazard)}))
   .filter(contact=>contact.at!==Infinity)
   .sort((a,b)=>a.at-b.at||String(a.hazard.id).localeCompare(String(b.hazard.id)));
- const firstDanger=()=>run.noviceStep===2?undefined:contacts.find(({hazard})=>{
+ const firstDanger=()=>run.noviceStep===2||hellDashActive(run)?undefined:contacts.find(({hazard})=>{
   if(hazard===boss&&(!boss.hp||boss.stun)||hazard.alive===false||hazard.owner==='player')return false;
   if(hazard.id===swing?.bounceTarget&&time-swing.bounceAt<.065)return false;
   if(run.troll.size==='big'&&!hazard.owner&&hazard!==boss)return false;

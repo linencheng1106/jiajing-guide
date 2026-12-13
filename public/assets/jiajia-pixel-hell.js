@@ -1,4 +1,4 @@
-import {bossWalls,combatHazards,combatLayout,patrolArmour,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-slash-2';
+import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-dash-3';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -10,7 +10,7 @@ export const hellScene={
  id:'hell-1',name:'开发者的最后一次加班',number:51,troll:51,hell:true,theme:'sky',start:[10,160],
  platforms:[],hidden:[],traps:[],signs:[],checkpoints:[],spikes:[],levers:[],boards:[],fakeFlags:[],markers:[],
  offscreenLeft:-710,right:7758,bottom:226,exit:B(7725,134,18,26),
- intro:'地狱挑战 · 死亡后告示牌仍会留在原位。',
+ intro:'地狱挑战 · 空格或 K 跳跃，L 短冲刺。地刺能躲，掉坑仍会倒下。',
 };
 const s=hellScene;
 const P=(...surfaces)=>s.platforms.push(...surfaces);
@@ -168,17 +168,17 @@ s.crossfire=[
  volley('gravity-wall',1924,1950,2.85,[[.4,59,82,-136,0],[.4,59,118,-136,0],[.4,59,152,-136,0],[1.12,-38,127,148,0]]),
  volley('gravity-exit',2060,2130,2.75,[[.42,47,123,-132,0],[.92,-45,142,110,0]]),
  volley('upper-swamp',2390,2468,2.7,[[.45,54,108,-143,1],[1.06,-43,73,119,10]]),
- volley('ferry-crossing',2720,2810,2.85,[[.42,52,142,-135,-2],[.99,-40,113,142,9]]),
+ volley('ferry-crossing',2720,2810,2.85,[[.42,52,142,-141,-2],[.99,-40,113,148,9]]),
  volley('ferry-counter',0,2898,2.9,[[.45,46,132,-142,3],[1.12,-43,160,124,-37]],'hell-lever-9'),
  volley('roof-crossing',3264,3345,2.65,[[.49,54,36,-141,0],[1.01,-47,8,124,15]]),
  volley('sign-run',3550,3620,2.85,[[.42,45,151,-143,0],[1.06,-44,120,119,-12]]),
  volley('last-three-a',0,4030,2.65,[[.45,50,128,-143,0],[.96,-37,101,119,6]],'hell-lever-10'),
  volley('last-three-b',0,4122,2.75,[[.43,38,89,-137,25],[.89,-34,125,133,-15]],'hell-lever-11'),
  volley('last-three-c',0,4207,2.8,[[.43,17,75,0,169,true],[1.10,50,147,-149,0]],'hell-lever-13'),
- volley('relay-gaps',4580,4682,2.85,[[.42,46,130,-149,13],[1.02,-36,99,127,5]]),
+ volley('relay-gaps',4580,4682,2.85,[[.42,46,130,-156,13],[1.02,-36,99,133,5]]),
  volley('relay-collapse',5160,5242,2.8,[[.49,52,124,-146,0],[1.07,-44,96,124,8]]),
  volley('last-ferry',5380,5473,2.85,[[.48,51,140,-154,4],[1.20,-42,93,137,10]]),
- volley('last-door',6150,6250,2.75,[[.42,49,152,-154,0],[1.01,-42,109,142,0]]),
+ volley('last-door',6150,6250,2.75,[[.42,49,152,-160,0],[1.01,-42,109,147,0]]),
 ];
 
 const groundGuard=(x,feet,left,right,vx,behaviour='patrol')=>({...B(x,feet-13,17,13),left,right,vx,behaviour,kind:behaviour==='dash'?'roller':behaviour==='jump'?'hat':'shell',hp:behaviour==='patrol'?2:1,grounded:true,power:-176});
@@ -263,10 +263,11 @@ export function hellControl(r,input){
  const active=p.x>=s.gravityZone[0]&&p.x<s.gravityZone[1];
  if(active&&input.jump){t.gravity*=-1;p.vy=0;}
  if(!active)t.gravity=1;
- let direction=active?1:input.direction*(t.reverse?-1:1);
- // The service ladder returns the player from the mistaken giant route without forcing a death.
- if(t.size==='big'&&p.x>=2540&&direction>0)direction=0;
- return {direction,gravity:t.gravity,jump:!active&&input.jump,speed:86};
+ const direction=active?1:input.direction*(t.reverse?-1:1);
+ const movement=hellDashMotion(r,input,direction);
+ // The service ladder remains a return route when the mushroom passage is too low.
+ if(t.size==='big'&&p.x>=2540&&movement.direction>0)movement.direction=0;
+ return {...movement,gravity:t.gravity,jump:!active&&input.jump};
 }
 export function hellLaunch(r,old){
  r.troll.headLaunch=old.grounded?s.questions.find(b=>feetOn(old,b))?.id:undefined;
@@ -428,7 +429,7 @@ export function tickHell(r,dt,old,levers){
  }
  if(p.x>s.chase.from&&p.x<s.chase.to&&!t.king&&!t.at.chased)t.king={...B(s.chase.from-225,128,52,32)};
  if(t.king){
-  t.king.x+=(t.king.x<s.chase.from+63?87:102)*dt;
+  t.king.x+=(t.king.x<s.chase.from+63?89:106)*dt;
   if(t.king.x>s.chase.to){t.king=null;t.at.chased=time;}
  }
  if(overlap(p,s.cap)&&t.size!=='big'&&p.x>old.x){

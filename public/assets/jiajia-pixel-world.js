@@ -1,5 +1,5 @@
-import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-slash-2';
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-slash-2';
+import {hellScene,hellSave,hellLaunch} from './jiajia-pixel-hell.js?v=hell-dash-3';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-dash-3';
 import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=soft-footsteps-1';

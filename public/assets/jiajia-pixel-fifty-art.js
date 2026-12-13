@@ -1,7 +1,7 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-slash-2';
-import {combatBlade,tutorialTarget,trainingReceiver} from './jiajia-pixel-combat.js?v=hell-slash-2';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-dash-3';
+import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive} from './jiajia-pixel-combat.js?v=hell-dash-3';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 function drawArmour(rect,m){
  if(m.kind==='helmet'){
@@ -58,6 +58,13 @@ function drawHellSlash(ctx,blade){
 }
 function drawHellCombat(ctx,rect,run){
  const blade=combatBlade(run,true),t=run.troll,b=t.combat.boss;
+ if(hellDashActive(run)){
+  const {x,y,w,h}=run.player,d=t.combat.dash.direction;
+  const tail=d>0?x:x+w;
+  rect('#458c89',tail-(d>0?15:0),y+h*.32,15,2);
+  rect('#bbf2e4',tail-(d>0?12:0),y+h*.55,12,2);
+  rect('#f8f4d7',tail-(d>0?8:0),y+h*.75,8,1);
+ }
  if(blade)drawHellSlash(ctx,blade);
  const practice=tutorialTarget(run);
  if(practice){rect('#83c6ac',practice.x,practice.y,practice.w,practice.h);drawArmour(rect,practice);rect('#273d52',practice.x+4,practice.y+6,3,3);}

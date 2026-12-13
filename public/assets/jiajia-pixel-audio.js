@@ -6,6 +6,7 @@ const effects={
  death:[[295,92,.205,.175,'triangle'],[142,68,.21,.052,'sine']],
  respawn:[[490,540,.09,.10],[660,695,.16,.13]],
  slash:[[315,220,.07,.065,'triangle']],
+ dash:[[250,468,.075,.073,'triangle'],[510,715,.066,.028,'sine']],
  'boss-phase':[[147,211,.18,.10,'triangle'],[294,383,.21,.053,'sine']],
  strike:[[225,98,.095,.12,'triangle']],
  pogo:[[300,630,.12,.14,'triangle']],
@@ -46,7 +47,7 @@ export function pixelAudioFrame(run,scene){
  return {
   phase:run.phase,index:run.index,time:run.sceneTime,checkpoint:run.checkpoint?.id,
   size:troll?.size,mushrooms:troll?.hellMushrooms??troll?.finalTaken?.length??0,ate:troll?.mushroomTaken,
-  opened:troll?.openAt,discovery:run.finaleDiscovery,doorDanger:!!troll?.doorShow?.actor?.danger,
+  dash:troll?.combat?.dash?.startedAt,opened:troll?.openAt,discovery:run.finaleDiscovery,doorDanger:!!troll?.doorShow?.actor?.danger,
   levers:(scene.levers||[]).filter(lever=>troll?.at[lever.id]!==undefined).length,
   flag:(scene.troll===31||scene.troll===32)&&troll?.flag,
   broken:brokenBoards(run,scene),
@@ -60,6 +61,7 @@ export function pixelAudioCues(before,run,scene){
  if(before.phase==='dead'&&run.phase==='playing'||run.sceneTime<before.time)return ['respawn'];
  const after=pixelAudioFrame(run,scene),cues=[];
  if(['jump','bump','stomp','slash','strike','pogo','parry','boss-phase'].includes(run.event))cues.push(run.event);
+ if(Number.isFinite(after.dash)&&after.dash!==before.dash)cues.push('dash');
  if(after.broken>before.broken)cues.push('break');
  if(after.checkpoint&&after.checkpoint!==before.checkpoint)cues.push('checkpoint');
  if(after.levers>before.levers||after.flag&&!before.flag)cues.push('lever');

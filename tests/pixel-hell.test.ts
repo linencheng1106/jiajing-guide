@@ -1,6 +1,6 @@
 import {createHellRun,sceneFor,simulate,retryRun} from '../public/assets/jiajia-pixel-world.js';
 import {hellHazards,hellLevers,hellSolids} from '../public/assets/jiajia-pixel-hell.js';
-import {practiceLessons,tutorialTarget,tickCombat,hellKeyboardAction,hellAttackAim,combatBlade} from '../public/assets/jiajia-pixel-combat.js';
+import {practiceLessons,tutorialTarget,tickCombat,hellKeyboardAction,hellAttackAim,combatBlade,hellDashActive,hellDashMotion,hellDashReady} from '../public/assets/jiajia-pixel-combat.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {navigate,advance,observeInputs,recordInputs,crossPogo,fightBoss} from './helpers/campaign-pilot.ts';
@@ -323,9 +323,14 @@ test('The final door accepts the interaction key after the Boss is defeated',()=
 });
 
 
-test('W aims the next slash upward while Space is the Hell jump key',()=>{
+test('W aims the next slash upward while Space and K are the Hell jump keys',()=>{
  assert.equal(hellKeyboardAction('KeyW'),'aim');
  assert.equal(hellKeyboardAction('Space'),'jump');
+ assert.equal(hellKeyboardAction('KeyK'),'jump');
+ assert.equal(hellKeyboardAction('KeyL'),'dash');
+ const jumpRun=createHellRun();
+ simulate(jumpRun,{direction:0,jump:hellKeyboardAction('KeyK')==='jump'});
+ assert.ok(jumpRun.player.vy<0&&!jumpRun.player.grounded);
  assert.equal(hellKeyboardAction('KeyJ'),'attack');
  const r=createHellRun(null,true);
  r.hellLesson=1;
@@ -346,4 +351,57 @@ test('The curved blade can linger visually after its hit window has closed',()=>
  const drawing=combatBlade(r,true);
  assert.ok(drawing&&drawing.fade>0&&drawing.fade<1);
  assert.equal(drawing.ready,false);
+});
+
+
+test('Ten fixed steps of dash avoid spikes and a live paper bolt, then ordinary hazard damage comes back',()=>{
+ const r=createHellRun();
+ Object.assign(r.player,{x:75,y:143,grounded:true});
+ const combat=r.troll.combat;
+ combat.bolts.push({id:'dash-test-bolt',x:91,y:150,w:7,h:7,vx:0,vy:0,warning:0,life:1,owner:'enemy'});
+ for(let frame=0;frame<10;frame++){
+  simulate(r,{direction:1,dash:frame===0});
+  assert.equal(r.phase,'playing');
+  assert.equal(hellDashActive(r),true);
+ }
+ assert.ok(Math.abs(r.player.x-96)<.01);
+ simulate(r,{direction:0});
+ assert.equal(hellDashActive(r),false);
+ assert.equal(r.phase,'dead');
+});
+
+test('Dash keeps walls and pits solid as rules, and airborne dashes only recharge on the ground',()=>{
+ const wall=createHellRun();
+ Object.assign(wall.player,{x:2545,y:143,grounded:true});
+ for(let frame=0;frame<10;frame++)simulate(wall,{direction:1,dash:frame===0});
+ assert.ok(wall.player.x+wall.player.w<=2563);
+ assert.equal(wall.phase,'playing');
+ const pit=createHellRun();
+ pit.player.y=sceneFor(pit).bottom+6;
+ pit.player.grounded=false;
+ simulate(pit,{direction:1,dash:true});
+ assert.equal(pit.phase,'dead');
+ retryRun(pit);
+ assert.equal(hellDashReady(pit),true);
+
+ const r=createHellRun();
+ r.player.grounded=false;
+ r.player.facing=-1;
+ assert.equal(hellDashMotion(r,{dash:true},0).direction,-1);
+ r.sceneTime=.7;
+ assert.equal(hellDashReady(r),false);
+ assert.equal(hellDashMotion(r,{dash:true},1).speed,86);
+ r.player.grounded=true;
+ hellDashMotion(r,{},0);
+ assert.equal(hellDashReady(r),true);
+});
+
+test('A reverse lever flips dash input in world space without changing forward attack aim',()=>{
+ const r=createHellRun();
+ r.troll.reverse=true;
+ Object.assign(r.player,{x:120,y:143,grounded:true,facing:1});
+ simulate(r,{direction:1,dash:true,attack:'forward'});
+ assert.ok(r.player.x<120);
+ assert.equal(r.player.facing,-1);
+ assert.equal(r.troll.combat.swing.facing,-1);
 });

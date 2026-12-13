@@ -257,6 +257,7 @@ html:has(.pixel-console.is-immersive) { overflow: hidden; overscroll-behavior: n
 }
 .pixel-combat-pad { display: flex; gap: 6px; align-items: center; }
 .pixel-combat-pad[hidden] { display: none; }
+.pixel-pad .pixel-combat-pad button.is-cooling { opacity: .55; }
 .pixel-pad .pixel-combat-pad button { min-width: 44px; min-height: 44px; padding: 4px 7px; }
 .pixel-console.is-immersive .pixel-combat-pad {
  position: absolute;
