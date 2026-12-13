@@ -81,8 +81,9 @@ test('Hell clears with normal inputs and every real flag survives reload and dea
  navigate(r,s.exit.x+6,160,true);
  assert.equal(r.phase,'won');
  assert.equal(r.deaths,0);
- assert.equal(marks.size,11);
+ assert.equal(marks.size,12);
  assert.ok(marks.has('hell-gravity-entry'));
+ assert.ok(marks.has('hell-final-stretch'));
  assert.ok(r.troll.combat.bounces>=12);
  assert.ok(r.troll.combat.finished);
  assert.deepEqual([...phases],[1,2,3,4]);

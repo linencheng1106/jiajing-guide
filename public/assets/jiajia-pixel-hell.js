@@ -1,4 +1,4 @@
-import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-checkpoint-8';
+import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-final-flag-9';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -144,6 +144,7 @@ board('hell-relay-last-crack','crumble',5780,140,35);
 spike(5876,150,13);spike(5929,150,11);
 board('hell-relay-last-narrow','retract',5991,140,32);
 step(6041,123,34);
+flag('hell-final-stretch',6124);
 spike(6163,150,12);spike(6217,151,12,9);spike(6274,150,13);spike(6322,151,13,9);
 s.doorAmbush={from:6335,home:6430,end:6360};
 flag('hell-pogo-entry',6452);

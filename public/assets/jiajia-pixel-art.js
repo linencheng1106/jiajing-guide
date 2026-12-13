@@ -1,11 +1,11 @@
-import {drawHeartTrial} from './jiajia-pixel-heart.js?v=hell-checkpoint-8';
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-checkpoint-8';
-import {drawHellFlag} from './jiajia-pixel-hell-art.js?v=hell-checkpoint-8';
+import {drawHeartTrial} from './jiajia-pixel-heart.js?v=hell-final-flag-9';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-final-flag-9';
+import {drawHellFlag} from './jiajia-pixel-hell-art.js?v=hell-final-flag-9';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-checkpoint-8';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-final-flag-9';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-checkpoint-8';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-final-flag-9';
 
 const palettes={
  training:['#294741','#34534a'],
