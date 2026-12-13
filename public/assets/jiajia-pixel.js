@@ -1,11 +1,11 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=chase-gauntlets-1';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=roof-door-1';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
-import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=soft-footsteps-1';
+import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=chase-gauntlets-1';
-import {drawWorld} from './jiajia-pixel-art.js?v=chase-gauntlets-1';
+import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=roof-door-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=roof-door-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -501,7 +501,7 @@ function paintObjects(scene){
   if(status.textContent!==announcement)status.textContent=announcement;
   return;
  }
- status.textContent=scene.troll===32&&run.troll.at.doorFell!==undefined?'门掉下去了。珈珈还活着，按 R 自己重来。':scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
+ status.textContent=scene.troll===28&&run.player.x>=scene.exit.x-160&&!run.troll.open?'谁是世界上最帅的人？':scene.troll===46&&run.troll.at.confetti!==undefined&&run.sceneTime-run.troll.at.confetti<3?'通关啦！……怎么还有东西掉下来？':scene.troll===37&&run.troll.secret?'隐藏房间：别急着相信下一块砖。':scene.troll===37?'完成进度 '+(run.troll.progress||0)+'%'+(run.troll.achievement?' · 获得成就：不是吧你真跳啊':''):scene.troll===11?'熄灯前 '+Math.max(0,Math.ceil(4-run.sceneTime))+' 秒':run.troll?.selected?'拖到空位后松手，或点目标位置放下':'';
  for(const b of root.querySelectorAll('[data-pixel-key=left],[data-pixel-key=right],[data-pixel-key=jump]'))b.hidden=scene.troll===41;
 }
 function worldPoint(e){const b=canvas.getBoundingClientRect(),s=scenes[run.index],v=screenCamera(s);let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(isWorldFlipped(s,run)){x=1-x;y=1-y}return {x:v.x+x*v.width,y:v.y+y*v.height}}

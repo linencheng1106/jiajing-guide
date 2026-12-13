@@ -1,4 +1,4 @@
-import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=chase-gauntlets-1';
+import {fiftyScenes,resetTroll,trollSolids,trollBefore,trollTick,trollExit,trollEvent,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=roof-door-1';
 import {remasterScenes,resetAction,actionSolids,actionTick} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleScenes,puzzleSolutions,resetPuzzle,puzzleTick,puzzleSolids} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
 import {extraNotes,extraScenes} from './jiajia-pixel-levels.js?v=soft-footsteps-1';
@@ -432,6 +432,6 @@ function simulateTroll(r,s,input,dt){
   if(p.grounded&&p.x>point.box.x&&p.x<point.box.x+point.box.w)checkpoint(r,point.start,point.id);
  }
  const fallen=p.y>s.bottom||p.y<-85;
- if(fallen||r.trollDeath){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id,fallen);if(s.troll===32&&r.troll.at.doorFell!==undefined)r.event='failure';r.message=message;return}
+ if(fallen||r.trollDeath){const message=r.trollDeath||'脚下没有台阶了。';die(r,s.id,fallen);r.message=message;return}
  if(trollExit(r,s)){if(r.index===scenes.length-1){r.phase='won';r.event='win'}else{r.index++;startScene(r);r.event='stage'}}
 }

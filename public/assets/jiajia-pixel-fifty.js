@@ -1,4 +1,4 @@
-import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=soft-footsteps-1';
+import {cameraFor,isWorldFlipped} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {compose,comboSolids,comboHazards,comboTick} from './jiajia-pixel-combinations.js?v=soft-footsteps-1';
 // Fixed-step, replayable action rooms. Coordinates are world units.
 const B=(x,y,w,h=9)=>({x,y,w,h});
@@ -31,8 +31,7 @@ export function fiftyScenes(legacy){return titles.map((name,i)=>{
  if(n===36){s.platforms=[F(-32,130),B(130,185,64,55),F(194,158)];s.hidden=[{...B(130,150,64,8),id:'prison'}]}
  if(n===7)s.start=[40,160];
  if(n===30||n===40){s.right=980;s.exit.x=945;s.platforms=[F(-32,245),F(250,190),F(480,230),F(750,230)];if(n===30)s.platforms.push(B(887,125,48));}
- if(n===31||n===32){s.platforms=[F(-32,155),F(245,107),B(200,55,47),B(100,-15,220)];s.bottom=240}
- if(n===32)s.platforms=[F(-32,155),F(245,107),B(200,55,47),B(100,-15,32),B(190,-15,130)];
+ if(n===31||n===32)s.bottom=240;
  if(n===30){s.platforms=[F(-32,170),B(168,140,30),F(220,110),B(355,136,32),F(415,130),B(570,141,30),F(625,130),B(780,138,28),F(833,147),B(887,125,48)];s.hidden=[{...B(587,109,16,7),id:'chase-head'}];s.route=[[182,140],[260,160],[370,136],[450,160],[585,141],[670,160],[794,138],[855,160]];}
  if(n===33)s.platforms=[F(-32,150),B(118,160,126,30),F(244,108)];
  if(n===41){s.platforms=[F(-32,384),B(-32,12,384,8)];s.start=[10,160]}
@@ -129,10 +128,15 @@ export function leverBodies(r,s){
   return {...lever,x:board.x+lever.x,y:board.y-lever.h,ready:board.x>=lever.activateAt};
  });
 }
-function shuttle(time, distance){
- const travel=distance/34;
+function shuttle(time,distance,speed=34){
+ const travel=distance/speed;
  const phase=time%(2*travel+2);
- return Math.max(0,Math.min(distance,phase*34,(2*travel+1-phase)*34));
+ return Math.max(0,Math.min(distance,phase*speed,(2*travel+1-phase)*speed));
+}
+function roofLift(r,s){
+ const age=Math.max(0,r.sceneTime-(r.troll.at.roofLift??r.sceneTime));
+ const distance=s.roofLift.y-s.upperWalk.y;
+ return {...s.roofLift,id:'roof-lift',oneway:true,y:s.roofLift.y-shuttle(age,distance,64)};
 }
 export function trollSolids(r,s){
  const n=s.troll,t=r.troll,time=r.sceneTime,p=r.player,out=[];
@@ -161,7 +165,8 @@ export function trollSolids(r,s){
   }
  }
  if(t.head&&r.revealed.has(t.head.id))out.push(t.head);
- if(n===31||n===32)for(let i=0;i<4;i++)out.push({...B(142,165-((time*28+i*43)%195),43,8),id:'lift'+i,oneway:true});
+ if(n===31)for(let i=0;i<4;i++)out.push({...B(142,165-((time*28+i*43)%195),43,8),id:'lift'+i,oneway:true});
+ if(n===32)out.push(roofLift(r,s));
  if(n===23||n===34){const x=32+Math.min(s.right-110,time*31);out.push({...B(x,147,60,8),id:'gauntlet-ride',oneway:true,moving:true});}
  if(n===50){
   const elapsed=Math.max(0,time-(t.at.rideStart??time));
@@ -245,7 +250,7 @@ export function trollEvent(r,s,e){
   if(t.doorShow?.stage===4&&t.door.y===s.exit.y&&t.slamAt===undefined&&hit(B(e.x,e.y,1,1),t.door)){t.open=true;t.openAt??=r.sceneTime;return}
   if(n===31&&pNear(r.player,78,148,36)&&hit(B(e.x,e.y,1,1),B(69,135,20,25))){t.flag=true;r.message='拉杆拨下了。';return}
   if(n===4&&hit(B(e.x,e.y,1,1),t.door)){t.open=true;t.openAt??=r.sceneTime;return}
-  if(n===32&&hit(B(e.x,e.y,1,1),B(70,145,18,15))){t.flag=true;return}
+  if(n===32&&pNear(r.player,78,148,36)&&hit(B(e.x,e.y,1,1),B(69,135,20,25))){t.flag=true;r.message='拉杆拨下了。站上升降板。';return}
   if(n===43&&hit(B(e.x,e.y,1,1),B(135,45,60,14))){if(t.drag?.pausePanel){t.selected='sign';return}t.drag={...B(120,55,100,30),id:'sign',text:'游戏暂停',pausePanel:true};t.selected='sign';return}
   if(t.drag&&!t.drag.bridge&&hit(B(e.x,e.y,1,1),t.drag)&&(n!==50||signWithinView(t.drag,cameraFor(s,r)))){t.selected='sign';return}
  }
@@ -287,7 +292,7 @@ export function trollBefore(r,s,input,dt){
  if(n===14||n===50)for(const lever of leverBodies(r,s))if(lever.ready!==false&&hit(p,lever)&&t.at[lever.id]===undefined){
   once(t,lever.id,time);t.reverse=!t.reverse;r.message=horizontalReversed(r,s)?'拉杆拨动了。画面上的左右方向对调。':'拉杆拨动了。按画面方向走。';
  }
- if(n===32&&p.x>70&&p.x<90&&p.grounded)t.flag=true;
+ if(n===32&&!t.flag&&p.grounded&&hit(p,B(72,135,14,25))){t.flag=true;r.message='拉杆拨下了。站上升降板。';}
  if(n===31&&p.grounded&&hit(p,B(72,135,14,25)))t.flag=true;
  if(n===41&&input.jump){t.gravity*=-1;p.vy=0;}
  if(t.slamAt!==undefined)return {direction:-1,jump:false,gravity:1,speed:150};
@@ -417,8 +422,7 @@ export function trollTick(r,s,input,dt,old){
  }
  if(t.fake){if(p.x>t.fake.x-65){const a=once(t,'charge',time);t.fake.x-=210*dt;if(a>1.5)t.open=true}}
  if(t.doorShow)tickDoorShow(r,s,dt);
- if(n===32&&p.y>100&&p.x<t.door.x&&t.door.x-p.x<55)t.door.x+=105*dt;
- if(n===32&&(t.at.doorFell!==undefined||t.door.x+t.door.w>s.right)){t.door.x=Math.min(t.door.x,s.right-7);t.door.y=Math.min(400,t.door.y+200*dt);once(t,'doorFell',time);r.message='门掉下去了。珈珈还活着，按 R 自己重来。';}
+ if(n===32)tickRoofExit(r,s,dt,old);
  if(n===34){if(p.x+p.w>t.falling.x-18&&p.x<t.falling.x+t.falling.w+18)once(t,'fall',time);if(t.at.fall!==undefined)t.falling.y=Math.min(143,t.falling.y+650*dt);}
  if(n===37){t.progress=Math.min(100,Math.floor(Math.max(0,p.x-70)/((s.decoyFinishX||s.right-110)-70)*100));if(p.grounded&&p.x+p.w>=s.decoyFinishX-10&&Math.abs(p.y+p.h-160)<.1)t.progress=100;if(t.progress===100)t.achievement=true}
  if(n===46&&p.x>s.exit.x-60)once(t,'confetti',time);
@@ -439,6 +443,29 @@ export function trollTick(r,s,input,dt,old){
   break;
  }
 }
+function tickRoofExit(r,s,dt,old){
+ const t=r.troll,p=r.player,door=t.door,time=r.sceneTime;
+ if(t.flag&&p.grounded&&on(p,roofLift(r,s)))once(t,'roofLift',time);
+ if(t.doorRouted)return;
+ if(t.flag&&p.grounded&&on(p,s.upperWalk)){
+  t.doorRouted=true;
+  Object.assign(door,s.exit);
+  delete t.at.doorFell;
+  r.message='从上面绕过去了。到右边跳下，再往左进门。';
+  return;
+ }
+ if(t.at.doorFell!==undefined){
+  door.y=Math.min(s.bottom+40,door.y+200*dt);
+  return;
+ }
+ if(p.y+p.h<110||p.x>=door.x||door.x-p.x-p.w>58||p.x<=old.x)return;
+ const edge=s.right-door.w/2;
+ door.x=Math.min(edge,door.x+(p.x-old.x)*1.1);
+ if(door.x>=edge){
+  once(t,'doorFell',time);
+  r.message='门滑下去了。可以沿落脚台回去，坐升降板绕上面。';
+ }
+}
 export function trollExit(r,s){
  const n=s.troll,t=r.troll;
  if([4,20,28,46,50].includes(n)&&!t.open)return false;
@@ -447,7 +474,7 @@ export function trollExit(r,s){
  if(n===50&&!t.secretExit&&r.noviceStep!==2&&!t.swapRide&&r.checkpoint?.id!=='final-mid')return false;
  if(n===30&&(!t.shelter||t.king.x<t.door.x+20))return false;
  if(n===29&&hit(t.drag,t.door))return false;
- if(n===32&&(t.at.doorFell!==undefined||r.player.x<t.door.x))return false;
+ if(n===32&&(!t.doorRouted||r.player.x<t.door.x))return false;
  return hit(r.player,t.door);
 }
 export function trollHint(s){return s.hint||s.intro}
@@ -520,7 +547,14 @@ function deepen(s){
  }
  if(n===27){s.right=880;s.exit=B(846,134,18,26);s.platforms.push(F(680,190));s.spikes=[B(503,150,14,10)];s.hint='云从不同高度轮流俯冲。可以等它们撞过，再利用空档前进。';}
  if(n===31){s.platforms=[F(-32,155),F(245,107),B(189,-31,135)];s.hidden=[];s.upperSpikes=B(122,-27,64,11);s.hint='地面的拉杆拨一下。等升降板到了最高处，再看看上面能不能走。';}
- if(n===32){s.platforms=[F(-32,155),F(245,107),B(189,-15,131)];s.upperSpikes=B(132,-7,57,11);}
+ if(n===32){
+  s.upperWalk=B(189,-31,131);
+  s.roofLift=B(134,160,51,8);
+  s.exit.x=245;
+  s.platforms=[F(-32,155),B(201,153,26,8),F(s.exit.x,107),s.upperWalk];
+  s.upperSpikes=B(134,-42,55,11);
+  s.hint='从下面追，门会一直往右躲。拨拉杆，站上升降板到最顶上，再从高台右端跳下，向左进门。';
+ }
  if(n===35){s.hint='按钮真会砸向珈珈。看到它冲来，就改变方向或跳开。';}
  if(n===36){s.bottom=270;s.platforms.push(B(300,191,140,55));s.hidden.push({...B(300,156,140,8),id:'prison-second'});}
  if(n===41){

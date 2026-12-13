@@ -1,7 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createRun,scenes,simulate,retryRun} from '../public/assets/jiajia-pixel-world.js';
+import {createRun,scenes,simulate} from '../public/assets/jiajia-pixel-world.js';
 import {trollEvent,trollSolids,trollHazards,stepBodies} from '../public/assets/jiajia-pixel-fifty.js';
 import {cameraFor,drawSkyCloud,drawCheckpointFlag} from '../public/assets/jiajia-pixel-detail.js';
+import {navigate} from './helpers/campaign-pilot.ts';
+import {solveRoofExit} from './helpers/fifty-pilot.ts';
 const tick=(r,d=0,j=false)=>simulate(r,{direction:d,jump:j});
 test('The level 26 mimic stays on its arena and obstructs an unchecked forward run',()=>{
  const r=createRun(25),m=r.troll.monsters[0];Object.assign(r.player,{x:180,y:143,grounded:true,vy:0});for(let k=0;k<250&&r.phase==='playing';k++){tick(r,1);assert.equal(m.alive,true);assert.ok(m.x>=m.left&&m.x<=m.right);}assert.equal(r.phase,'dead');
@@ -13,8 +15,17 @@ test('Retreating over the old cloud trigger never resets or teleports the active
 test('Cloud traps use the background cloud shape and palette before they grow spikes',()=>{
  const s=scenes[26],rects=[],r=(...a)=>rects.push(a);drawSkyCloud(r,{x:0,y:0,w:38,h:16},s);assert.deepEqual(rects,[['#536b87',0,5,38,7],['#536b87',7,0,22,16],['#536b87',29,7,8,5]]);const normal=rects.length;drawSkyCloud(r,{x:0,y:0,w:38,h:16},s,true);assert.ok(rects.length>normal*2);
 });
-test('The falling door leaves the living player in the failed room until they choose R',()=>{
- const r=createRun(31);r.troll.door.x=345;Object.assign(r.player,{x:308,y:143,grounded:true});for(let k=0;k<1500;k++)tick(r);assert.equal(r.phase,'playing');assert.equal(r.deaths,0);assert.equal(r.index,31);assert.equal(r.troll.door.y,400);retryRun(r);assert.equal(r.deaths,1);assert.equal(r.troll.door.y,134);
+test('Level 32 can be cleared after baiting the door off the ledge without a restart',()=>{
+ const r=createRun(31),s=scenes[31];
+ navigate(r,210,153,false,q=>q.player.x>=201&&q.player.grounded&&q.player.y>125);
+ navigate(r,320,160,false,q=>q.troll.at.doorFell!==undefined&&q.player.x>298&&q.player.grounded);
+ for(let i=0;i<90;i++)tick(r);
+ assert.ok(r.troll.door.y>s.bottom);
+ navigate(r,214,153);
+ navigate(r,161,160);
+ solveRoofExit(r);
+ assert.equal(r.index,32);
+ assert.equal(r.deaths,0);
 });
 test('The left exit is now a hidden obstacle room rather than an instant finish',()=>{
  const r=createRun(36),s=scenes[36],v=cameraFor(s,r);assert.ok(s.exit.x<-600);assert.ok(s.exit.x<v.x);for(let k=0;k<90;k++)tick(r,-1);assert.equal(r.index,36);assert.equal(r.phase,'playing');assert.ok(r.troll.secret);assert.ok(s.secretRoute.length>=8);assert.ok(s.hidden.filter(b=>b.id.startsWith('secret-head')).length>=3);assert.ok(r.troll.monsters.length);

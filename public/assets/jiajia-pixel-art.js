@@ -1,9 +1,9 @@
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=chase-gauntlets-1';
-import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=soft-footsteps-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=chase-gauntlets-1';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=roof-door-1';
+import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=roof-door-1';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=chase-gauntlets-1';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=roof-door-1';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -158,7 +158,7 @@ export function drawWorld(ctx,scene,run,reduced,view=cameraFor(scene,run),gait){
  else if(scene.puzzle&&run){for(const box of puzzleSolids(run,scene))tiles(rect,box)}
  if(run){
   const p=run.player;
-  const pose=run.phase==='dead'?(run.troll?.at.doorFell!==undefined?'idle':'hurt'):run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):gait?.moving&&!reduced?'run':'idle';
+  const pose=run.phase==='dead'?'hurt':run.phase==='won'?'win':!p.grounded?(p.vy<0?'jump':'fall'):gait?.moving&&!reduced?'run':'idle';
   jiajia(ctx,rect,p,pose,pose==='run'?gait.phase:reduced?0:time);
  }else jiajia(ctx,rect,{x:scene.start[0],y:143,w:12,h:17,facing:1},'idle',0);
  drawDarkness(ctx,scene,run,view);

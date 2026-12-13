@@ -23,12 +23,13 @@ export function cameraFor(scene,run){
  if(scene.number===18&&!run?.flags.has('entered'))y=-36;
  if(scene.number===23&&p.y+(p.h||17)<=198)y=-18;
  if(scene.number===31)y=Math.min(0,p.y-65);
+ if(scene.number===32)y=Math.min(-52,p.y-12);
  if(scene.number===36)y=Math.max(-18,Math.min(22,p.y-138));
  return {x,y,width,height};
 }
 export function landscapeCameraFor(scene,run){
  const view=cameraFor(scene,run);
- if(!run||isWorldFlipped(scene,run))return view;
+ if(!run||scene.number===32||isWorldFlipped(scene,run))return view;
  const ground=Math.max(160,scene.start[1]);
  // Frame ordinary ground around three quarters down the view, with room above high platforms.
  const lowestTop=Math.min(view.y+32,ground-view.height*.76,run.player.y-14);
