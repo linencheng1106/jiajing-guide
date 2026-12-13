@@ -1,14 +1,14 @@
-import {heartRounds} from './jiajia-pixel-heart.js?v=hell-boss-arena-10';
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-boss-arena-10';
+import {heartRounds} from './jiajia-pixel-heart.js?v=hell-score-11';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-score-11';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-boss-arena-10';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-boss-arena-10';
-import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-boss-arena-10';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-boss-arena-10';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-score-11';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-score-11';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-score-11';
+import {drawWorld} from './jiajia-pixel-art.js?v=hell-score-11';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -240,7 +240,7 @@ const secondsLabel=value=>{
 const button=(action,label,primary=false)=>`<button type="button" ${primary?'class="pixel-primary" ':''}data-pixel-action="${action}">${label}</button>`;
 function isRunning(){return mode==='play'||mode==='fake-pause'}
 function updateAudioTrack(){
- audio?.setTrack(audioTools.pixelTrack(mode,run?.index));
+ audio?.setTrack(audioTools.pixelTrack(mode,run?.index,run));
 }
 function setOverlay(next,focus=true){
  if(signGesture&&run&&next!=='play'&&next!=='fake-pause'){
@@ -299,7 +299,7 @@ function playStep(input){
  if(gait.moving)gait.phase=(gait.phase+Math.abs(distance)/(run.player.h*1.12))%1;
  if(!before)return;
  for(const cue of audioTools.pixelAudioCues(before,run,sceneFor(run)))audio.play(cue);
- if(before.index!==run.index)updateAudioTrack();
+ if(before.index!==run.index||run.hell)updateAudioTrack();
 }
 const sceneLabel=root.querySelector('#pixel-scene');
 const compactSceneLabel=root.querySelector('.pixel-scene-compact');
@@ -529,7 +529,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-boss-arena-10').then(module=>{
+import('./jiajia-pixel-audio.js?v=hell-score-11').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);

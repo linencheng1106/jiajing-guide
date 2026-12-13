@@ -18,7 +18,7 @@ const soundtrack='/assets/jiajia-pixel-soundtrack/';
 let soundtrackPlaylist;
 
 function getSoundtrackPlaylist(){
- soundtrackPlaylist??=fetch(soundtrack+'playlist.json',{signal:AbortSignal.timeout(12000)})
+ soundtrackPlaylist??=fetch(soundtrack+'playlist.json?v=hell-score-1',{signal:AbortSignal.timeout(12000)})
   .then(response=>response.ok?response.json():{}).catch(()=>({}));
  return soundtrackPlaylist;
 }
@@ -33,11 +33,13 @@ export async function loadPixelTrack(context,key,position){
  const playlist=await getSoundtrackPlaylist();
  const choices=Array.isArray(playlist[key])?playlist[key]:[];
  if(choices.length){
-  const id=choices[position%choices.length].id;
+  const choice=choices[position%choices.length];
+  const id=typeof choice==='string'?choice:choice.id;
   try{
    const buffer=await decodeTrack(context,soundtrack+encodeURIComponent(id)+'.mp3');
    return {buffer,count:choices.length};
   }catch{}
  }
- return {buffer:await decodeTrack(context,'/assets/jiajia-pixel-music/'+key+'.mp3'),count:choices.length||1};
+ const fallback=key==='hell-route'?'explore':key.startsWith('hell-')?'finale':key;
+ return {buffer:await decodeTrack(context,'/assets/jiajia-pixel-music/'+fallback+'.mp3'),count:choices.length||1};
 }

@@ -1,4 +1,5 @@
-import {note,loadPixelTrack} from './jiajia-pixel-score.js?v=soundtrack-1';
+import {note,loadPixelTrack} from './jiajia-pixel-score.js?v=hell-score-1';
+import {combatLayout} from './jiajia-pixel-combat.js?v=hell-score-11';
 
 // [frequency, end frequency, seconds, relative level, waveform]
 const effects={
@@ -42,10 +43,18 @@ const effects={
 const musicLevel=.24,fade=.36;
 const cueSpacing={jump:.016,slash:.018,strike:.018,'guard-block':.022,'armour-hit':.023,'armour-break':.032,parry:.031,'gold-release':.016};
 
-export function pixelTrack(mode,index=0){
+export function pixelTrack(mode,index=0,run){
  if(mode==='intro')return 'menu';
  if(mode==='won')return 'ending';
  if(mode!=='play'&&mode!=='fake-pause')return null;
+ if(run?.hell){
+  if(run.hellTraining)return 'quiet';
+  const combat=run.troll.combat;
+  if(combat.finished)return 'ending';
+  if(combat.heart)return 'hell-heart';
+  if(run.player.x>=combatLayout.boss.approach||combat.boss)return 'hell-boss';
+  return run.player.x>=3944?'hell-relay':'hell-route';
+ }
  if(index>=39)return 'finale';
  if(index>=24)return 'quiet';
  return 'explore';

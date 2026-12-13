@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync,statSync} from 'node:fs';
 import {pixelAudioCues,pixelAudioFrame,pixelTrack} from '../public/assets/jiajia-pixel-audio.js';
 import {createRun,createHellRun,sceneFor,scenes,simulate} from '../public/assets/jiajia-pixel-world.js';
 
@@ -17,6 +18,31 @@ test('The score follows the chapter and preserves the real behavior of fake paus
  assert.equal(pixelTrack('pause',42),null);
  assert.equal(pixelTrack('suspend',42),null);
  assert.equal(pixelTrack('won',49),'ending');
+});
+
+test('Hell uses existing soundtrack assets for ten distinct picks across four gameplay phases',()=>{
+ const root=new URL('../public/assets/jiajia-pixel-soundtrack/',import.meta.url);
+ const playlist=JSON.parse(readFileSync(new URL('playlist.json',root),'utf8'));
+ const keys=['hell-route','hell-relay','hell-boss','hell-heart'];
+ const tracks=keys.flatMap(key=>playlist[key]);
+ assert.equal(new Set(tracks).size,10);
+ for(const id of tracks)assert.ok(statSync(new URL(id+'.mp3',root)).size>1024);
+
+ const run=createHellRun({point:'hell-rest-1'});
+ const music=(mode='play')=>pixelTrack(mode,run.index,run);
+ assert.equal(music(),'hell-route');
+ run.player.x=3944;
+ assert.equal(music(),'hell-relay');
+ run.player.x=7306;
+ assert.equal(music(),'hell-boss');
+ run.troll.combat.heart={};
+ assert.equal(music(),'hell-heart');
+ assert.equal(music('pause'),null);
+ run.troll.combat.heart=null;
+ run.troll.combat.finished=true;
+ assert.equal(music(),'ending');
+ assert.equal(music('won'),'ending');
+ assert.equal(pixelTrack('play',50,createHellRun(undefined,true)),'quiet');
 });
 
 test('Jump, death and respawn sound once per actual transition, including under novice help',()=>{

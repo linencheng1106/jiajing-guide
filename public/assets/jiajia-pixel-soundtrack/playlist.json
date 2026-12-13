@@ -71,6 +71,10 @@
       "title": "Toby Fox - MEGALOVANIA"
     }
   ],
+  "hell-route": ["explore-1", "quiet-2", "explore-6", "explore-2"],
+  "hell-relay": ["explore-4", "explore-5", "explore-3"],
+  "hell-boss": ["finale-2", "finale-1"],
+  "hell-heart": ["finale-3"],
   "ending": [
     {
       "id": "ending-1",
