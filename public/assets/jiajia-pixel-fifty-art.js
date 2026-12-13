@@ -1,6 +1,6 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=board-reactions-1';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=board-followup-1';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 export function drawTroll(ctx,rect,s,r,tile,portal){
  const t=r?.troll;if(!t)return;

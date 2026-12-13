@@ -1,11 +1,11 @@
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=board-reactions-1';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=board-followup-1';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=board-reactions-1';
-import {drawWorld} from './jiajia-pixel-art.js?v=board-reactions-1';
+import {createRun,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,novicePrompts} from './jiajia-pixel-world.js?v=board-followup-1';
+import {drawWorld} from './jiajia-pixel-art.js?v=board-followup-1';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">

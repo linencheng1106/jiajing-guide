@@ -170,7 +170,7 @@ export function trollSolids(r,s){
     y-=12*Math.max(0,Math.min(1,landed/.6,(2.7-landed)/.6));
    }
    if(board?.kind==='retract'){
-    w-=Math.round(16*Math.max(0,Math.min(1,(landed-.22)/.32,(2.15-landed)/.55)));
+    w-=Math.round(22*Math.max(0,Math.min(1,(landed-.26)/.36,(2.15-landed)/.55)));
    }
    if(n===48&&k===stepBodies(s).length-1)y+=Math.min(22,Math.max(0,time-(t.at['land'+k]??Infinity)-.12)*100);
    if(n===21){if(x+48<end){if(x+96>=end)continue;xx=x+27;w=21}else w=27}
@@ -246,9 +246,15 @@ export function trollHazards(r,s){
    if(board.kind==='spike'&&landed>=0&&landed<1.35){
     out.push({...B(x+6,y-10,w-6,10),type:'spike',warning:landed<.55});
    }
-   if(board.kind==='drop'&&approach>=0&&approach<1.12){
-    const warning=approach<.48;
-    out.push({...B(x+Math.floor(w/2)-5,warning?y-10:y-62+(approach-.48)*192,13,10),type:'spike',warning,down:true});
+   if(board.kind==='drop'){
+    if(approach>=0&&approach<1.12){
+     const warning=approach<.48;
+     out.push({...B(x+Math.floor(w/2)-5,warning?y-10:y-62+(approach-.48)*192,13,10),type:'spike',warning,down:true});
+    }
+    if(landed>=.13&&landed<1.1){
+     const warning=landed<.46;
+     out.push({...B(board.dropTarget,warning?y-10:y-45+(landed-.46)*205,17,10),type:'spike',warning,down:true,id:'board-followup'});
+    }
    }
   }
   if(t.headSpike)spike(t.headSpike.x,t.headSpike.y-10,t.headSpike.w);
@@ -361,7 +367,10 @@ export function trollTick(r,s,input,dt,old){
   if(n===17&&k!==5&&on(p,b)){if(once(t,'step'+k,time)>.34)t.broken.push(k);}
   if(n===48&&k<stepBodies(s).length-1&&t.at['land'+k]!==undefined&&!on(p,b)&&time-t.at['land'+k]>.18)t.broken.push(k);
   const board=t.unstableBoards?.[k];
-  if(board&&p.grounded&&on(p,b))board.landed??=time;
+  if(board&&board.landed===undefined&&p.grounded&&on(p,b)){
+   board.landed=time;
+   if(board.kind==='drop')board.dropTarget=Math.max(b.x,Math.min(b.x+b.w-17,p.x-2));
+  }
  }
  if(n===44){
   for(const [k,board] of t.unstableBoards.entries()){
@@ -587,7 +596,7 @@ function deepen(s){
   s.hint='按跳跃键或点画面切换重力。最后一段先贴地穿过顶刺，再翻到上方越过地刺，过刺以后落回门前。';
  }
  if(n===42){s.right=640;s.exit=B(606,134,18,26);s.platforms.push(F(430,210));s.hint='屏幕倒着走。临近终点时会突然转回，别沿着原方向冲。';}
- if(n===44){s.steps=[[92,143,32],[148,125,34],[206,140,32],[263,121,32],[320,147,33],[378,119,36],[441,140,33],[502,116,35],[565,143,35],[631,119,36],[700,140,36]];s.platforms=[F(-32,105),F(783,120)];s.right=903;s.exit=B(866,134,18,26);s.combo.push({kind:'roof',box:B(517,56,12,15),trigger:490,delay:.12});s.hint='前三块会换着横移、下沉或冒刺。后面还有裂板、升降板、落刺和收窄的板。脚下亮黄就跳离，前方亮黄先看落刺。裂板出现裂纹后要尽快离开。';}
+ if(n===44){s.steps=[[92,143,32],[148,125,34],[206,140,32],[263,121,32],[320,147,33],[378,119,36],[441,140,33],[508,116,32],[565,143,35],[631,119,36],[700,140,36]];s.platforms=[F(-32,105),F(783,120)];s.right=903;s.exit=B(866,134,18,26);s.combo.push({kind:'roof',box:B(517,56,12,15),trigger:490,delay:.12});s.hint='前三块会换着横移、下沉或冒刺。后面还有裂板、升降板、落刺和收窄的板。脚下亮黄就准备离开。避开第一枚落刺后，第二枚会瞄准你的落点。收窄板要趁板边还在时起跳。';}
  if(n===44)s.hidden.push({...B(172,91,17,7),id:'board-head'});
  if(n===47){s.combo.push({kind:'slide',box:B(715,142,32),dx:-26,dy:0,trigger:680,delay:0},{kind:'roof',box:B(760,48,14,16),trigger:733,delay:.13});s.platforms.push(F(774,105));s.right=879;s.exit=B(844,134,18,26);s.hint='检查点之后，板子会假装等你。注意忽然换位的落点和门前的落刺。';}
  if(n===47){s.checkpoints=[];s.hint='旗子会躲开从左边追来的人。跳到它后面，回头碰旗杆。';}

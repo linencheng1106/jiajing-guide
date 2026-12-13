@@ -103,7 +103,7 @@ test('Each of the level 36 pits catches a falling player and reveals its own cei
  }
 });
 
-test('Level 44 has seven different boards and a patient route for every rotation',()=>{
+test('Level 44 rewards timely reactions in all three board rotations',()=>{
  const scene=scenes[43];
  const rotations=[
   ['slide','sink','spike'],
@@ -134,7 +134,11 @@ test('Level 44 has seven different boards and a patient route for every rotation
    if(state.kind==='spike'){
     assert.ok(trollHazards(run,scene).some(b=>b.x===x+6&&b.warning));
    }
-   if(state.kind==='spike'||state.kind==='crumble'){
+   if(state.kind==='drop'){
+    const mark=trollHazards(run,scene).find(b=>b.id==='board-followup');
+    assert.ok(mark?.warning&&hit(run.player,mark),'second strike warns at the landing point');
+   }
+   if(['spike','crumble','drop'].includes(state.kind)){
     const hesitated=structuredClone(run);
     hold(hesitated,160);
     assert.equal(hesitated.phase,'dead',state.kind+' must punish waiting too long');
