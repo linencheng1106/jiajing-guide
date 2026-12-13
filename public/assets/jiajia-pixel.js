@@ -1,14 +1,14 @@
-import {heartRounds,heartTrialDuration,bossHeartLimit} from './jiajia-pixel-heart.js?v=hell-three-hearts-12';
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-three-hearts-12';
+import {heartRounds,heartTrialDuration,bossHeartLimit} from './jiajia-pixel-heart.js?v=hell-hud-13';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-hud-13';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-three-hearts-12';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-three-hearts-12';
-import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-three-hearts-12';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-three-hearts-12';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-hud-13';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-hud-13';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-hud-13';
+import {drawWorld} from './jiajia-pixel-art.js?v=hell-hud-13';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -22,7 +22,8 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
  <p class="pixel-rotate-tip" role="status">把手机横过来，画面会自动放大。</p>
  <div class="pixel-stage" tabindex="0" role="region" aria-label="游戏区" aria-describedby="pixel-controls-help">
   <canvas width="${artSize.width}" height="${artSize.height}" aria-hidden="true">珈珈的像素异世界</canvas>
-  <div class="pixel-boss-hud" hidden><div><strong></strong><span class="pixel-boss-hearts" role="img"></span></div><progress max="24" value="24" aria-label="卷轴监工血量"></progress></div>
+  <div class="pixel-boss-hud" hidden><strong></strong><progress max="24" value="24" aria-label="卷轴监工血量"></progress></div>
+  <div class="pixel-player-hearts" role="img" hidden></div>
   <div class="pixel-world-label" hidden></div><div class="pixel-overlay" hidden></div>
  </div>
  <p class="pixel-speech" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -52,7 +53,7 @@ const ctx=canvas.getContext('2d',{alpha:false});
 const stage=root.querySelector('.pixel-stage');
 const bossHud=stage.querySelector('.pixel-boss-hud');
 const bossPhase=bossHud.querySelector('strong');
-const bossHearts=bossHud.querySelector('.pixel-boss-hearts');
+const playerHearts=stage.querySelector('.pixel-player-hearts');
 const bossBar=bossHud.querySelector('progress');
 const overlay=root.querySelector('.pixel-overlay');
 const message=root.querySelector('.pixel-speech');
@@ -318,15 +319,16 @@ function paintNoviceButton(){
 function paintBossHud(){
  const combat=run?.troll?.combat,boss=combat?.boss,heart=combat?.heart;
  bossHud.hidden=!isRunning()||!boss||combat.finished;
+ playerHearts.hidden=bossHud.hidden;
  if(bossHud.hidden)return;
  const phase=heart?'阶段 4 · 弹幕 '+(heart.round+1)+' / '+heartRounds.length:'阶段 '+boss.phase+' · '+boss.hp+' / '+boss.maxHp;
  const title='卷轴监工 · '+phase;
  if(bossPhase.textContent!==title)bossPhase.textContent=title;
  const hp=Math.max(0,heart?.hp??combat.playerHp);
  const hearts='♥'.repeat(hp)+'♡'.repeat(bossHeartLimit-hp);
- if(bossHearts.textContent!==hearts){
-  bossHearts.textContent=hearts;
-  bossHearts.setAttribute('aria-label','珈珈血量 '+hp+' / '+bossHeartLimit);
+ if(playerHearts.textContent!==hearts){
+  playerHearts.textContent=hearts;
+  playerHearts.setAttribute('aria-label','珈珈血量 '+hp+' / '+bossHeartLimit);
  }
  const maximum=heart?heartTrialDuration:boss.maxHp;
  if(bossBar.max!==maximum){
@@ -556,7 +558,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-three-hearts-12').then(module=>{
+import('./jiajia-pixel-audio.js?v=hell-hud-13').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);

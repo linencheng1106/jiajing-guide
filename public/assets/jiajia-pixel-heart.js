@@ -223,12 +223,8 @@ export function drawHeartTrial(ctx,rect,view,heart,reduced){
  if(supply)drawHealingHeart(rect,x+supply.x,y+supply.y);
  const flash=heart.time<heart.graceUntil&&(reduced||Math.floor(heart.time*17)%2===0);
  heartPixels(rect,x+heart.x,y+heart.y,1,flash?'#fff2e2':'#f17d9f');
- for(let i=0;i<bossHeartLimit;i++)heartPixels(rect,x+5+i*11,y+height+9,.8,i<heart.hp?'#f17d9f':'#6c667b');
- const filled=Math.min(1,heart.time/heartTrialDuration);
- rect('#655d72',x+53,y+height+8,width-53,2);
- rect('#e4b87f',x+53,y+height+8,(width-53)*filled,2);
  ctx.save();
  ctx.textAlign='center';ctx.fillStyle='#f8dfb9';ctx.font='600 9px system-ui';
- ctx.fillText(heartRounds[heart.round].label,x+width/2,y-11);
+ ctx.fillText(heartRounds[heart.round].label,x+width/2,y+height+14);
  ctx.restore();
 }

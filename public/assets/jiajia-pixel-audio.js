@@ -1,5 +1,5 @@
 import {note,loadPixelTrack} from './jiajia-pixel-score.js?v=hell-score-1';
-import {combatLayout} from './jiajia-pixel-combat.js?v=hell-three-hearts-12';
+import {combatLayout} from './jiajia-pixel-combat.js?v=hell-hud-13';
 
 // [frequency, end frequency, seconds, relative level, waveform]
 const effects={
