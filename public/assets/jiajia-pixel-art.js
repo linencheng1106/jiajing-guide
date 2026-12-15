@@ -1,11 +1,11 @@
-import {drawHeartTrial} from './jiajia-pixel-heart.js?v=foreman-gravity-16';
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=foreman-gravity-16';
-import {drawHellFlag} from './jiajia-pixel-hell-art.js?v=foreman-gravity-16';
+import {drawHeartTrial} from './jiajia-pixel-heart.js?v=foreman-melee-17';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=foreman-melee-17';
+import {drawHellFlag} from './jiajia-pixel-hell-art.js?v=foreman-melee-17';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=foreman-gravity-16';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=foreman-melee-17';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=foreman-gravity-16';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=foreman-melee-17';
 
 const palettes={
  training:['#294741','#34534a'],

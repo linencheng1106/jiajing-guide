@@ -1,5 +1,5 @@
 import {note,loadPixelTrack} from './jiajia-pixel-score.js?v=hell-score-1';
-import {combatLayout} from './jiajia-pixel-combat.js?v=foreman-gravity-16';
+import {combatLayout} from './jiajia-pixel-combat.js?v=foreman-melee-17';
 
 // [frequency, end frequency, seconds, relative level, waveform]
 const effects={

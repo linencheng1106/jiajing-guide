@@ -330,11 +330,11 @@ test('The arena gives three hits, protects briefly after a hit, and heals at pha
   c.next=run.sceneTime;
   for(let i=0;i<15;i++)simulate(run,{direction:0,attack:i===0?'forward':undefined});
  };
- finishPhase(65);
+ finishPhase(69);
  assert.equal(c.boss.phase,2);
  assert.equal(c.playerHp,3);
  c.playerHp=2;
- c.boss.hp=48;
+ c.boss.hp=51;
  simulate(run,{direction:0});
  assert.ok(c.healPickup);
  Object.assign(run.player,{x:c.healPickup.x,y:c.healPickup.y,grounded:false});
@@ -343,7 +343,7 @@ test('The arena gives three hits, protects briefly after a hit, and heals at pha
  assert.equal(c.healPickup,null);
  for(let i=0;i<160;i++)simulate(run,{direction:0});
  c.playerHp=1;
- finishPhase(33);
+ finishPhase(35);
  assert.equal(c.boss.phase,3);
  assert.equal(c.playerHp,2);
  c.playerHp=3;
@@ -677,8 +677,8 @@ test('Every foreman phase schedules ten attacks and its own finisher, with order
  const all=new Set();
  for(let phase=1;phase<=3;phase++){
   const moves=new Set();
-  for(const loss of [0,11,22])for(let turn=0;turn<12;turn++){
-   const id=foremanMove({phase,phaseStartHp:32,hp:32-loss,turn});
+  for(const loss of [0,11,23])for(let turn=0;turn<12;turn++){
+   const id=foremanMove({phase,phaseStartHp:34,hp:34-loss,turn});
    const move=foremanMoves[id];
    assert.ok(move.windup>0&&move.recover>0);
    let previous=-1;
@@ -750,4 +750,21 @@ test('Guard break grants a single vulnerability window and a retry removes it',(
  assert.equal(b.broken,false);
  retryRun(r);
  assert.ok(!r.troll.combat.boss?.broken);
+});
+
+test('Two separate slashes hurt the foreman during windup and each swing hits once',()=>{
+ const run=createHellRun({point:'hell-boss-entry'});
+ for(let i=0;i<160&&!run.troll.combat.boss;i++)advance(run,{direction:1});
+ const c=run.troll.combat,b=c.boss;
+ Object.assign(b,{x:run.player.x+21,age:0});
+ run.player.facing=1;
+ const hp=b.hp;
+ assert.equal(hp,102);
+ for(let i=0;i<49;i++)simulate(run,{direction:0,attack:i===0||i===31?'forward':undefined});
+ assert.equal(b.mode,'windup');
+ assert.equal(b.hp,hp-2);
+ assert.equal(b.guard,2);
+ b.mode='transition';b.transitionY=b.y;b.age=0;
+ for(let i=0;i<18;i++)simulate(run,{direction:0,attack:i===0?'forward':undefined});
+ assert.equal(b.hp,hp-2);
 });

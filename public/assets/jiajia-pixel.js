@@ -1,15 +1,15 @@
-import {guardLimit} from './jiajia-pixel-foreman.js?v=foreman-3';
-import {heartRounds,heartTrialDuration,bossHeartLimit} from './jiajia-pixel-heart.js?v=foreman-gravity-16';
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=foreman-gravity-16';
+import {formLife,guardLimit} from './jiajia-pixel-foreman.js?v=foreman-4';
+import {heartRounds,heartTrialDuration,bossHeartLimit} from './jiajia-pixel-heart.js?v=foreman-melee-17';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=foreman-melee-17';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=foreman-gravity-16';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=foreman-gravity-16';
-import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady,foremanPhases} from './jiajia-pixel-combat.js?v=foreman-gravity-16';
-import {drawWorld} from './jiajia-pixel-art.js?v=foreman-gravity-16';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=foreman-melee-17';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=foreman-melee-17';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady,foremanPhases} from './jiajia-pixel-combat.js?v=foreman-melee-17';
+import {drawWorld} from './jiajia-pixel-art.js?v=foreman-melee-17';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -23,7 +23,7 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
  <p class="pixel-rotate-tip" role="status">把手机横过来，画面会自动放大。</p>
  <div class="pixel-stage" tabindex="0" role="region" aria-label="游戏区" aria-describedby="pixel-controls-help">
   <canvas width="${artSize.width}" height="${artSize.height}" aria-hidden="true">珈珈的像素异世界</canvas>
-  <div class="pixel-boss-hud" hidden><strong></strong><progress max="96" value="96" aria-label="卷轴监工血量"></progress><div class="pixel-guard" role="meter" aria-label="破防积累" aria-valuemin="0" style="height:4px;margin-top:3px;background:#53465c"><div style="height:100%;background:#ffe4a1"></div></div></div>
+  <div class="pixel-boss-hud" hidden><strong></strong><progress max="${3*formLife}" value="${3*formLife}" aria-label="卷轴监工血量"></progress><div class="pixel-guard" role="meter" aria-label="破防积累" aria-valuemin="0" style="height:4px;margin-top:3px;background:#53465c"><div style="height:100%;background:#ffe4a1"></div></div></div>
   <div class="pixel-player-hearts" role="img" hidden></div>
   <div class="pixel-world-label" hidden></div><div class="pixel-overlay" hidden></div>
  </div>
@@ -570,7 +570,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=foreman-gravity-16').then(module=>{
+import('./jiajia-pixel-audio.js?v=foreman-melee-17').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);

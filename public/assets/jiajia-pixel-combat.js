@@ -1,6 +1,6 @@
-import {createHeartTrial,advanceHeartTrial,bossHeartLimit} from './jiajia-pixel-heart.js?v=foreman-gravity-16';
-import {guardLimit,formLife,foremanArena,foremanMoves,foremanPhases,foremanMove,foremanWindup,foremanSweepPoints,foremanPosition,foremanRestPoint,foremanBoards} from './jiajia-pixel-foreman.js?v=foreman-3';
-export {foremanBoards,foremanPhases} from './jiajia-pixel-foreman.js?v=foreman-3';
+import {createHeartTrial,advanceHeartTrial,bossHeartLimit} from './jiajia-pixel-heart.js?v=foreman-melee-17';
+import {guardLimit,formLife,foremanArena,foremanMoves,foremanPhases,foremanMove,foremanWindup,foremanSweepPoints,foremanPosition,foremanRestPoint,foremanBoards} from './jiajia-pixel-foreman.js?v=foreman-4';
+export {foremanBoards,foremanPhases} from './jiajia-pixel-foreman.js?v=foreman-4';
 const box=(x,y,w,h)=>({x,y,w,h});
 const touches=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -442,9 +442,12 @@ export function bossWalls(run){
  const x=combatLayout.boss.trigger+22+b.age*200;
  return [{...box(x,56,10,58),id:'hell-boss-wall',kind:'iron',moving:true}];
 }
+function bossCanTakeHit(b,reflected=false){
+ return Boolean(b?.hp&&b.mode!=='transition'&&(b.form||reflected||b.mode==='recover'||b.stun));
+}
 function hurtBoss(run,damage,reflected){
  const c=run.troll.combat,b=c.boss;
- if(!b?.hp||b.mode==='transition'||!reflected&&b.mode!=='recover'&&!b.stun)return false;
+ if(!bossCanTakeHit(b,reflected))return false;
  const threshold=b.form?formLife*(3-b.phase):0;
  b.hp=Math.max(threshold,b.hp-damage);
  if(threshold>0&&b.hp===threshold){beginForemanPhase(run,b.phase+1);return true;}
@@ -532,7 +535,7 @@ export function tickCombat(run,input,dt,previous){
  if(!run.hellTraining)cloudVolley(run,monsters);
  const targets=[...monsters,...c.bolts.filter(b=>b.warning<=0&&b.owner==='enemy'&&b.parry)];
  const boss=c.boss;
- if(boss?.hp&&(boss.mode==='recover'||boss.stun))targets.push(boss);
+ if(bossCanTakeHit(boss))targets.push(boss);
  const blade=combatBlade(run);
  const swing=c.swing;
  const contacts=[...monsters,...c.bolts.filter(b=>b.warning<=0&&b.owner==='enemy'),...(boss?.hp?[boss]:[])]

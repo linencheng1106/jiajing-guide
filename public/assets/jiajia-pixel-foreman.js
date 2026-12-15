@@ -44,7 +44,7 @@ const cycles=[
 ];
 export const foremanPhases=['地面监工','飞天监工','展卷监工','爱心弹幕'];
 export const guardLimit=12;
-export const formLife=32;
+export const formLife=34;
 export function foremanMove(b,player,bolts=[]){
  const index=b.phase-1, base=cycles[index], extra=extras[index];
  const damage=b.phaseStartHp-b.hp;
