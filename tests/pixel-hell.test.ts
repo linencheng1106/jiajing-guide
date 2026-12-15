@@ -324,22 +324,29 @@ test('The arena gives three hits, protects briefly after a hit, and heals at pha
  assert.equal(c.playerHp,2);
  hit();
  assert.equal(c.playerHp,2);
- Object.assign(c.boss,{hp:16,mode:'recover',age:.65});
- simulate(run,{direction:0});
+ const finishPhase=(hp)=>{
+  run.player.facing=1;
+  Object.assign(c.boss,{x:run.player.x+21,y:run.player.y-12,hp,mode:'recover',age:0,stun:0});
+  c.next=run.sceneTime;
+  for(let i=0;i<15;i++)simulate(run,{direction:0,attack:i===0?'forward':undefined});
+ };
+ finishPhase(65);
  assert.equal(c.boss.phase,2);
  assert.equal(c.playerHp,3);
- c.playerHp=1;
- Object.assign(c.boss,{hp:8,mode:'recover',age:.65});
- simulate(run,{direction:0});
- assert.equal(c.boss.phase,3);
- assert.equal(c.playerHp,2);
- c.nextHealAt=run.sceneTime;
+ c.playerHp=2;
+ c.boss.hp=48;
  simulate(run,{direction:0});
  assert.ok(c.healPickup);
- Object.assign(run.player,{x:c.healPickup.x,y:143,grounded:true});
+ Object.assign(run.player,{x:c.healPickup.x,y:c.healPickup.y,grounded:false});
  simulate(run,{direction:0});
  assert.equal(c.playerHp,3);
  assert.equal(c.healPickup,null);
+ for(let i=0;i<160;i++)simulate(run,{direction:0});
+ c.playerHp=1;
+ finishPhase(33);
+ assert.equal(c.boss.phase,3);
+ assert.equal(c.playerHp,2);
+ c.playerHp=3;
  for(const hp of [2,1,0]){
   c.playerGraceUntil=0;
   hit();
@@ -579,21 +586,32 @@ test('The heart stays in its arena, takes damage once per grace window and resta
 
 test('An optional supply in the heart arena restores only one heart',()=>{
  const heart=createHeartTrial(1);
- while(heart.time<8.3)advanceHeartTrial(heart,{direction:0},1/120,true);
- Object.assign(heart,{x:33,y:83});
+ while(heart.time<19.9)advanceHeartTrial(heart,{direction:0},1/120,true);
+ Object.assign(heart,{x:174,y:29});
  assert.equal(advanceHeartTrial(heart,{direction:0},1/120,true).cue,'boss-heal');
  assert.equal(heart.hp,2);
  advanceHeartTrial(heart,{direction:0},1/120,true);
  assert.equal(heart.hp,2);
 });
 
-test('The harder heart trial has five rounds and standing in the starting spot loses',()=>{
+test('A timed heart parry clears nearby ink once and leaves a second gold seal',()=>{
+ const heart=createHeartTrial();
+ const shot=(dx,ink)=>({x:heart.x+dx,y:heart.y,vx:0,vy:0,ink,w:8,h:8});
+ heart.bolts.push(shot(10,'gold'),shot(12,'gold'),shot(14,'ink'),shot(37,'ink'));
+ assert.equal(advanceHeartTrial(heart,{attack:'forward'},1/120).cue,'parry');
+ assert.deepEqual(heart.bolts.map(b=>b.ink),['gold','ink']);
+ assert.equal(heart.parries,1);
+ advanceHeartTrial(heart,{attack:'forward'},1/120);
+ assert.equal(heart.parries,1);
+});
+
+test('The harder heart trial has ten rounds and standing in the starting spot loses',()=>{
  const heart=createHeartTrial();
  let result;
  for(let i=0;i<heartTrialDuration*120&&!result?.failed;i++){
   result=advanceHeartTrial(heart,{direction:0,vertical:0},1/120);
  }
- assert.equal(heartRounds.length,5);
+ assert.equal(heartRounds.length,10);
  assert.equal(result.failed,true);
  assert.equal(result.cleared,false);
 });
@@ -601,7 +619,7 @@ test('The harder heart trial has five rounds and standing in the starting spot l
 test('An aimed volley fixes its marked landing point for the whole warning',()=>{
  const heart=createHeartTrial();
  for(let i=0;i<1320;i++)advanceHeartTrial(heart,{direction:0,vertical:0},1/120,true);
- const [[id,aim]]=Object.entries(heart.aims);
+ const [id,aim]=Object.entries(heart.aims).at(-1);
  for(let i=0;i<30;i++)advanceHeartTrial(heart,{direction:1,vertical:-1},1/120,true);
  assert.deepEqual(heart.aims[id],aim);
  assert.notDeepEqual([heart.x,heart.y],aim);
@@ -652,4 +670,84 @@ test('The entry lever has open jump clearance and the sixth board no longer drop
  assert.equal(r.phase,'playing');
  assert.equal(r.player.grounded,true);
  assert.equal(r.player.y+r.player.h,board.y);
+});
+
+import {foremanMoves,foremanMove} from '../public/assets/jiajia-pixel-foreman.js';
+test('Every foreman phase schedules ten attacks and its own finisher, with ordered events',()=>{
+ const all=new Set();
+ for(let phase=1;phase<=3;phase++){
+  const moves=new Set();
+  for(const loss of [0,11,22])for(let turn=0;turn<12;turn++){
+   const id=foremanMove({phase,phaseStartHp:32,hp:32-loss,turn});
+   const move=foremanMoves[id];
+   assert.ok(move.windup>0&&move.recover>0);
+   let previous=-1;
+   for(const [time] of move.events){
+    assert.ok(time>previous&&time<move.attack);
+    previous=time;
+   }
+   moves.add(id);all.add(id);
+  }
+  assert.equal(moves.size,10);
+ }
+ assert.equal(all.size,Object.keys(foremanMoves).length);
+});
+test('Holding a direction, jumping, dashing or mashing slash cannot clear the audit',()=>{
+ for(const mode of ['idle','left','right','jump','attack','dash']){
+  const r=createHellRun({point:'hell-boss-entry'});
+  for(let i=0;i<160&&!r.troll.combat.boss;i++)simulate(r,{direction:1});
+  for(let i=0;i<2400&&!r.deaths;i++)simulate(r,{
+   direction:mode==='left'?-1:mode==='right'?1:0,jump:mode==='jump'&&i%8===0,
+   attack:mode==='attack'&&i%6===0?'forward':undefined,dash:mode==='dash'&&i%6===0
+  });
+  assert.equal(r.deaths,1,mode);
+ }
+});
+
+test('Gravity reverses with a fresh velocity and jump works on both edges',()=>{
+ const h=createHeartTrial();
+ const step=(vertical=0,jump=false)=>advanceHeartTrial(h,{vertical,jump},1/120,true);
+ while(h.time<71.3)step();
+ assert.equal(h.gravity,1);
+ assert.equal(h.y,108.5);
+ step(-1);
+ assert.ok(h.vy<0);
+ while(h.time<79.8)step();
+ assert.equal(h.gravity,-1);
+ assert.equal(h.y,3.5);
+ step(1);
+ assert.ok(h.vy>0);
+ while(h.time<81)step();
+ step(0,true);
+ assert.ok(h.vy>0);
+ while(h.time<87.1)step();
+ assert.equal(h.gravity,0);
+ const y=h.y;step(1);assert.ok(h.y>y);
+});
+test('Adaptive selection avoids recent moves and does not rush a cornered player',()=>{
+ for(let phase=1;phase<=3;phase++){
+  const history=[];
+  for(let turn=1;turn<20;turn++){
+   const boss={phase,phaseStartHp:32,hp:18,turn,history};
+   const player={x:turn%2?7313:7690,y:143};
+   const id=foremanMove(boss,player);
+   assert.equal(foremanMove(boss,player),id);
+   assert.ok(!history.slice(-2).includes(id));
+   assert.ok(!['dive','sweep'].includes(foremanMoves[id].pose));
+   history.push(id);
+  }
+ }
+});
+test('Guard break grants a single vulnerability window and a retry removes it',()=>{
+ const r=createHellRun({point:'hell-boss-entry'});
+ for(let i=0;i<160&&!r.troll.combat.boss;i++)advance(r,{direction:1});
+ const c=r.troll.combat,b=c.boss;
+ Object.assign(b,{guard:11,x:r.player.x+21,mode:'recover',age:0});
+ r.player.facing=1;
+ for(let i=0;i<15;i++)simulate(r,{direction:0,attack:i===0?'forward':undefined});
+ assert.equal(b.guard,0);assert.equal(b.broken,true);assert.ok(b.stun>1.4);
+ for(let i=0;i<202;i++)simulate(r,{direction:0});
+ assert.equal(b.broken,false);
+ retryRun(r);
+ assert.ok(!r.troll.combat.boss?.broken);
 });

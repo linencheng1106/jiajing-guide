@@ -1,14 +1,15 @@
-import {heartRounds,heartTrialDuration,bossHeartLimit} from './jiajia-pixel-heart.js?v=hell-hud-13';
-import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=hell-hud-13';
+import {guardLimit} from './jiajia-pixel-foreman.js?v=foreman-3';
+import {heartRounds,heartTrialDuration,bossHeartLimit} from './jiajia-pixel-heart.js?v=foreman-gravity-16';
+import {trollHint,uiActions,canReturnForFinaleSign} from './jiajia-pixel-fifty.js?v=foreman-gravity-16';
 import {characterReady,characterLoaded} from './jiajia-pixel-character.js?v=soft-footsteps-1';
 import {artSize,cameraFor,landscapeCameraFor,isWorldFlipped,signScreenBox,dragSignTo} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {actionPrompt,actionCaption} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {createChallenge} from './jiajia-challenge-board.js';
 import {puzzlePrompt} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=hell-hud-13';
-import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=hell-hud-13';
-import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady} from './jiajia-pixel-combat.js?v=hell-hud-13';
-import {drawWorld} from './jiajia-pixel-art.js?v=hell-hud-13';
+import {createRun,createHellRun,sceneFor,notes,scenes,simulate,retryRun,stepTime,noviceHelpAction,cancelSignAction,novicePrompts} from './jiajia-pixel-world.js?v=foreman-gravity-16';
+import {hellScene,hellSection,canRecoverHellSign,canOpenHellExit} from './jiajia-pixel-hell.js?v=foreman-gravity-16';
+import {practiceLessons,hellKeyboardAction,hellAttackAim,hellDashReady,foremanPhases} from './jiajia-pixel-combat.js?v=foreman-gravity-16';
+import {drawWorld} from './jiajia-pixel-art.js?v=foreman-gravity-16';
 
 const root=document.querySelector('#pixel-game');
 const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游戏">
@@ -22,7 +23,7 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
  <p class="pixel-rotate-tip" role="status">把手机横过来，画面会自动放大。</p>
  <div class="pixel-stage" tabindex="0" role="region" aria-label="游戏区" aria-describedby="pixel-controls-help">
   <canvas width="${artSize.width}" height="${artSize.height}" aria-hidden="true">珈珈的像素异世界</canvas>
-  <div class="pixel-boss-hud" hidden><strong></strong><progress max="24" value="24" aria-label="卷轴监工血量"></progress></div>
+  <div class="pixel-boss-hud" hidden><strong></strong><progress max="96" value="96" aria-label="卷轴监工血量"></progress><div class="pixel-guard" role="meter" aria-label="破防积累" aria-valuemin="0" style="height:4px;margin-top:3px;background:#53465c"><div style="height:100%;background:#ffe4a1"></div></div></div>
   <div class="pixel-player-hearts" role="img" hidden></div>
   <div class="pixel-world-label" hidden></div><div class="pixel-overlay" hidden></div>
  </div>
@@ -33,6 +34,7 @@ const canvasPanel=`<section class="pixel-console" aria-label="像素异世界游
   <button type="button" data-pixel-key="interact" disabled>互动 E</button><button type="button" data-pixel-key="jump" disabled>跳跃</button>
   <div class="pixel-combat-pad" hidden><button type="button" data-pixel-key="attack" disabled>攻击</button><button type="button" data-pixel-key="attack-up" disabled>上劈</button><button type="button" data-pixel-key="attack-down" disabled>下劈</button><button type="button" data-pixel-key="dash" aria-label="短冲刺 L" disabled>冲刺</button></div>
   <div class="pixel-heart-pad" hidden><button type="button" data-pixel-key="heart-up" aria-label="爱心向上" disabled>▲</button><button type="button" data-pixel-key="heart-down" aria-label="爱心向下" disabled>▼</button></div>
+  <button type="button" class="pixel-heart-parry" data-pixel-key="attack" hidden disabled>弹反</button>
  </div>
  <button type="button" data-pixel-action="retry">重生 R</button><div class="pixel-settings"></div></div>
  <span class="pixel-character-status" role="status">珈珈正在换上冒险装…</span><p class="pixel-help" id="pixel-controls-help">方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。</p>
@@ -54,6 +56,8 @@ const stage=root.querySelector('.pixel-stage');
 const bossHud=stage.querySelector('.pixel-boss-hud');
 const bossPhase=bossHud.querySelector('strong');
 const playerHearts=stage.querySelector('.pixel-player-hearts');
+const guardBar=stage.querySelector('.pixel-guard');
+guardBar.setAttribute('aria-valuemax',String(guardLimit));
 const bossBar=bossHud.querySelector('progress');
 const overlay=root.querySelector('.pixel-overlay');
 const message=root.querySelector('.pixel-speech');
@@ -321,8 +325,15 @@ function paintBossHud(){
  bossHud.hidden=!isRunning()||!boss||combat.finished;
  playerHearts.hidden=bossHud.hidden;
  if(bossHud.hidden)return;
- const phase=heart?'阶段 4 · 弹幕 '+(heart.round+1)+' / '+heartRounds.length:'阶段 '+boss.phase+' · '+boss.hp+' / '+boss.maxHp;
- const title='卷轴监工 · '+phase;
+ guardBar.hidden=Boolean(heart);
+ const guard=boss.broken?guardLimit:boss.guard||0;
+ if(guardBar.getAttribute('aria-valuenow')!==String(guard)){
+  guardBar.setAttribute('aria-valuenow',String(guard));
+  guardBar.firstElementChild.style.width=100*guard/guardLimit+'%';
+ }
+ const phase=boss.broken?'核心破防':foremanPhases[boss.phase-1];
+ const progress=heart?(heart.round+1)+' / '+heartRounds.length:boss.hp+' / '+boss.maxHp;
+ const title='阶段 '+boss.phase+' · '+phase+' · '+progress;
  if(bossPhase.textContent!==title)bossPhase.textContent=title;
  const hp=Math.max(0,heart?.hp??combat.playerHp);
  const hearts='♥'.repeat(hp)+'♡'.repeat(bossHeartLimit-hp);
@@ -359,10 +370,11 @@ function paint(){
  if((prompt||caption)&&run){const width=stage.clientWidth,height=stage.clientHeight,half=label.offsetWidth/2,top=label.offsetHeight;label.style.left=Math.max(half+8,Math.min(width-half-8,(run.player.x-view.x+6)/view.width*width))+'px';label.style.top=Math.max(top+8,Math.min(height-8,(run.player.y-view.y-12)/view.height*height))+'px';}
  root.querySelector('.pixel-combat-pad').hidden=!run?.hell||Boolean(heart);
  root.querySelector('.pixel-heart-pad').hidden=!heart;
+ root.querySelector('.pixel-heart-parry').hidden=!heart;
  root.querySelector('[data-pixel-key="dash"]').classList.toggle('is-cooling',Boolean(run?.hell&&!hellDashReady(run)));
  paintNoviceButton();
  const speech=run&&run.elapsed-(run.noviceAt??-Infinity)<4?novicePrompts[run.noviceStep]:run?.message||'';
- root.querySelector('.pixel-help').textContent=heart?'方向键或 WASD 移动爱心，躲过五轮弹幕。':run?.hell?'A / D 移动，空格或 K 跳。J 攻击，W＋J 上劈，S＋J 下劈，L 短冲刺。':'方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。';
+ root.querySelector('.pixel-help').textContent=heart?'方向键或 WASD 移动爱心。按 J 或点「弹反」，接住靠近的金弹。':run?.hell?'A / D 移动，空格或 K 跳。J 攻击，W＋J 上劈，S＋J 下劈，L 短冲刺。':'方向键或 A / D 移动，空格、W 或 ↑ 跳。E 互动，R 重试，Esc 暂停。触屏可同时按方向和跳跃。';
  root.querySelector('[data-pixel-key="interact"]').setAttribute('aria-label',prompt?'互动：'+prompt:'互动');
  if(message.textContent!==speech)message.textContent=speech;
  drawWorld(ctx,scene,run,motion.matches,view,gait);
@@ -558,7 +570,7 @@ root.addEventListener('click',unlockOnGameGesture,true);
 root.addEventListener('pointerup',unlockOnGameGesture,true);
 document.addEventListener('keydown',unlockOnGameGesture,true);
 setOverlay('intro',false);
-import('./jiajia-pixel-audio.js?v=hell-hud-13').then(module=>{
+import('./jiajia-pixel-audio.js?v=foreman-gravity-16').then(module=>{
  audioTools=module;
  audio=module.createPixelAudio(AudioContextClass&&(()=>earlyAudioContext??new AudioContextClass()));
  audio.setForeground(audioForeground);

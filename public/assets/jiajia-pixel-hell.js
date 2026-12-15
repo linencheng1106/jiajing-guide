@@ -1,4 +1,4 @@
-import {bossWalls,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=hell-hud-13';
+import {bossWalls,foremanBoards,combatHazards,combatLayout,patrolArmour,hellDashMotion,resetCombat,startHellTraining,trainingSolids} from './jiajia-pixel-combat.js?v=foreman-gravity-16';
 const B=(x,y,w,h=8)=>({x,y,w,h});
 const F=(x,w,y=160)=>B(x,y,w,80);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -229,6 +229,7 @@ export function hellSolids(r){
   out.push({...wall,x:wall.x+phase*wall.dx,y:wall.y+phase*wall.dy,moving:true,kind:'iron',crush:true,sharpTop:wall.id.startsWith('hell-pogo-')});
  }
  out.push(...bossWalls(r).map(wall=>({...wall,crush:true})));
+ out.push(...foremanBoards(t.combat?.boss,time));
  for(const b of s.boards){
   if(b.solid===false)continue;
   const age=time-(t.at[b.id]??Infinity);

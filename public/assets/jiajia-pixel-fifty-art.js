@@ -1,10 +1,11 @@
 import {drawSkyCloud,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
 import {questionBlock,animatedDoor} from './jiajia-pixel-props.js?v=soft-footsteps-1';
-import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=hell-hud-13';
-import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive,bossParryCue,bossSweepEnd} from './jiajia-pixel-combat.js?v=hell-hud-13';
-import {drawHellHazard,drawHellMushroom,drawHellFlag,drawHellLever,drawHellHardware,drawHellDoor,drawScrollBoss} from './jiajia-pixel-hell-art.js?v=hell-hud-13';
+import {trollSolids,trollHazards,bushBodies,leverBodies} from './jiajia-pixel-fifty.js?v=foreman-gravity-16';
+import {combatBlade,tutorialTarget,trainingReceiver,hellDashActive,bossParryCue,bossSweepEnd} from './jiajia-pixel-combat.js?v=foreman-gravity-16';
+import {drawHellHazard,drawHellMushroom,drawHellFlag,drawHellLever,drawHellHardware,drawHellDoor,drawScrollBoss} from './jiajia-pixel-hell-art.js?v=foreman-gravity-16';
 import {drawSprite} from './jiajia-pixel-character.js?v=soft-footsteps-1';
-import {drawHealingHeart} from './jiajia-pixel-heart.js?v=hell-hud-13';
+import {drawHealingHeart} from './jiajia-pixel-heart.js?v=foreman-gravity-16';
+import {foremanMoves,foremanSweepPoints,foremanBoards,foremanArena} from './jiajia-pixel-foreman.js?v=foreman-3';
 function drawArmour(rect,m,charging=false){
  if(m.kind==='helmet'){
   rect(m.hp===1?'#b07876':'#59677d',m.x-1,m.y-3,m.w+2,7);
@@ -61,7 +62,7 @@ function drawHellSlash(ctx,blade){
  }
  ctx.restore();
 }
-function drawHellCombat(ctx,rect,run){
+function drawHellCombat(ctx,rect,run,reduced){
  const blade=combatBlade(run,true),t=run.troll,b=t.combat.boss;
  if(hellDashActive(run)){
   const {x,y,w,h}=run.player,d=t.combat.dash.direction;
@@ -88,7 +89,7 @@ function drawHellCombat(ctx,rect,run){
    rect('#ffd991',bolt.x,155,bolt.w,2);
   }
  }
- if(b.mode==='windup'&&b.move==='sweep'){
+ if(b.mode==='windup'&&(b.move==='sweep'||foremanMoves[b.move]?.pose==='sweep')){
   const end=bossSweepEnd(b),left=Math.min(b.x,end),right=Math.max(b.x,end)+b.w;
   const facing=b.facing??-1;
   rect('#efb36d',left,158,right-left,2);
@@ -97,16 +98,34 @@ function drawHellCombat(ctx,rect,run){
    rect('#fff0ba',x+(facing>0?5:0),156,2,2);
   }
  }
- drawScrollBoss(rect,b);
+ if(b.form&&foremanMoves[b.move]?.pose==='sweep'&&b.mode==='attack'&&b.age>.59&&b.age<.73){
+  const [from,to]=foremanSweepPoints(b);
+  rect('#f2ae79',Math.min(from,to),156,Math.abs(from-to)+b.w,3);
+ }
+ if(b.form&&b.mode==='windup'&&foremanMoves[b.move]?.pose==='dive'){
+  const end=Math.max(foremanArena.sweepMin,Math.min(foremanArena.sweepMax,b.target??run.player.x));
+  const steps=Math.max(6,Math.ceil(Math.abs(end-b.x)/7));
+  for(let i=1;i<=steps;i++){
+   const part=i/steps;
+   rect('#e9a576',b.x+b.w/2+(end-b.x)*part,b.y+18+(b.phase===3?125-b.y:109-b.y)*part,3,2);
+  }
+ }
+ if(b.form&&b.mode==='windup'&&foremanMoves[b.move]?.events.some(([,kind])=>kind==='rewrite')){
+  const affected=b.turn%2?[1,3]:[2,4];
+  for(const [index,board] of foremanBoards(b,run.sceneTime).entries()){
+   if(affected.includes(index))for(let i=4;i<board.w-5;i+=12)rect('#df8f88',board.x+i,board.y-6,6,2);
+  }
+ }
+ drawScrollBoss(rect,b,reduced);
  const cue=bossParryCue(b);
  if(cue)drawHellHazard(rect,cue);
 }
-export function drawTroll(ctx,rect,s,r,tile,portal){
+export function drawTroll(ctx,rect,s,r,tile,portal,reduced=false){
  const t=r?.troll;if(!t)return;
  const text=(label,b,color='#234d48')=>{ctx.save();ctx.font='600 5px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(label,b.x+b.w/2,b.y+b.h/2+2,b.w-3);ctx.restore()};
  const cloud=b=>drawSkyCloud(rect,b,s);
 
- if(s.hell)drawHellCombat(ctx,rect,r);
+ if(s.hell)drawHellCombat(ctx,rect,r,reduced);
  if(s.hell&&!r.hellTraining){
   for(const track of [...s.ferryWalls,...s.pogoWalls]){
    const steps=Math.max(1,Math.ceil(Math.hypot(track.dx,track.dy)/4));

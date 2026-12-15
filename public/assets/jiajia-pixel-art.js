@@ -1,11 +1,11 @@
-import {drawHeartTrial} from './jiajia-pixel-heart.js?v=hell-hud-13';
-import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=hell-hud-13';
-import {drawHellFlag} from './jiajia-pixel-hell-art.js?v=hell-hud-13';
+import {drawHeartTrial} from './jiajia-pixel-heart.js?v=foreman-gravity-16';
+import {drawTroll,drawDarkness} from './jiajia-pixel-fifty-art.js?v=foreman-gravity-16';
+import {drawHellFlag} from './jiajia-pixel-hell-art.js?v=foreman-gravity-16';
 import {cameraFor,isWorldFlipped,detailTile,drawCampus,drawCharacter,drawProp,drawCheckpointFlag} from './jiajia-pixel-detail.js?v=roof-door-1';
-import {visibleHidden} from './jiajia-pixel-fifty.js?v=hell-hud-13';
+import {visibleHidden} from './jiajia-pixel-fifty.js?v=foreman-gravity-16';
 import {actionSolids,actionVisuals} from './jiajia-pixel-remaster.js?v=soft-footsteps-1';
 import {puzzleSolids,drawPuzzle} from './jiajia-pixel-puzzles.js?v=soft-footsteps-1';
-import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=hell-hud-13';
+import {deviceView,worldFrame} from './jiajia-pixel-world.js?v=foreman-gravity-16';
 
 const palettes={
  training:['#294741','#34534a'],
@@ -31,6 +31,39 @@ function painter(ctx,view){
   if(view&&(x+w<view.x||x>view.x+view.width||y+h<view.y||y>view.y+view.height))return;
   const m=ctx.getTransform(),px=Math.round(x*m.a+m.e),py=Math.round(y*m.d+m.f);ctx.fillStyle=color;ctx.fillRect((px-m.e)/m.a,(py-m.f)/m.d,(Math.round((x+w)*m.a+m.e)-px)/m.a,(Math.round((y+h)*m.d+m.f)-py)/m.d);
  };
+}
+
+function archive(rect,v,phase,time){
+ const {x,y,width:w,height:h}=v;
+ const [sky,wall,trim,glow]=[['#443348','#392a40','#73505a','#d59969'],['#515379','#373d61','#6f7394','#a1bcd1'],['#302442','#241d39','#5b375f','#b45c77']][phase-1];
+ rect(sky,x,y,w,h);
+ for(let i=Math.floor(x/66)*66;i<x+w;i+=66){
+  rect(wall,i,y,5,h);
+  rect(trim,i+1,y,1,h);
+  for(let row=0;row<5;row++){
+   const top=155-row*32;
+   if(phase===2&&row>0)continue;
+   rect(wall,i+5,top,61,3);
+   for(let k=0;k<10;k++){
+    const height=8+((i+k*7+row*3)%11);
+    rect(k%3?wall:trim,i+7+k*6,top-height,5,height);
+    rect(sky,i+8+k*6,top-height+3,3,1);
+   }
+  }
+  rect(trim,i-3,24,11,14);rect(glow,i-2,26,9,9);
+  rect(wall,i+2,26,1,9);
+ }
+ const cx=x+w/2,cy=y+62;
+ for(let j=0;j<96;j++){
+  const a=j*Math.PI/48+time*.06;
+  const r=j%4?41:39;
+  rect(trim,cx+Math.round(Math.cos(a)*r),cy+Math.round(Math.sin(a)*r),2,2);
+ }
+ for(let j=0;j<12;j++){
+  const a=j*Math.PI/6;
+  rect(glow,cx+Math.round(Math.cos(a)*34),cy+Math.round(Math.sin(a)*34),2,2);
+ }
+ for(const a of [time*.09,time*.45])for(let j=0;j<24;j++)rect(wall,cx+Math.round(Math.sin(a)*j),cy-Math.round(Math.cos(a)*j),2,2);
 }
 function backdrop(rect,theme,view,scene){drawCampus(rect,scene,view,scene._time||0)}
 function contiguousTerrain(boxes){
@@ -113,7 +146,7 @@ export function drawWorld(ctx,scene,run,reduced,view=cameraFor(scene,run),gait){
  ctx.translate(-x,-y);
  ctx.imageSmoothingEnabled=false;
  if(run?.troll?.combat?.heart){drawHeartTrial(ctx,rect,view,run.troll.combat.heart,reduced);ctx.restore();return;}
- backdrop(rect,scene.theme,view,scene);
+ if(run?.troll?.combat?.boss?.form&&run.troll.combat.boss.hp)archive(rect,view,run.troll.combat.boss.phase,scene._time);else backdrop(rect,scene.theme,view,scene);
  const traps=run?.traps||scene.traps;
  const falseFloors=traps.filter(trap=>trap.type==='vanish'&&trap.remaining==null).map(trap=>trap.box);
  const terrain=[...scene.platforms,...falseFloors];
@@ -160,7 +193,7 @@ export function drawWorld(ctx,scene,run,reduced,view=cameraFor(scene,run),gait){
  if(scene.falseDoor&&traps.some(t=>t.id===(scene.falseDoorTrap||'false-door')&&t.remaining==null))portal(rect,scene.falseDoor);
  if(scene.decoy)portal(rect,scene.decoy);
  if(!scene.troll)portal(rect,scene.exit);
- if(scene.troll&&run)drawTroll(ctx,rect,scene,run,tiles,portal);
+ if(scene.troll&&run)drawTroll(ctx,rect,scene,run,tiles,portal,reduced);
  if(scene.remastered&&run){for(const box of actionSolids(run,scene))tiles(rect,box,box.crack||0);for(const object of actionVisuals(run,scene)){if(object.type==='ghost'){ctx.save();ctx.globalAlpha=.38;drawCharacter(rect,{...object,facing:1},'idle',0,ctx);ctx.restore()}else drawProp(rect,object,reduced?0:time)}}
  else if(scene.puzzle&&run){for(const box of puzzleSolids(run,scene))tiles(rect,box)}
  if(run){

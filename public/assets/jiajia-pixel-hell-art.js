@@ -2,14 +2,82 @@ const warm={rim:'#5a3d2a',metal:'#e3ab5e',light:'#fff2b1',shadow:'#a5693e'};
 const violet={rim:'#3d2b4c',metal:'#a45584',light:'#ffd4e6',shadow:'#683761'};
 const mint={rim:'#24494d',metal:'#63bcad',light:'#e1fff0',shadow:'#337872'};
 
-export function drawScrollBoss(rect,b){
+// Two discrete 24-frame sequences: unwind the paper wings, then assemble the seal.
+function transformation(rect,b,frame){
+ const t=frame/23,second=b.phase===2;
+ const cx=b.x+b.w/2,cy=b.y+15;
+ for(const side of [-1,1]){
+  for(let i=0;i<8;i++){
+   const f=Math.max(0,Math.min(1,(frame-i)/16));
+   const a=i*Math.PI/8+side*(1-f)*1.8;
+   const dx=second?side*(6+f*(20+i*2)):side*Math.sin(a)*(56-26*f);
+   const dy=second?12-i*2-Math.sin(f*Math.PI)*15-i*f:Math.cos(a)*(56-26*f);
+   const x=cx+Math.round(dx),y=cy+Math.round(dy);
+   rect('#51334d',x-3,y-3,7,8);
+   rect(second?'#ffe5b8':'#ed8279',x-2,y-2,5,6);
+   rect('#a65366',x-1,y,3,1);
+   rect('#fff9db',x-2,y-2,4,1);
+  }
+  const height=Math.round(25*Math.sin(t*Math.PI));
+  if(height)rect('#ffe09b',cx+side*9,cy-height,1,height*2);
+ }
+}
+export function drawScrollBoss(rect,b,reduced=false){
+ const frame=b.mode==='transition'&&!reduced?Math.min(23,Math.floor(b.age*24/.95)):24;
+ if(frame<24)transformation(rect,b,frame);
  const facing=b.facing??-1,forward=facing>0;
- const charging=b.mode==='windup'&&b.move==='sweep';
+ const charging=b.mode==='windup';
  const resting=b.mode==='recover';
  const body=(ink,x,y,w,h)=>rect(ink,b.x+(forward?b.w-x-w:x),b.y+y,w,h);
  const head=(ink,x,y,w,h)=>body(ink,x,y+(charging?3:resting?1:0),w,h);
  const outline='#30283f',shadow='#52405d',fabric=b.phase===3?'#a45780':'#806397';
  const gold=b.stun?'#ffe5a0':'#d6a166',paper='#f8e0b1';
+ if(b.form&&b.phase>=2&&frame>=5){
+  const wide=b.phase===3?26:17;
+
+  if(b.phase===3&&frame>=16){
+   for(let i=0;i<80;i++){
+    const a=i*Math.PI/40+(b.age||0)*.24;
+    const x=Math.round(17+Math.cos(a)*30),y=Math.round(14+Math.sin(a)*30);
+    body(outline,x-1,y-1,4,4);
+    body(i%5?gold:paper,x,y,2,2);
+    if(i%10===0){body(outline,x-2,y-2,6,6);body('#f27981',x-1,y-1,4,4);body(paper,x,y,2,2)}
+   }
+  }
+  const lift=Math.round(Math.sin((b.age||0)*7)*2)+(b.mode==='attack'?-5:b.mode==='recover'?4:0);
+  for(const side of [-1,1]){
+   const inset=b.phase===2?Math.round(10*(1-frame/24)):0;
+   const edge=side<0?4+inset:b.w-4-inset;
+   const wing=(ink,x,y,w,h)=>body(ink,side<0?edge-x-w:edge+x,y+lift,w,h);
+   for(let feather=0;feather<4;feather++){
+    const end=wide+7-feather*2;
+    const top=feather*7-2;
+    for(let j=4;j<end;j++){
+     const offset=top-Math.round((j-4)*(charging?.7:.42));
+     wing(outline,j,offset,1,7);
+     if(j<end-1){
+      wing(b.phase===3?'#d0687a':'#ebbb89',j,offset+1,1,4);
+      wing(paper,j,offset+1,1,1);
+     }
+    }
+   }
+   wing(outline,0,1,wide-5,25);
+   wing(outline,4,-3,wide-4,18);
+   wing(outline,wide-4,1,5,12);
+   wing('#a87371',2,2,wide-3,21);
+   wing('#ecd2a0',5,-1,wide-5,17);
+   wing('#fff0c4',7,0,wide-8,3);
+   wing('#cc966f',4,16,wide-6,4);
+   wing('#734f67',5,22,wide-9,3);
+   for(let x=8;x<wide-1;x+=4){
+    wing('#936271',x,5,2,1);
+    wing('#b78074',x,9,3,1);
+    wing('#b78074',x,13,2,1);
+   }
+   wing(gold,wide-7,-1,3,17);
+   wing('#7d5368',wide-7,10,4,3);
+  }
+ }
 
  // Coat silhouette, alternating folds, and a split hem.
  body(outline,6,13,24,22);
@@ -25,6 +93,10 @@ export function drawScrollBoss(rect,b){
  body(outline,23,32,9,3);
  body(gold,15,23,8,3);
  body(outline,18,24,2,1);
+ body('#cda388',10,19,1,7);
+ body('#cda388',25,21,1,7);
+ body('#ddac8a',7,28,20,1);
+ for(const x of [8,12,23,27])body('#7b5273',x,27,1,2);
 
  // The folded paper face sits beneath the cap brim.
  head(outline,8,5,21,14);
@@ -47,7 +119,33 @@ export function drawScrollBoss(rect,b){
  head('#b05e80',17,1,2,1);
  head(gold,27,6,3,2);
  head('#b05e80',29,7,2,5);
+ head('#dba17e',9,17,3,1);
+ head('#dba17e',23,17,3,1);
+ head('#686078',12,-2,11,1);
 
+
+ for(const x of [10,20]){
+  head('#704051',x,charging?10:9,5,1);
+  head('#fffbe4',x,11,1,3);
+  head('#bc7471',x+1,15,2,1);
+ }
+ for(const x of [6,25]){
+  body(outline,x,19,6,5);body(gold,x,19,5,3);body(paper,x+1,19,3,1);
+  for(let j=0;j<3;j++)body(gold,x+j*2,22,1,2+j%2);
+ }
+ for(let j=0;j<5;j++){
+  head(gold,8+j*4,5,2,1);
+  body('#efc888',12+j*3,30,1,2);
+ }
+ const liftArm=charging?5:resting?-2:0;
+ body(outline,28,19-liftArm,6,10);
+ body(fabric,29,20-liftArm,4,7);
+ body('#976048',32,15-liftArm,2,11);
+ body(outline,30,12-liftArm,6,5);
+ body(gold,31,13-liftArm,4,3);
+ body(outline,29,24-liftArm,8,5);
+ body('#ed8c72',30,26-liftArm,6,2);
+ body(paper,29,21-liftArm,5,3);
  // The rolled dispatch, held on the side from which gold shots emerge.
  body(outline,0,20,11,10);
  body('#ad744f',0,21,10,8);
@@ -55,6 +153,24 @@ export function drawScrollBoss(rect,b){
  body('#fff0ca',3,22,6,2);
  body('#a65469',6,24,3,3);
  body(gold,0,22,2,6);
+ if(b.form&&b.phase===3){
+  const lit=b.mode==='recover'||b.stun;
+  for(let i=0;i<3;i++){
+   head(outline,9+i*7,-7-i%2*3,4,6);
+   head('#ffbb87',10+i*7,-6-i%2*3,2,4);
+  }
+  head('#ff616d',11,11,3,2);head('#ff616d',19,11,3,2);
+  body(outline,13,18,10,7);
+  body(lit?'#ffe8ab':'#a9657a',14,19,8,5);
+  body(lit?'#fff8d8':'#573750',17,20,2,3);
+ }
+ if(b.broken){
+  for(const side of [-1,1]){
+   body(outline,17+side*7,17,3,11);
+   body('#ffcb7a',18+side*7,18,1,9);
+  }
+  body('#ffe09b',14,19,9,7);body('#ff7985',16,20,5,5);body('#fff9db',17,21,2,2);
+ }
  if(b.stun){
   head('#fae6b2',2,-2,5,1);head('#fae6b2',4,-4,1,5);
   head('#fae6b2',29,-5,5,1);head('#fae6b2',31,-7,1,5);
@@ -103,6 +219,21 @@ function drawBolt(rect,b){
   rect(palette.light,b.x+b.w*.36,b.y+b.h*.36,b.w*.28,b.h*.28);
   const progress=b.progress??(1-b.warning/(b.windup||1));
   rect(palette.metal,b.x,b.y+b.h+2,Math.max(1,b.w*progress),1);
+  return;
+ }
+ if(gold&&b.ink==='angled-gold'){
+  rect(warm.rim,b.x+2,b.y,b.w-4,b.h);
+  rect(warm.rim,b.x,b.y+2,b.w,b.h-4);
+  rect(warm.metal,b.x+2,b.y+1,b.w-4,b.h-2);
+  for(let i=1;i<8;i++)rect(warm.light,b.x+i,b.y+8-i,2,1);
+  rect(warm.shadow,b.x+5,b.y+6,3,2);
+  return;
+ }
+ if(gold&&b.ink==='reverse-gold'){
+  rect(warm.rim,b.x+1,b.y+1,b.w-2,b.h-2);
+  rect(warm.metal,b.x+2,b.y+2,b.w-4,b.h-4);
+  rect(warm.light,b.x+3,b.y+3,b.w-6,b.h-6);
+  rect(warm.shadow,b.x+4,b.y+4,2,2);
   return;
  }
  if(gold||friendly){
@@ -216,7 +347,15 @@ export function drawHellLever(rect,b,on){
 export function drawHellHardware(rect,b){
  const {x,y,w,h,kind}=b;
  if(w<8||h<5)return;
- if(kind==='iron'){
+ if(kind==='foreman-board'){
+  rect('#44334f',x,y,w,h);
+  rect(b.rewriting?'#f0a18e':'#edc88e',x+2,y,w-4,2);
+  rect('#84657d',x+2,y+2,w-4,h-3);
+  for(let i=6;i<w-6;i+=12){
+   rect('#e3b77f',x+i,y+3,5,1);
+   rect('#58435c',x+i+2,y+4,2,2);
+  }
+ }else if(kind==='iron'){
   for(let left=x+2;left+3<x+w;left+=7){
    rect('#819294',left,y+2,2,1);
    rect('#3a525e',left+1,y+h-3,2,1);

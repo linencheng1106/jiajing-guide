@@ -129,41 +129,98 @@ export function crossPogo(run){
  navigate(run,7193,160);
 }
 
-const qOffset=(q,x)=>x<q.x+q.w/2?q.x>7358?-19:24:24;
-
-export function fightBoss(run,useParry=true){
+export function fightBoss(actual,useParry=true){
+ let run=structuredClone(actual);
+ const plan=[],history=[];
+ const banned=new Set();
+ const commit=input=>{plan.push(input);simulate(run,input)};
+ navigate(actual,7360,160);run=structuredClone(actual);
+ for(let i=0;i<24&&!run.troll.combat.boss;i++)commit({direction:1});
  const startingDeaths=run.deaths;
- navigate(run,7360,160);
- for(let tick=0;tick<13000&&run.deaths===startingDeaths&&!run.troll.combat.heart&&!run.troll.combat.finished;tick++){
-  const p=run.player,c=run.troll.combat,b=c.boss;
-  if(!b){advance(run,stepToward(run,7368));continue;}
-  const ready=run.sceneTime>=c.next-.04;
-  const center=p.x+p.w/2;
-  const bolts=c.bolts.filter(q=>q.owner==='enemy'&&q.warning<=(q.parry&&!useParry ? .17 : .08));
-  const approaching=useParry&&bolts.find(q=>q.parry&&q.x>=p.x+4&&q.x-center<34&&Math.abs(p.y-q.y)<20);
-  const threat=bolts.some(q=>(!q.parry||!useParry)&&q.y>=p.y+(useParry?4:-3)&&q.x>p.x-24&&q.x<p.x+45&&Math.sign(q.vx)===Math.sign(center-q.x)&&Math.abs(q.vx)>50);
-  const sweep=b.move==='sweep'&&((b.mode==='windup'&&b.age>.38&&Math.abs(b.x-center)<78)||(b.mode==='attack'&&Math.abs(b.x-center)<62&&b.facing===Math.sign(center-b.x)));
-  const aim=b.x-center>0?1:-1;
-  const close=b.mode==='recover'&&Math.abs(b.x+18-center)<45;
-  const falling=bolts.filter(q=>q.vy>100&&q.y<160&&Math.abs(q.x+q.w/2-center)<15);
-  const dodge=falling.length?falling[0].x+qOffset(falling[0],center):null;
-  const position=approaching?center+2:dodge??(close?b.x+(aim>0?-13:49):7374);
-  const command=stepToward(run,position,{
-   jump:p.grounded&&!approaching&&(threat||sweep),
-   attack:ready&&(approaching||close&&b.move!=='sweep'&&(useParry||!bolts.some(q=>q.parry&&Math.abs(q.x-center)<44)))?'forward':undefined,
-  });
-  advance(run,command);
+ for(let exchange=0;exchange<110&&!run.troll.combat.heart;exchange++){
+  const startingHP=run.troll.combat.boss.hp,startingPlayerHP=run.troll.combat.playerHp;
+  let hit;
+  for(const breadth of [15,50]){
+  let beam=[{run:structuredClone(run),path:[],score:0}];
+  for(let step=0;step<95&&!hit;step++){
+   const seen=new Set(),next=[];
+   search: for(const node of beam){
+    const p=node.run.player,c=node.run.troll.combat,b=c.boss,center=p.x+p.w/2;
+    const active=b.mode==='recover'||b.stun;
+    const dx=b.x+b.w/2-center,dy=b.y+b.h/2-p.y-p.h/2;
+    const nearGold=useParry&&c.bolts.some(q=>q.parry&&q.owner==='enemy'&&q.warning<.11&&Math.hypot(q.x-center,q.y-p.y)<69);
+    const aim=dy<-17?'up':dy>22?'down':'forward';
+    const mayAttack=(active&&Math.abs(dx)<54&&Math.abs(dy)<55||nearGold)&&node.run.sceneTime>=c.next-.045;
+    const attacks=mayAttack?nearGold?[undefined,aim,'forward','up','down']:[undefined,aim]:[undefined];
+    const dashes=(b.mode==='attack'||breadth>15)&&Math.abs(dx)<83&&node.run.sceneTime-c.dash.startedAt>=.62&&(!c.dash.airUsed||p.grounded)?[false,true]:[false];
+    for(const direction of [-1,0,1])for(const jump of p.grounded?[false,true]:[false])for(const dash of dashes)for(const attack of new Set(attacks)){
+     const branch=structuredClone(node.run);
+     if(!useParry&&attack){
+      const gold=c.bolts.some(q=>q.parry&&q.owner==='enemy'&&q.warning<.16&&Math.hypot(q.x-center,q.y-p.y)<60);
+      if(gold)continue;
+     }
+     for(let tick=0;tick<12&&branch.phase==='playing';tick++){
+      simulate(branch,{direction,jump:jump&&tick===0,dash:dash&&tick===0,attack:tick===0?attack:undefined});
+     }
+     const out=branch.troll.combat;
+     if(branch.deaths!==startingDeaths||out.playerHp<startingPlayerHP)continue;
+     const path=[...node.path,{direction,jump,dash,attack}];
+     if(!useParry&&out.parries)continue;
+     if(out.boss.hp<startingHP){
+      // Don't commit a greedy hit if all immediate escapes already fail.
+      const escape=[-1,1,0].some(direction=>{
+       const trial=structuredClone(branch);
+       for(let tick=0;tick<14;tick++)simulate(trial,{direction,jump:tick===0&&trial.player.grounded});
+       return trial.deaths===startingDeaths&&trial.troll.combat.playerHp>=startingPlayerHP;
+      });
+      if(escape&&!banned.has(JSON.stringify([plan.length,path]))){hit=path;break search;}
+      continue;
+     }
+     const q=branch.player,newBoss=out.boss;
+     const x=q.x+q.w/2,y=q.y+q.h/2;
+     const key=[Math.round(x/5),Math.round(y/5),Math.round(q.vy/32),Math.sign(q.facing),Math.round((out.next-branch.sceneTime)*8),Math.round(newBoss.x/9)].join(',');
+     if(seen.has(key))continue;
+     seen.add(key);
+     const exposed=newBoss.mode==='recover'||newBoss.stun;
+     const targetX=exposed?newBoss.x:newBoss.rest?.x??newBoss.x,targetY=exposed?newBoss.y:newBoss.rest?.y??newBoss.y;
+     const distance=Math.hypot(x-targetX-newBoss.w/2,y-targetY-newBoss.h/2);
+     const separation=Math.min(42,...out.bolts.filter(a=>a.owner==='enemy'&&a.warning<.18).map(a=>Math.hypot(x-a.x-a.vx*.10,y-a.y-a.vy*.10)));
+     const goldNearby=useParry?Math.min(100,...out.bolts.filter(a=>a.owner==='enemy'&&a.parry).map(a=>Math.hypot(x-a.x,y-a.y))):100;
+     const floorPenalty=newBoss.phase===2&&newBoss.mode!=='transition'?Math.max(0,y-119)*.7:0;
+     const score=Math.abs(distance-(exposed?20:59))*.82-separation*.95+goldNearby*.11+floorPenalty;
+     next.push({run:branch,path,score});
+    }
+   }
+   beam=next.sort((a,b)=>a.score-b.score).slice(0,breadth);
+   if(!beam.length&&!hit)break;
+  }
+  if(hit)break;
+  }
+  if(!hit&&history.length&&banned.size<12){
+   const previous=history.pop();
+   plan.length=previous.start;
+   run=previous.run;
+   banned.add(JSON.stringify([plan.length,previous.path]));
+   continue;
+  }
+  if(!hit)throw Error('No legal boss hit at '+JSON.stringify({p:run.player,b:run.troll.combat.boss}));
+  history.push({start:plan.length,run:structuredClone(run),path:hit});
+  for(const input of hit)for(let tick=0;tick<12;tick++){
+    commit({...input,jump:input.jump&&tick===0,dash:input.dash&&tick===0,attack:tick===0?input.attack:undefined});
+  }
  }
- if(!run.troll.combat.heart&&!run.troll.combat.finished)throw Error('Boss: '+JSON.stringify({p:run.player,b:run.troll.combat.boss,threat:run.lastThreat,parries:run.troll.combat.parries}));
- if(run.troll.combat.heart)surviveHeart(run);
+ if(!run.troll.combat.heart)throw Error('Boss did not reach the heart arena');
+ for(const input of plan)advance(actual,input);
+ surviveHeart(actual);
 }
 
-
 export function surviveHeart(run){
+ // Align the 12-tick planning grid before the first warning.
+ while(run.troll.combat.heart.time<.1-1e-6)advance(run,{direction:0,vertical:0});
  const choices=[-1,0,1].flatMap(direction=>[-1,0,1].map(vertical=>({direction,vertical})));
  const hitPoints=run.troll.combat.heart.hp;
  let beam=[{heart:structuredClone(run.troll.combat.heart),path:[]}];
- for(let step=0;step<340;step++){
+ for(let step=0;step<920;step++){
   const next=[],seen=new Set();
   for(const node of beam)for(const input of choices){
    const heart=structuredClone(node.heart);
@@ -179,15 +236,15 @@ export function surviveHeart(run){
     }
     return;
    }
-   const key=Math.round(heart.x/7)+','+Math.round(heart.y/7);
+   const key=Math.round(heart.x/7)+','+Math.round(heart.y/7)+','+Math.round((heart.vy||0)/25);
    if(seen.has(key))continue;
    seen.add(key);
    const distance=Math.abs(heart.x-102)*.36+Math.abs(heart.y-56)*.50;
    const separation=Math.min(heart.x,204-heart.x,heart.y,112-heart.y,heartThreatDistance(heart));
-   next.push({heart,path:[...node.path,input],score:distance-separation*1.7});
+   next.push({heart,path:[...node.path,input],score:heart.gravity?Math.abs(heart.x-102)*.15-heartThreatDistance(heart)*1.5:distance-separation*1.7});
   }
   if(!next.length)throw Error('No unharmed heart route at '+beam[0]?.heart.time);
-  beam=next.sort((a,b)=>a.score-b.score).slice(0,32);
+  beam=next.sort((a,b)=>a.score-b.score).slice(0,beam[0].heart.gravity?100:32);
  }
  throw Error('No heart pattern completion');
 }

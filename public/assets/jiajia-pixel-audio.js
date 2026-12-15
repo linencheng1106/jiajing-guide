@@ -1,8 +1,12 @@
 import {note,loadPixelTrack} from './jiajia-pixel-score.js?v=hell-score-1';
-import {combatLayout} from './jiajia-pixel-combat.js?v=hell-hud-13';
+import {combatLayout} from './jiajia-pixel-combat.js?v=foreman-gravity-16';
 
 // [frequency, end frequency, seconds, relative level, waveform]
 const effects={
+ 'seal-drop':[[145,44,.17,.092,'triangle'],[370,94,.055,.04,'sine']],
+ 'wing-dive':[[620,115,.26,.056,'triangle']],
+ 'page-turn':[[230,525,.07,.045,'triangle'],[295,160,.12,.038,'sine']],
+ 'audit-final':[[164,328,.25,.075,'triangle'],[247,494,.25,.062,'sine']],
  jump:[[360,690,.104,.155,'triangle'],[720,910,.072,.034,'sine']],
  death:[[295,92,.205,.175,'triangle'],[142,68,.21,.052,'sine']],
  respawn:[[490,540,.09,.10],[660,695,.16,.13]],

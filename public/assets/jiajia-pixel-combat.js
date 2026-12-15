@@ -1,7 +1,10 @@
-import {createHeartTrial,advanceHeartTrial,bossHeartLimit} from './jiajia-pixel-heart.js?v=hell-hud-13';
+import {createHeartTrial,advanceHeartTrial,bossHeartLimit} from './jiajia-pixel-heart.js?v=foreman-gravity-16';
+import {guardLimit,formLife,foremanArena,foremanMoves,foremanPhases,foremanMove,foremanWindup,foremanSweepPoints,foremanPosition,foremanRestPoint,foremanBoards} from './jiajia-pixel-foreman.js?v=foreman-3';
+export {foremanBoards,foremanPhases} from './jiajia-pixel-foreman.js?v=foreman-3';
 const box=(x,y,w,h)=>({x,y,w,h});
 const touches=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const mix=(a,b,t)=>a+(b-a)*clamp(t,0,1);
 const timing={windup:.05,active:.075,recovery:.17,buffer:.093};
 const dashTiming={duration:10/120,cooldown:.62,speed:252};
 const bossSweepSpeed=213,bossAttackTime=.64;
@@ -29,7 +32,7 @@ export const practiceLessons=[
 export const combatLayout={
  trainingStart:-678,
  pit:{left:6482,right:7166},
- boss:{approach:7306,left:7310,right:7705,trigger:7354,center:7535,sweepMin:7388,sweepMax:7614},
+ boss:foremanArena,
 };
 const patterns=[
  ['sweep','volley','pages'],
@@ -41,7 +44,7 @@ function bossSweepX(origin,facing,age){
  return clamp(origin+facing*age*bossSweepSpeed,combatLayout.boss.sweepMin,combatLayout.boss.sweepMax);
 }
 export function bossSweepEnd(b){
- return bossSweepX(b.x,b.facing??-1,bossAttackTime);
+ return b.form?foremanSweepPoints({...b,origin:b.x})[0]:bossSweepX(b.x,b.facing??-1,bossAttackTime);
 }
 const telegraph={
  sweep:'卷轴监工压低帽子。准备越过冲刺。',volley:'两排纸弹错开飞来，金边泡泡可以弹回。',
@@ -55,7 +58,7 @@ export function resetCombat(run){
   swing:null,queued:null,next:0,hits:0,bounces:0,parries:0,boltSerial:0,bolts:[],sounds:[],
   training:run.hellTraining?{start:run.sceneTime,lesson,shot:-1,comboHits:0,boarded:false,transferred:false}:null,
   boss:null,heart:null,finished:false,playerHp:bossHeartLimit,playerGraceUntil:0,
-  healPickup:null,nextHealAt:Infinity,dash:{startedAt:-Infinity,direction:1,airUsed:false},
+  healPickup:null,healedAtBoard:false,nextHealAt:Infinity,dash:{startedAt:-Infinity,direction:1,airUsed:false},
  };
 }
 export function hellDashActive(run){
@@ -161,9 +164,9 @@ function relativeSweep(a,b,oldTarget,target){
 function combatSound(c,cue){
  if(!c.sounds.includes(cue))c.sounds.push(cue);
 }
-function pushBolt(c,x,y,vx,vy,parry=false,warning=.2,source){
+function pushBolt(c,x,y,vx,vy,parry=false,warning=.2,source,ink){
  if(parry)combatSound(c,'gold-charge');
- c.bolts.push({...box(x,y,parry?10:7,parry?10:7),id:'hell-combat-bolt-'+ ++c.boltSerial,vx,vy,parry,warning,windup:warning,life:2.8,owner:'enemy',source});
+ c.bolts.push({...box(x,y,parry?10:7,parry?10:7),id:'hell-combat-bolt-'+ ++c.boltSerial,vx,vy,parry,warning,windup:warning,life:2.8,owner:'enemy',source,ink});
 }
 function tickBolts(c,dt){
  for(const bolt of c.bolts){
@@ -172,7 +175,11 @@ function tickBolts(c,dt){
   const wasCharging=bolt.warning>0;
   bolt.warning-=dt;
   if(wasCharging&&bolt.warning<=0&&bolt.parry)combatSound(c,'gold-release');
-  if(bolt.warning<=0){bolt.x+=bolt.vx*dt;bolt.y+=bolt.vy*dt;}
+  if(bolt.warning<=0){
+   if(bolt.owner==='enemy'&&bolt.ink==='angled-gold')bolt.vy+=48*dt;
+   if(bolt.owner==='enemy'&&bolt.ink==='reverse-gold'&&bolt.warning<=-.24&&Math.abs(bolt.vx)<189)bolt.vx+=Math.sign(bolt.vx)*84*dt;
+   bolt.x+=bolt.vx*dt;bolt.y+=bolt.vy*dt;
+  }
  }
  c.bolts=c.bolts.filter(b=>b.life>0&&b.y>-90&&b.y<245);
 }
@@ -222,7 +229,7 @@ export function patrolArmour(run){
 }
 function spawnBoss(){
  const x=combatLayout.boss.center;
- return {...box(x,125,36,35),id:'hell-boss',name:'卷轴监工',hp:24,maxHp:24,phase:1,turn:0,mode:'windup',age:0,move:'sweep',origin:x,stun:0};
+ return {...box(x,125,36,35),id:'hell-boss',name:'卷轴监工',hp:3*formLife,maxHp:3*formLife,guard:0,phase:1,turn:0,mode:'windup',age:0,move:'double-sweep',origin:x,stun:0,form:true,facing:-1,phaseAt:0,phaseStartHp:3*formLife,events:0};
 }
 export function bossParryCue(b){
  if(b?.hp&&b.mode==='windup'&&parryMoves.has(b.move)){
@@ -255,14 +262,16 @@ function tickBoss(run,dt){
  const p=run.player,c=run.troll.combat;
  if(p.x>combatLayout.boss.trigger&&!c.boss){
   c.boss=spawnBoss();
-  c.nextHealAt=run.sceneTime+9;
-  run.message=telegraph[c.boss.move];
+  c.boss.phaseAt=run.sceneTime;
+  run.message='卷轴监工 · 折返横扫。看清第二道冲刺线再动。';
  }
  const b=c.boss;
  if(!b||!b.hp)return;
  b.old={x:b.x,y:b.y,w:b.w,h:b.h};
  b.stun=Math.max(0,b.stun-dt);
  if(b.stun)return;
+ if(b.broken)b.broken=false;
+ if(b.form){tickForeman(run,b,dt);return;}
  b.age+=dt;
  if(b.mode==='windup'&&b.age<.27)b.facing=p.x+p.w/2<b.x+b.w/2?-1:1;
  if(b.mode==='windup'&&b.age>=.54){
@@ -288,6 +297,118 @@ function tickBoss(run,dt){
   run.message=telegraph[b.move];
  }
 }
+function shootForeman(c,b,p,kind){
+ const side=b.facing,edge=side<0?b.x:b.x+b.w;
+ const gold=(direction,y,vy,delay=.44)=>{
+  const x=direction<0?b.x-3:b.x+b.w-7;
+  pushBolt(c,x,y,direction*154,vy,true,delay,b.id,kind);
+ };
+ switch(kind){
+ case 'gold':gold(side,140,0);break;
+ case 'angled-gold':{
+  const y=b.y+b.h*.53;
+  const landingY=clamp(p.y+p.h*.43,44,149);
+  const distance=Math.max(43,Math.abs(p.x+b.w*.16-b.x-b.w/2));
+  gold(side,y,clamp((landingY-y)*154/distance,-125,136),.47);
+  break;
+ }
+ case 'reverse-gold':{
+  const y=Math.min(144,b.y+21);
+  const direction=p.x+p.w*.5<b.x+b.w*.5?-1:1;
+  gold(direction,y,clamp((p.y+7-y)*.85,-75,90),.52);
+  break;
+ }
+
+ case 'ladder':
+  for(let i=0;i<3;i++)gold(side,148-i*27,0,.38+i*.26);
+  break;
+ case 'fork':
+  for(const sign of [-1,1])pushBolt(c,edge,122+sign*26,side*137,-sign*42,sign===1,.46,b.id,kind);
+  break;
+ case 'rain':
+  for(let i=-1;i<=1;i++)pushBolt(c,clamp(p.x+i*44,7320,7690),32,0,164,i===0,.54+Math.abs(i)*.31,b.id,kind);
+  break;
+ case 'iris':
+  for(let i=-2;i<=2;i++)pushBolt(c,edge,b.y+16,side*129,i*47,i%2!==0,.48,b.id,kind);
+  break;
+ case 'low':pushBolt(c,edge,151,side*181,0,false,.25,b.id);break;
+ case 'high':pushBolt(c,edge,110,side*162,10,false,.31,b.id);break;
+ case 'fan':
+  for(const dy of [-14,28,63])pushBolt(c,edge,b.y+10,side*146,dy,dy===28,.30,b.id);
+  break;
+ case 'pen':
+  pushBolt(c,clamp(p.x+p.w/2-4,foremanArena.left+13,foremanArena.right-17),54,0,191,false,.47,b.id);
+  break;
+ case 'ring':
+  for(const dir of [-1,1])pushBolt(c,b.x+b.w/2,151,dir*174,0,false,.22,b.id);
+  break;
+ case 'cord':
+  for(const [i,vy] of [29,70,106].entries())pushBolt(c,edge,b.y-8+i*13,side*131,vy,vy===70,.42,b.id);
+  break;
+ case 'wall':
+  for(const y of b.turn%2?[52,70,88,106]:[72,91,110,129])pushBolt(c,side<0?foremanArena.right-26:foremanArena.left+20,y,side*136,0,y===88||y===91,.55,b.id);
+  break;
+ }
+}
+
+function tickForeman(run,b,dt){
+ const c=run.troll.combat,p=run.player;
+ b.age+=dt;
+ if(b.mode==='transition'){
+  b.y=mix(b.transitionY,b.phase===2?75:98,b.age/.95);
+  if(b.age<.95)return;
+  b.age=0;b.mode='windup';
+ }
+ const move=foremanMoves[b.move];
+ if(b.mode==='windup'){
+  if(b.age<.22){
+   b.facing=p.x+p.w/2<b.x+b.w/2?-1:1;
+   b.target=p.x;
+  }
+  if(b.age<foremanWindup(b))return;
+  combatSound(c,move.pose==='dive'?'wing-dive':move.pose==='stamp'?'seal-drop':move.events.length>=4?'audit-final':'page-turn');
+  b.age=0;b.mode='attack';b.origin=b.x;b.originY=b.y;b.events=0;
+  b.rest=foremanRestPoint(b,p);
+ }
+ if(b.mode==='attack'){
+  while(move.events[b.events]?.[0]<=b.age){
+   const kind=move.events[b.events++][1];
+   if(kind==='rewrite'){
+    b.rewrites??={};
+    for(const zone of b.turn%2?[1,3]:[2,4]){
+     const prior=b.rewrites[zone];
+     const from=prior?mix(prior.from,prior.to,(run.sceneTime-prior.at)/.85):0;
+     b.rewrites[zone]={at:run.sceneTime,from,to:prior?.to?0:1};
+    }
+   }
+   else if(kind!=='return')shootForeman(c,b,p,kind);
+  }
+  const [x,y]=foremanPosition(b,b.rest);
+  b.x=x;b.y=y;
+  if(b.age<move.attack)return;
+  b.age=0;b.mode='recover';return;
+ }
+ if(b.mode==='recover'&&b.age>=move.recover-(b.enraged?.11:0)){
+  b.enraged=b.hp<=b.phaseStartHp-formLife*.65;
+  b.turn++;
+  if(b.phaseStartHp-b.hp>=formLife*.32)b.middleAt??=b.turn;
+  b.history=[...(b.history??[]),b.move].slice(-5);
+  b.move=foremanMove(b,p,c.bolts);if(b.enraged)b.finisher=true;b.mode='windup';b.age=0;
+  run.message=foremanMoves[b.move].name+'。';
+ }
+}
+
+function beginForemanPhase(run,phase){
+ const c=run.troll.combat,b=c.boss;
+ Object.assign(b,{phase,phaseAt:run.sceneTime,phaseStartHp:b.hp,transitionY:b.y,
+  age:0,stun:0,mode:'transition',guard:0,broken:false,history:[],middleAt:null,finisher:false,enraged:false,turn:0,events:0,rewrites:null});
+ b.move=foremanMove(b);
+ c.bolts=[];c.swing=null;c.queued=null;c.healPickup=null;
+ c.playerGraceUntil=run.sceneTime+1.1;
+ healBossPlayer(c);combatSound(c,'boss-phase');run.event='boss-phase';
+ run.message=phase===2?'飞天监工。踩上移动板，再用上劈或金弹反击。':'展卷监工。看清卷轴标记，改轨后再换板。';
+}
+
 function healBossPlayer(c){
  if(c.playerHp>=bossHeartLimit)return;
  c.playerHp++;
@@ -297,6 +418,10 @@ function tickBossSupply(run){
  const c=run.troll.combat,time=run.sceneTime;
  if(!c.boss?.hp)return;
  if(c.healPickup?.until<=time)c.healPickup=null;
+ if(c.boss.form&&c.boss.phase===2&&!c.healedAtBoard&&c.boss.hp<=formLife*1.5){
+  c.healedAtBoard=true;
+  c.healPickup={...box(7601,115,11,11),until:time+6};
+ }
  if(time>=c.nextHealAt){
   c.nextHealAt=time+13;
   if(c.playerHp<bossHeartLimit){
@@ -313,15 +438,26 @@ function tickBossSupply(run){
 }
 export function bossWalls(run){
  const b=run.troll.combat?.boss;
- if(!b?.hp||b.move!=='gate'||b.mode!=='attack')return [];
+ if(b?.form||!b?.hp||b.move!=='gate'||b.mode!=='attack')return [];
  const x=combatLayout.boss.trigger+22+b.age*200;
  return [{...box(x,56,10,58),id:'hell-boss-wall',kind:'iron',moving:true}];
 }
 function hurtBoss(run,damage,reflected){
  const c=run.troll.combat,b=c.boss;
- if(!b?.hp||!reflected&&b.mode!=='recover'&&!b.stun)return false;
- b.hp=Math.max(0,b.hp-damage);
- if(reflected){b.stun=.49;b.mode='recover';b.age=0;}
+ if(!b?.hp||b.mode==='transition'||!reflected&&b.mode!=='recover'&&!b.stun)return false;
+ const threshold=b.form?formLife*(3-b.phase):0;
+ b.hp=Math.max(threshold,b.hp-damage);
+ if(threshold>0&&b.hp===threshold){beginForemanPhase(run,b.phase+1);return true;}
+ if(b.form&&b.hp&&!b.broken){
+  b.guard=(b.guard||0)+(reflected?4:1);
+  if(b.guard>=guardLimit){
+   b.guard=0;b.broken=true;b.stun=1.65;b.mode='recover';b.age=.61;
+   c.bolts=c.bolts.filter(q=>q.owner!=='enemy');
+   combatSound(c,'boss-break');run.message='审校核心破防！靠近连续攻击。';
+   return true;
+  }
+ }
+ if(reflected&&!b.broken){b.stun=.49;b.mode='recover';b.age=0;}
  combatSound(c,!b.hp?'heart-start':reflected?'boss-break':'boss-hit');
  if(!b.hp){
   b.phase=4;b.mode='heart';
@@ -330,7 +466,7 @@ function hurtBoss(run,damage,reflected){
   c.healPickup=null;
   c.bolts=[];
   c.queued=null;c.swing=null;
-  run.message='卷轴展开了。用方向键或 WASD 移动爱心，躲过五轮弹幕。';
+  run.message='卷轴展开了。用方向键或 WASD 移动爱心，躲过十轮弹幕。';
  }
  return true;
 }
@@ -368,7 +504,7 @@ function reflectHits(run,monsters,firstDanger){
   if(!hit||danger&&danger.at+.001<hit.at)continue;
   const {target}=hit;
   bolt.life=0;
-  if(target===boss)hurtBoss(run,3,true);
+  if(target===boss)hurtBoss(run,boss.form&&!['rain','ladder','iris'].includes(bolt.ink)?2:3,true);
   else damageMonster(c,target);
  }
 }
@@ -404,7 +540,7 @@ export function tickCombat(run,input,dt,previous){
   .filter(contact=>contact.at!==Infinity)
   .sort((a,b)=>a.at-b.at||String(a.hazard.id).localeCompare(String(b.hazard.id)));
  const firstDanger=()=>run.noviceStep===2||hellDashActive(run)?undefined:contacts.find(({hazard})=>{
-  if(hazard===boss&&(!boss.hp||boss.stun)||hazard.alive===false||hazard.owner==='player')return false;
+  if(hazard===boss&&(!boss.hp||boss.stun||boss.form&&boss.mode!=='attack')||hazard.alive===false||hazard.owner==='player')return false;
   if(boss?.hp&&(hazard===boss||hazard.owner==='enemy')&&time<c.playerGraceUntil)return false;
   if(hazard.id===swing?.bounceTarget&&time-swing.bounceAt<.065)return false;
   if(run.troll.size==='big'&&!hazard.owner&&hazard!==boss)return false;
@@ -458,7 +594,7 @@ export function tickCombat(run,input,dt,previous){
     }
     if(c.training&&tutorialAim===swing.dir)advanceLesson(run);
    }
-   if(swing.boosted||c.heart||run.event==='training-end')break;
+   if(swing.boosted||c.heart||boss?.mode==='transition'||run.event==='training-end')break;
   }
  }
  if(c.training&&(practiceLessons[run.hellLesson].aim==='parry'||c.training.transferred)){
@@ -488,6 +624,7 @@ export function tickHellHeart(run,input,dt){
  c.sounds.length=0;
  const result=advanceHeartTrial(c.heart,input,dt,run.noviceStep===2);
  c.playerHp=c.heart.hp;
+ if(result.cue==='parry')c.parries++;
  if(result.cue)combatSound(c,result.cue);
  if(result.cleared){
   c.heart=null;
@@ -501,7 +638,7 @@ export function tickHellHeart(run,input,dt){
 }
 export function combatHazards(run){
  const c=run.troll.combat;
- return c.bolts.filter(b=>b.warning<=.25||b.parry||b.vy>100).map(b=>({
+ return c.bolts.filter(b=>b.warning<=.25||b.parry||b.vy>100||c.boss?.form&&b.source===c.boss.id).map(b=>({
   ...b,warning:b.warning>0,progress:Math.max(0,1-b.warning/(b.windup||1)),
   type:b.owner==='player'?'reflected':b.parry?'parry-bolt':'bolt',
  }));
