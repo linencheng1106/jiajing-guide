@@ -29,6 +29,6 @@ if(pixel||doodle||rankings){
   note.addEventListener('click',event=>{if(event.target instanceof Element&&event.target.closest('[data-author-close],a[href]')){remember();note.close()}});
   if(!seen)note.showModal();
  }
- globalThis.__jiajingSeed=fetch('/assets/seed-catalog.json').then(r=>r.ok?r.json():null).catch(()=>null);
- await import('/app.js?v=foreman-melee-17');
+ globalThis.__jiajingSeed=fetch('/assets/seed-catalog.json?v=manuals-20261223').then(r=>r.ok?r.json():null).catch(()=>null);
+ await import('/app.js?v=manuals-20261223');
 }

@@ -42,7 +42,7 @@ function renderRegionSpotlight(p:LocalProfile){
  if(!p.region)return '';
  const data:Record<'hk'|'mo'|'tw',{greeting:string,links:[string,string][]}>={
   hk:{
-   greeting:'香港同学常用对照：校园卡相当于校内八达通；若尚未申领 18 位居住证，绑定支付宝优惠或核验学信网时需注意回乡证尾两位换证次数码。',
+   greeting:'香港同学常用对照：校园卡相当于校内八达通；按武大原稿，香港同学注册学信网使用回乡证号码与简体姓名。',
    links:[
     ['回乡证学信网核验','/guides/chsi'],
     ['港澳及华侨奖学金','/scholarships/scholarship-hkmo'],

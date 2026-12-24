@@ -39,6 +39,7 @@ export function assistantJourney(question:string, incoming:unknown, previous:str
  const wantsAward=/奖助|奖学金/.test(q);
  const missing=/((没有|找不到|不见|看不到).{0,8}(途径[三3]|客服协助))|只(有|看到)途径[一1和二2、]+/.test(q);
  const wantsChsi=/学信网|学信档案|途径[三3]|在线验证报告/.test(q)||chsiScreenshot(q);
+ if(/微信学生认证|微信学生身份验证|微信.*学生验证/.test(q))return 'verify:wechat';
  const other=/海底捞|学生优惠|学生票|医保|电动车|电单车|校园卡|珞珈e卡|宿舍|选课|退课|支付宝|图书馆|微信学生/.test(q);
  if(other&&!wantsChsi&&!wantsAward&&!prior.startsWith('award:')){}
  if(wantsAward||(!wantsChsi&&(prior.startsWith('award:')||(!prior&&/奖学金/.test(historical))))){
@@ -64,7 +65,7 @@ export function assistantJourney(question:string, incoming:unknown, previous:str
  }
  if(/国情课|专设课|思政.*(?:免修|替代)|替代课程/.test(q))return 'course:national';
  if(/医保|校医院|看病|挂号|转诊|中南医院|医疗报销/.test(q))return 'care:healthcare';
- if(/(?:支付宝|海底捞|美团|大众点评|学生票|12306).*(?:认证|核验|验证|失败|不了|不通过|不支持|人工|通行证|回乡证|台胞证)|(?:回乡证|台胞证).*(?:支付宝|海底捞|美团|学生优惠|学生认证)/.test(q))return 'verify:alipay';
+ if(/(?:支付宝|海底捞|美团|大众点评|学生票).*(?:认证|核验|验证|失败|不了|不通过|不支持|人工|通行证|回乡证|台胞证)|(?:回乡证|台胞证).*(?:支付宝|海底捞|美团|学生优惠|学生认证)/.test(q))return 'verify:alipay';
  return '';
 }
 
@@ -106,23 +107,21 @@ export function journeyAnswer(journey:string,question:string, all:Entry[],previo
  if(journey==='care:healthcare'){
   const e=find('healthcare'),help=find('office-service');
   if(!e)return;
-  return {mode:'step',message:'武汉市大学生医保覆盖港澳台同学。普通小病先去校医院首诊，需要去中南医院等三甲医院时先请校医院开转诊单，报销比例会高很多。',
+  return {mode:'step',message:'校医院自助挂号机用校园卡挂号，校外就医挂号使用证件。',
    task:{id:journey,topic:'医保与校内就医',title:e.title,slug:e.slug,anchor:'step-1',
     condition:'适用于参保武汉市大学生医保、拟赴校医院初诊或转诊校外三甲医院的港澳台同学。',
-    steps:['携带校园卡与通行证/居住证原件，先前往所在学部校医院挂号初诊。','需要转诊中南医院或省人民医院时，由校医院接诊医生开具校外转诊单。','若暂未领到实体医保卡，可向校医院医保科窗口核对证件号登记与零星报销材料。'],
+    steps:['在校医院自助挂号机使用校园卡挂号。','大学生医保缴费方式请以学院辅导员通知为准。'],
     verified:e.verified||undefined,source:e.sources?.[0],help:help?{slug:help.slug,title:help.title}:undefined},
    links:[],choices:[]};
  }
- if(journey==='verify:alipay'){
-  const slug=/海底捞/.test(q)?'haidilao':/美团|大众点评|学生票|12306/.test(q)?'student-ticket':'alipay-student';
-  const e=find(slug)||find('alipay-student'),help=find('office-college');
-  if(!e)return;
-  return {mode:'step',message:'内地平台常默认校验 18 位身份证。持回乡证或台胞证的同学，通常需要先完成学信网认证，再走平台内的通行证或人工核验通道。',
-   task:{id:journey,topic:'学生认证与消费优惠',title:e.title,slug:e.slug,anchor:'step-1',
-    condition:'适用于持回乡证、台胞证或居住证办理支付宝校园认证、餐饮及火车票学生优惠。',
-    steps:['先确认学信网（学信档案）已能查到本人学籍，并保存学籍在线验证材料。','在支付宝或消费平台内优先查找「港澳台通行证 / 人工认证」入口，按指引上传校园卡与学籍证明。','办理 12306 学生火车票前，还须带通行证原件与贴有优惠磁条的学生证到车站窗口或指定机器完成年度资质核验。'],
-    verified:e.verified||undefined,source:e.sources?.[0],help:help?{slug:help.slug,title:help.title}:undefined},
-   links:[],choices:[]};
+ if(journey==='verify:alipay'||journey==='verify:wechat'){
+  const slug=journey==='verify:wechat'?'wechat-student':/海底捞/.test(q)?'haidilao':/美团|大众点评|学生票/.test(q)?'student-ticket':'alipay-student';
+  const e=find(slug);if(!e)return;
+  const steps=slug==='wechat-student'?['请朋友转发小程序，或从来菜、霸王茶姬等小程序进入。','身份证号须填居住证号码，在明亮处完成人脸认证。','提示补充学籍信息时，点「修改验证信息」，按原信息重填姓名和居住证号码。进入学信档案查看学籍在线验证报告，点「发起验证」。']:
+   slug==='haidilao'?['先完成支付宝学生认证，搜索「海底捞学生认证」。','按身份选择在校生或新生。失败时检查学信网和支付宝学生验证是否完成。']:
+   slug==='student-ticket'?['原稿以携程购买景区学生票为例，选择预订后点去认证。','返回后仍提示认证，核对游客证件和学信网认证证件，不一致时点新增重新填写。']:
+   ['新生和老生都要先注册学信网。','支付宝搜索学生认证，新生点新生专属验证，老生点自主验证。','遇到原稿第2.8步所示报错，请联系支付宝客服。'];
+  return {mode:'step',message:steps[0],task:{id:journey,topic:e.title,title:e.title,slug,anchor:'step-1',condition:e.audience,steps,source:e.sources?.[0]},links:[entryLink(e)],choices:[]};
  }
  if(journey==='course:national'){
   const e=find('course-credit'),cat=find('course-catalog'),help=find('office-undergrad');
@@ -137,10 +136,10 @@ export function journeyAnswer(journey:string,question:string, all:Entry[],previo
  if(journey==='id:update'){
   const e=find('id-update'),help=find('office-college');
   if(!e)return;
-  return {mode:'step',message:'换领新回乡证、台胞证或新办 18 位居住证后，需先联系学院或校方更新学籍登记，同步后再在学信网及校园卡系统核对。',
+  return {mode:'step',message:'公安户籍系统与学校学籍系统、学信网并不同步更新。',
    task:{id:journey,topic:'换证与学籍信息更新',title:e.title,slug:e.slug,anchor:'step-1',
     condition:'适用于更换通行证（含回乡证换证次数码变更）或新申领居住证后的信息同步。',
-    steps:['准备好新旧证件信息对照，联系所在学院本科生/研究生教务老师核对校内学籍库字段。','待学校上报学信网完成更新后，再登录学信档案与校园卡系统刷新绑定。'],
+    steps:['在校期间修改身份信息，由学生本人提供合法性证明。','由学校或省级教育行政部门审核确认后更改。学历注册并提供网上查询后的处理方式见第2节。'],
     verified:e.verified||undefined,source:e.sources?.[0],help:help?{slug:help.slug,title:help.title}:undefined},
    links:[],choices:[]};
  }

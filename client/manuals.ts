@@ -87,15 +87,13 @@ function documentChapters(e:Entry){
 const regionalHint:Record<string,string>={
  chsi:'内地教育部官方学籍学历核验平台（与武大教务系统各自独立），港澳台同学需留意学校上报的证件号与姓名繁简字形。',
  'campus-card':'武大校园卡相当于校内版八达通 / 悠游卡，集中了食堂消费、宿舍门禁、图书借阅与校巴乘车功能。',
- healthcare:'武汉市大学生医保已覆盖港澳台学生；普通门诊先赴校医院首诊，需转往中南医院等三甲医院时先开转诊单报销比例更高。',
- 'alipay-student':'部分内地 App 校园认证默认校验 18 位居住证，持回乡证或台胞证的同学可先完成学信网认证再走人工核验通道。',
- haidilao:'海底捞学生优惠需先通过支付宝校园认证；暂未持居住证时可留意人工上传学籍证明通道。',
- 'student-ticket':'12306 火车票学生优惠每学年限 4 次单程，首次购票前须带通行证原件与贴有优惠磁条的学生证到车站窗口或指定自助机核验。'
+ 'alipay-student':'以下操作均需要完成注册学信网。',
+ haidilao:'以下步骤需要完成支付宝学生认证。'
 };
 function guideIntro(e:Entry){
  const hint=regionalHint[e.slug]?`<p><strong>三地对照</strong>　${h(regionalHint[e.slug])}</p>`:'';
  if(e.slug==='chsi')return `<div class="taskIntro">
-   <p><strong>先确认</strong>　先向学校教务处核对学籍登记证件和姓名繁简写法。原稿第1.3步要求“证件类型”务必选择“其他”。</p>
+   <p><strong>先确认</strong>　请先向学校教务处确认登记学籍的证件和姓名写法。武汉大学同学请看第 1.1 步加粗原文。</p>
    ${hint}
    ${sectionLinks([{label:'还没注册',href:'#step-1'},{label:'已经注册',href:'#step-2'},{label:'找不到途径3',href:'#step-4'},{label:'打开学信档案',href:'https://my.chsi.com.cn/archive/index.jsp'}])}
  </div>`;

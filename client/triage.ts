@@ -9,7 +9,7 @@ const triageRules:TriageRule[]=[
  {
   test:q=>/(?:途径[3三]|客服协助)/.test(q)||(/学信/.test(q)&&/没有|找不到|不见/.test(q)&&/途径|按钮/.test(q)),
   topic:'学信网 · 身份核验找不到途径 3',
-  summary:'多为 App 端入口收起或当前账号暂无人工通道。建议改用网页版学信档案核对可选核验方式，并查看第 4 节截图说明。',
+  summary:'App 没有途径3时先登录网页版学信档案。两端都没有时请看常见问题2。建议改用网页版学信档案核对可选核验方式，并查看第 4 节截图说明。',
   href:'/guides/chsi#step-4',
   stepLabel:'打开第 4 节图解'
  },
@@ -23,21 +23,26 @@ const triageRules:TriageRule[]=[
  {
   test:q=>/学信/.test(q)&&/(?:不支持|不匹配|注册|证件)/.test(q),
   topic:'学信网 · 证件类型不支持 / 注册异常',
-  summary:'请先区分提示出现在「注册页」还是「登录后身份核验页」，不要把其他系统的选项直接套用过来。',
+  summary:'按原稿第1.3步，“证件类型”务必选择“其他”。登录后按第1.5步选“途径3客服协助验证”。',
   href:'/guides/chsi#step-1',
   stepLabel:'看注册与核验步骤'
  },
  {
-  test:q=>/(?:海底捞|支付宝|美团|大众点评|12306|火车票|学生优惠)/.test(q),
-  topic:'学生消费优惠与出行核验',
-  summary:'内地平台默认识别 18 位身份证。港澳台同学通常须先完成学信网认证，再从平台「港澳台通行证 / 人工通道」提交校园卡与学籍证明。',
-  href:'/guides/haidilao#step-1',
-  stepLabel:'看认证与用券步骤'
+  test:q=>/微信学生|微信.*认证/.test(q),topic:'微信学生认证',summary:'请朋友转发小程序，或从餐饮小程序进入。身份证号须填居住证号码。',href:'/guides/wechat-student',stepLabel:'看微信学生认证'
+ },
+ {
+  test:q=>/海底捞/.test(q),topic:'海底捞学生认证',summary:'先完成支付宝学生认证，再搜索海底捞学生认证。',href:'/guides/haidilao',stepLabel:'看认证步骤'
+ },
+ {
+  test:q=>/美团|大众点评/.test(q),topic:'景区学生票',summary:'查看原稿以携程购买北京环球影城学生票的示例。',href:'/guides/student-ticket',stepLabel:'看购票步骤'
+ },
+ {
+  test:q=>/支付宝|学生优惠/.test(q),topic:'支付宝大学生认证',summary:'先注册学信网。新生选新生专属验证，老生选自主验证。',href:'/guides/alipay-student',stepLabel:'看支付宝学生认证'
  },
  {
   test:q=>/(?:医保|校医院|看病|挂号|转诊|中南医院)/.test(q),
   topic:'大学生医保与校医院就医',
-  summary:'武汉市大学生医保已覆盖港澳台生。常规就医先赴校医院首诊；去中南医院或省人民医院前先开校外转诊单，报销比例更高。',
+  summary:'校医院自助机可用校园卡挂号。医保缴费方式请以学院辅导员通知为准。',
   href:'/guides/healthcare#step-1',
   stepLabel:'看挂号与报销攻略'
  },
@@ -51,7 +56,7 @@ const triageRules:TriageRule[]=[
  {
   test:q=>/(?:换证|新回乡证|新台胞证|居住证|更新学籍)/.test(q),
   topic:'换证后更新学籍与绑定信息',
-  summary:'换领证件或新办 18 位居住证后，先联系学院教务更新校内学籍登记，同步后再重新核对学信网与校园卡。',
+  summary:'公安户籍系统、学校学籍系统和学信网不会同步更新。需要修改时，由本人提供合法性证明。',
   href:'/guides/id-update#step-1',
   stepLabel:'看换证同步步骤'
  },

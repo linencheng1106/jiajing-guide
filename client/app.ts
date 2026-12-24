@@ -68,7 +68,7 @@ async function boot(forceFresh=false){
  if(!forceFresh){
   try{
    const preloaded=(globalThis as any).__jiajingSeed;
-   const seed=preloaded?await preloaded:await fetch('/assets/seed-catalog.json').then(r=>r.ok?r.json():null);
+   const seed=preloaded?await preloaded:await fetch('/assets/seed-catalog.json?v=manuals-20261223').then(r=>r.ok?r.json():null);
    if(seed){
     if(Array.isArray(seed?.entries)){
      state={name:seed.name||'珈境指南',subtitle:seed.subtitle||'武汉大学港澳台学生事务指南',user:null,authMode:'password',modelReady:false,entries:normalizeClientEvents(seed.entries),checklist:seed.checklist||[]};
