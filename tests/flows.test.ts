@@ -38,6 +38,10 @@ test('办理资料、检索、验证、互助、审核、AI 与重启持久化',
   const image=await fetch(origin+b.src);assert.equal(image.headers.get('content-type'),'image/webp');assert.equal(image.status,200,b.src);
   assert.equal(Buffer.from(await image.arrayBuffer()).toString('ascii',8,12),'WEBP',b.src);
  }
+ assert.match(chsi[0].sections[0].text,/“证件类型”务必选择“其他”/);
+ assert.match(chsi[0].sections[0].text,/务必选择“途径3客服协助验证”/);
+ assert.match(chsi[0].sections[1].text,/建议注销账号/);
+ assert.match(chsi[0].sections[3].text,/如果网站和APP都没有/);
  const old=await fetch(origin+'/guides/chsi-verify',{redirect:'manual'});assert.equal(old.status,302);assert.equal(old.headers.get('location'),'/guides/chsi');
  assert.equal(new Set(boot.entries.map((e:any)=>e.slug)).size,boot.entries.length);
  const catalog=boot.entries.find((e:any)=>e.slug==='course-catalog');

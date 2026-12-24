@@ -21,7 +21,7 @@ export function companionFallback(journey:string,question:string,all:Entry[]){
  const section=note.sections[index];
  return {mode:'step',journey,requiresConfirmation:different,message:different?'好，不从注册重新来。你已经到了「'+note.title+'」。请补充你在网页还是 App、页面实际有哪些选项；如果都不适用，把已试的方法整理给官方帮助渠道核对。':'我们接着看「'+note.title+'」。我把对应段落放进任务单，先核对这一环节，再继续下一步。',
   task:{id:journey,topic:'学信网认证',title:note.title,slug:e.slug,anchor:'note-'+key+'-'+(index+1),condition:note.audience||e.audience,
-   steps:[section.text,'页面不同或仍无法办理时，记录提示与已经尝试的方法，通过学信网官方帮助渠道核对。'],verified:note.verified,
+   steps:[...(stage==='register'?['按 Enson 指南第1.3步，“证件类型”务必选择“其他”，证件号码与姓名按第1.1步填写。']:stage==='missing'?['原稿常见问题2说明了网页版和 App 都没有途径3时的注销及重新注册流程，操作前请核对注销须知。']:[]),section.text,'页面不同或仍无法办理时，记录提示与已经尝试的方法，通过学信网官方帮助渠道核对。'],verified:note.verified,
    source:note.sources?.[0],help:e.sources.find(s=>s.title.includes('联系我们'))},links:[{slug:e.slug,kind:e.kind,title:e.title}],choices:[]};
 }
 

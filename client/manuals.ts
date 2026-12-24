@@ -95,7 +95,7 @@ const regionalHint:Record<string,string>={
 function guideIntro(e:Entry){
  const hint=regionalHint[e.slug]?`<p><strong>三地对照</strong>　${h(regionalHint[e.slug])}</p>`:'';
  if(e.slug==='chsi')return `<div class="taskIntro">
-   <p><strong>先确认</strong>　请学院教务核对你上报学籍时使用的证件和姓名写法，再按下面的步骤注册或检查已有账号。</p>
+   <p><strong>先确认</strong>　先向学校教务处核对学籍登记证件和姓名繁简写法。原稿第1.3步要求“证件类型”务必选择“其他”。</p>
    ${hint}
    ${sectionLinks([{label:'还没注册',href:'#step-1'},{label:'已经注册',href:'#step-2'},{label:'找不到途径3',href:'#step-4'},{label:'打开学信档案',href:'https://my.chsi.com.cn/archive/index.jsp'}])}
  </div>`;

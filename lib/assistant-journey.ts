@@ -85,7 +85,7 @@ export function journeyAnswer(journey:string,question:string, all:Entry[],previo
   return {mode:'step',message:'你卡在登录后的身份核验。先用同一个账号打开网页版学信档案，查看页面实际提供的核验方式。',
    task:{id:journey,topic:'学信网认证',title:'找不到「途径 3」',slug:e.slug,anchor:'step-4',
     condition:'适用于已登录学信档案，身份核验页没有「客服协助验证」选项的同学。',
-    steps:['如果页面提供高等教育学业信息核验，按实际情况选「在校大学生」或相应学历状态，再填页面要求的就读或毕业学校。','如果网页和 App 都没有适用选项，请通过学信网官方帮助渠道说明页面提示和已经尝试的方式。'],
+    steps:['按 Enson 原稿，App 没有途径3时先登录网页版学信档案。','两端都没有时，原稿建议注销后按第1节重注册，再依次检查网页和 App。注销前请阅读注销须知并核对关联业务。','原稿提到仍没有时可重复尝试，多次无效请在工作日拨打 010-67410388。'],
     verified:note?.verified, image:image?.src, imageCaption:image?.caption,
     source:note?.sources?.find((s:any)=>s.url?.includes('/brcxff.jsp'))||e.sources.find(s=>s.title.includes('查询本人学籍')), help},
    links:[],choices:[]};
@@ -98,7 +98,7 @@ export function journeyAnswer(journey:string,question:string, all:Entry[],previo
   return {mode:'step',message:'这段提示更像是学信档案的身份核验。先确认具体是哪一种核验方式显示证件不支持。',
    task:{id:journey,topic:'学信网认证',title:'查看当前可用的身份核验方式',slug:e.slug,anchor:'note-chsi-verify-2',
     condition:'适用于学信档案身份核验。不同账号可用的方式以页面显示为准。',
-    steps:['在同一账号的网页版学信档案中查看身份核验入口与可选方式。','如果页面提供高等教育学业信息核验，按页面要求选择实际学籍状态并填学校。'],
+    steps:['在同一账号的网页版学信档案中查看身份核验入口与可选方式。','按原稿第1.5步，务必选择“途径3客服协助验证”。没有该选项时查看常见问题2。'],
     verified:note.verified,image:image?.src,imageCaption:image?.alt,source:note.sources?.[0],
     help:e.sources.find(s=>s.title.includes('联系我们'))},
    links:[],choices:['我的页面没有途径3','登录后查不到学籍']};
